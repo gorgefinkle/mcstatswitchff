@@ -4,6 +4,7 @@ import dev.freakyfriday.mind.MindBodyContext;
 import dev.freakyfriday.mind.MindHostRegistry;
 import dev.freakyfriday.mind.PlayerInputBridge;
 import dev.freakyfriday.mind.PlayerPossessionState;
+import dev.freakyfriday.mixin.MobHeadRotationInvoker;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.LookControl;
@@ -56,6 +57,13 @@ abstract class MobServerAiStepMixin {
             return;
         }
         if (!MindBodyContext.isExecutingController(controller)) return;
+        // Mob.tick's LivingEntity super phase is bridged to the physical body,
+        // so the controller's normal tickHeadTurn would otherwise be skipped.
+        // Run that native final rotation phase here, after LookControl and
+        // before LivingEntity.travel, with field accesses routed to the body.
+        ((MobHeadRotationInvoker) (Object) controller)
+            .freakyfriday$invokeTickHeadTurn(controller.getYRot());
+
         Object assignedBody = MindBodyContext.bodyFor(controller);
         if (assignedBody instanceof Mob physicalBody && physicalBody != controller) {
             controller.xxa = physicalBody.xxa;
