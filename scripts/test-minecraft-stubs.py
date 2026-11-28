@@ -586,7 +586,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  private final LookControl look=new LookControl();private final JumpControl jump=new JumpControl(this);private final Sensing sensing=new Sensing();
  private float speed;
  public Mob(String name,ServerLevel level){super(name,level);}public EntityType<Mob> getType(){return type;}
- public int concreteTickCalls;public void tick(){concreteTickCalls++;super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
+ public int concreteTickCalls;public void tick(){concreteTickCalls++;jump.tick();super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
  public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setSpeed(float v){speed=v;setZza(v);}
  public float getZza(){return zza;}public float getXxa(){return xxa;}public float getSpeed(){return speed;}
