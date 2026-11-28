@@ -212,11 +212,17 @@ for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindO
         raise SystemExit(f"NPC-to-player possession invariant failed: {required_flag}: {status!r}")
 player_delta = status_number("playerDelta", status)
 npc_delta = status_number("npcDelta", status)
+npc_forward_delta = status_number("npcForwardDelta", status)
 initial_ai_phases = status_number("npcAiPhases", initial_status)
 if player_delta > 0.10:
     raise SystemExit(f"Possessed account body moved instead of staying independent: delta={player_delta}")
 if npc_delta < 0.10:
     raise SystemExit(f"NPC physical body did not respond to captured player input: delta={npc_delta}")
+if npc_forward_delta < 0.10:
+    raise SystemExit(
+        f"NPC physical body moved backward or failed to follow its look direction: "
+        f"forward delta={npc_forward_delta}"
+    )
 ai_phases = status_number("npcAiPhases", status)
 if initial_ai_phases is None or ai_phases <= initial_ai_phases:
     raise SystemExit(
@@ -224,7 +230,8 @@ if initial_ai_phases is None or ai_phases <= initial_ai_phases:
         f"AI phases {initial_ai_phases} -> {ai_phases}"
     )
 print(f"PASS live ServerPlayer possession: camera follows NPC, ownership maps are inverse, "
-      f"account body remains still ({player_delta:.3f}), NPC body moves ({npc_delta:.3f}), "
+      f"account body remains still ({player_delta:.3f}), NPC body moves ({npc_delta:.3f}) "
+      f"and follows +Z look direction ({npc_forward_delta:.3f}), "
       f"NPC native AI phases advance ({initial_ai_phases:.0f}->{ai_phases:.0f})")
 
 end_response = command("freakyfriday debug-player-possession-end")
