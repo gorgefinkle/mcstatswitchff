@@ -23,12 +23,16 @@ public final class PlayerInputBridge {
     }
 
     public static void capture(ServerPlayer player, Input input) {
+        Mob body = PlayerPossessionState.npcBodyForPlayer(player);
+        if (body == null || player.getCamera() != body) return;
         Controls old = CONTROLS.get(player.getUUID());
         if (old == null) return;
         CONTROLS.put(player.getUUID(), new Controls(input, old.yaw(), old.pitch()));
     }
 
     public static void captureLook(ServerPlayer player, float yaw, float pitch) {
+        Mob body = PlayerPossessionState.npcBodyForPlayer(player);
+        if (body == null || player.getCamera() != body) return;
         Controls old = CONTROLS.get(player.getUUID());
         if (old == null) return;
         CONTROLS.put(player.getUUID(), new Controls(old.input(), yaw, pitch));
@@ -45,7 +49,7 @@ public final class PlayerInputBridge {
      */
     public static void applyMovementInput(Mob body) {
         ServerPlayer player = PlayerPossessionState.playerForNpcBody(body);
-        if (player == null) return;
+        if (player == null || player.getCamera() != body) return;
 
         Controls controls = CONTROLS.getOrDefault(player.getUUID(),
             new Controls(Input.EMPTY, body.getYRot(), body.getXRot()));
@@ -107,7 +111,7 @@ public final class PlayerInputBridge {
      */
     public static void tickControlledMob(Mob body) {
         ServerPlayer player = PlayerPossessionState.playerForNpcBody(body);
-        if (player == null) {
+        if (player == null || player.getCamera() != body) {
             body.tick();
             return;
         }
