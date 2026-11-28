@@ -101,6 +101,39 @@ public final class DebugPlayerPossession {
             if (exchangeFailure != null) {
                 throw new IllegalStateException(exchangeFailure);
             }
+
+            // Live-server assertions for the two regressions reported by the
+            // user: direct LookControl yaw fields must land on the recipient
+            // ServerPlayer body, and a controller must never attack itself
+            // through the entity object that is now its physical body.
+            float playerHeadBefore = player.yHeadRot;
+            float controllerHeadBefore = npcBody.yHeadRot;
+            float desiredHeadYaw = playerHeadBefore + 70.0F;
+            double radians = desiredHeadYaw * (Math.PI / 180.0);
+            double lookX = player.getX() - Math.sin(radians) * 10.0;
+            double lookZ = player.getZ() + Math.cos(radians) * 10.0;
+            try (MindBodyContext.Scope ignored = MindBodyContext.bind(npcBody, player)) {
+                npcBody.getLookControl().setLookAt(
+                    lookX, player.getEyeY(), lookZ, 180.0F, 180.0F);
+                npcBody.getLookControl().tick();
+                npcBody.setTarget(player);
+                if (npcBody.getTargetUnchecked() != null || npcBody.canAttack(player)) {
+                    throw new IllegalStateException(
+                        "NPC controller still considers its own borrowed Player body an attack target");
+                }
+            }
+            float headDelta = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                player.yHeadRot - playerHeadBefore));
+            if (headDelta < 1.0F) {
+                throw new IllegalStateException(
+                    "LookControl did not rotate the physical Player body's head; delta=" + headDelta);
+            }
+            if (Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                    npcBody.yHeadRot - controllerHeadBefore)) > 1.0F) {
+                throw new IllegalStateException(
+                    "LookControl changed controller-host head rotation instead of the physical body's head");
+            }
+
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
             aiCounterStarted = true;
             PlayerInputBridge.capture(player,
@@ -143,6 +176,8 @@ public final class DebugPlayerPossession {
             + " playerTicks=" + player.tickCount
             + " npcTicks=" + npc.tickCount
             + " npcAiPhases=" + MindHostRegistry.debugAiPhaseCount(npc)
+            + " playerHeadYaw=" + String.format(java.util.Locale.ROOT, "%.2f", player.yHeadRot)
+            + " npcHeadYaw=" + String.format(java.util.Locale.ROOT, "%.2f", npc.yHeadRot)
             + " playerMindOnNpc=" + MindBodyBindings.controllerForBody(npc.getUUID()).equals(player.getUUID())
             + " npcMindOnPlayer=" + MindBodyBindings.controllerForBody(player.getUUID()).equals(npc.getUUID());
     }
