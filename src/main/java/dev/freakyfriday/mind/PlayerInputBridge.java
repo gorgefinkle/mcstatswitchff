@@ -38,16 +38,13 @@ public final class PlayerInputBridge {
     }
 
     /**
-     * Called in the entity's normal server tick. The native Mob decision phase
-     * is suppressed for this body; the authenticated player's digital controls
-     * drive the body's regular LivingEntity travel/collision pipeline.
+     * Apply the account's latest look and movement state to the physical Mob.
+     * Called once before its concrete tick and again at serverAiStep RETURN,
+     * after vanilla/custom AI has had a chance to reset or rewrite its axes.
      */
-    public static void tickControlledMob(Mob body) {
+    public static void applyMovementInput(Mob body) {
         ServerPlayer player = PlayerPossessionState.playerForNpcBody(body);
-        if (player == null) {
-            body.tick();
-            return;
-        }
+        if (player == null) return;
 
         Controls controls = CONTROLS.getOrDefault(player.getUUID(),
             new Controls(Input.EMPTY, body.getYRot(), body.getXRot()));
@@ -60,11 +57,6 @@ public final class PlayerInputBridge {
         body.setShiftKeyDown(input.shift());
         body.setSprinting(input.sprint());
 
-        // 26.2 Mob.serverAiStep normally lets MoveControl set this speed.
-        // That AI phase is intentionally suppressed while a player owns the
-        // body, so reproduce only its generic movement-speed contribution.
-        // Read after sprint is applied so the native sprint attribute modifier
-        // is included. Fall back safely for unusual modded Mob attribute sets.
         var movementSpeedAttribute = body.getAttribute(Attributes.MOVEMENT_SPEED);
         float movementSpeed = movementSpeedAttribute == null
             ? body.getSpeed()
@@ -73,8 +65,8 @@ public final class PlayerInputBridge {
             movementSpeed = 0.1f;
         }
 
-        // Mob.setSpeed(speed) also writes forward input (zza = speed) in 26.2.
-        // Set speed first, then overwrite both axes with player intent.
+        // setSpeed writes the forward axis in 26.2, so write the normalized
+        // player axes after it. Positive forward follows the body's yaw.
         body.setSpeed(movementSpeed);
         float forward = axis(input.forward(), input.backward());
         float strafe = axis(input.left(), input.right());
@@ -85,17 +77,29 @@ public final class PlayerInputBridge {
         }
         body.setZza(forward);
         body.setXxa(strafe);
+    }
 
+    /**
+     * Runs the physical body's real concrete tick, including its Mob and
+     * species-specific subclass overrides (bat flight, swimming, hopping,
+     * custom locomotion, and modded tick state). Only autonomous selectors and
+     * controls are bypassed; the body retains its own physical tick pipeline.
+     */
+    public static void tickControlledMob(Mob body) {
+        ServerPlayer player = PlayerPossessionState.playerForNpcBody(body);
+        if (player == null) {
+            body.tick();
+            return;
+        }
+
+        Controls controls = CONTROLS.getOrDefault(player.getUUID(),
+            new Controls(Input.EMPTY, body.getYRot(), body.getXRot()));
+        Input input = controls.input();
+
+        // Seed input before the concrete tick. MobServerAiStepMixin reapplies
+        // axes/look at serverAiStep RETURN so vanilla cannot overwrite them.
+        applyMovementInput(body);
         if (input.jump()) body.getJumpControl().jump();
-        body.getJumpControl().tick();
-
-        // Run the physical body's real concrete tick, including its Mob and
-        // species-specific subclass overrides (bat flight, swimming, hopping,
-        // custom locomotion, modded tick state, etc.). MobServerAiStepMixin
-        // suppresses only the body's autonomous GoalSelector phase; the
-        // ordinary Mob/LivingEntity physics and subclass tick remain intact.
-        // Calling the LivingEntity superclass directly here would silently
-        // bypass those species-specific behaviors.
         body.tick();
     }
 
