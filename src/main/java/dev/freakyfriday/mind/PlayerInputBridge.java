@@ -6,6 +6,7 @@ import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
@@ -62,7 +63,7 @@ public final class PlayerInputBridge {
         body.setShiftKeyDown(input.shift());
         body.setSprinting(input.sprint());
 
-        boolean hasCustomMoveControl = body.getMoveControl().getClass() != MoveControl.class;
+        boolean hasSpecialMovementControl = shouldTickMoveControl(body);
         var movementSpeedAttribute = body.getAttribute(Attributes.MOVEMENT_SPEED);
         float movementSpeed = movementSpeedAttribute == null
             ? body.getSpeed()
@@ -89,7 +90,7 @@ public final class PlayerInputBridge {
         // Preserve specialized movement implementations (for example,
         // flight/hover controllers) instead of bypassing them with ground
         // movement axes. This is capability-based: no entity-name rules.
-        if (hasCustomMoveControl) {
+        if (hasSpecialMovementControl) {
             double yaw = Math.toRadians(controls.yaw());
             double forwardX = -Math.sin(yaw);
             double forwardZ = Math.cos(yaw);
@@ -123,10 +124,18 @@ public final class PlayerInputBridge {
         // Seed input before the concrete tick. MobServerAiStepMixin reapplies
         // axes/look at serverAiStep RETURN so vanilla cannot overwrite them.
         applyMovementInput(body);
-        boolean customMoveControl = body.getMoveControl().getClass() != MoveControl.class;
-        if (input.jump() && !customMoveControl)
+        boolean specialMovementControl = shouldTickMoveControl(body);
+        if (input.jump() && !specialMovementControl)
             body.getJumpControl().jump();
         body.tick();
+    }
+
+    /** True when the physical body has a native non-ground locomotion controller. */
+    public static boolean shouldTickMoveControl(Mob body) {
+        if (body == null) return false;
+        return body.getMoveControl().getClass() != MoveControl.class
+            || body.getNavigation() instanceof FlyingPathNavigation
+            || body.isNoGravity();
     }
 
     private static float axis(boolean positive, boolean negative) {
