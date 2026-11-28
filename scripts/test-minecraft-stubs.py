@@ -604,6 +604,8 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} }
 ''',
+'net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class FlyingPathNavigation extends PathNavigation {}
+''',
 'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl { public void tick(){} public void setWantedPosition(double x,double y,double z,double speed){} }
 ''',
 'net/minecraft/world/entity/FlyingMob.java':'''package net.minecraft.world.entity; import net.minecraft.server.level.ServerLevel; public abstract class FlyingMob extends Mob { public FlyingMob(ServerLevel level){super("flying",level);} }
