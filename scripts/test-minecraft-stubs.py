@@ -382,7 +382,7 @@ public @interface Inject { String[] method(); At at(); boolean cancellable() def
 'org/spongepowered/asm/mixin/injection/Redirect.java':'''package org.spongepowered.asm.mixin.injection;
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD)
-public @interface Redirect { String[] method(); At at(); }
+public @interface Redirect { String[] method(); At at(); int require() default -1; }
 ''',
 'org/spongepowered/asm/mixin/gen/Invoker.java':'''package org.spongepowered.asm.mixin.gen;
 import java.lang.annotation.*;
