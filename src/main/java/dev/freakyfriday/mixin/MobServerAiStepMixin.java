@@ -62,7 +62,7 @@ abstract class MobServerAiStepMixin {
         // Run that native final rotation phase here, after LookControl and
         // before LivingEntity.travel, with field accesses routed to the body.
         ((MobHeadRotationInvoker) (Object) controller)
-            .freakyfriday$invokeTickHeadTurn(controller.getYRot());
+            .freakyfriday$invokeTickHeadTurn(controller.getYRot(), 0.0F);
 
         Object assignedBody = MindBodyContext.bodyFor(controller);
         if (assignedBody instanceof Mob physicalBody && physicalBody != controller) {
