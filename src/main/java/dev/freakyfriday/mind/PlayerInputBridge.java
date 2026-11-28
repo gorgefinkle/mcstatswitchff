@@ -54,6 +54,8 @@ public final class PlayerInputBridge {
         Input input = controls.input();
 
         body.setYRot(controls.yaw());
+        body.setYHeadRot(controls.yaw());
+        body.setYBodyRot(controls.yaw());
         body.setXRot(controls.pitch());
         body.setShiftKeyDown(input.shift());
         body.setSprinting(input.sprint());
