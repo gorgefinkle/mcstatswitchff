@@ -4,7 +4,9 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
@@ -57,10 +59,13 @@ public final class PlayerInputBridge {
         body.setShiftKeyDown(input.shift());
         body.setSprinting(input.sprint());
 
+        boolean hasCustomMoveControl = body.getMoveControl().getClass() != MoveControl.class;
         var movementSpeedAttribute = body.getAttribute(Attributes.MOVEMENT_SPEED);
-        float movementSpeed = movementSpeedAttribute == null
-            ? body.getSpeed()
-            : (float) body.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        float movementSpeed = body instanceof FlyingMob
+            ? body.getFlyingSpeed()
+            : movementSpeedAttribute == null
+                ? body.getSpeed()
+                : (float) body.getAttributeValue(Attributes.MOVEMENT_SPEED);
         if (!Float.isFinite(movementSpeed) || movementSpeed <= 0.0f) {
             movementSpeed = 0.1f;
         }
@@ -75,8 +80,26 @@ public final class PlayerInputBridge {
             forward /= magnitude;
             strafe /= magnitude;
         }
+        float vertical = input.jump() ? 1.0f : input.shift() ? -1.0f : 0.0f;
+        body.setYya(body instanceof FlyingMob ? vertical : 0.0f);
         body.setZza(forward);
         body.setXxa(strafe);
+
+        // Preserve specialized movement implementations (for example,
+        // flight/hover controllers) instead of bypassing them with ground
+        // movement axes. This is capability-based: no entity-name rules.
+        if (hasCustomMoveControl) {
+            double yaw = Math.toRadians(controls.yaw());
+            double forwardX = -Math.sin(yaw);
+            double forwardZ = Math.cos(yaw);
+            double leftX = Math.cos(yaw);
+            double leftZ = Math.sin(yaw);
+            double x = body.getX() + (forward * forwardX + strafe * leftX) * 6.0;
+            double z = body.getZ() + (forward * forwardZ + strafe * leftZ) * 6.0;
+            double y = body.getY() + vertical * 4.0;
+            double speed = forward == 0.0f && strafe == 0.0f && vertical == 0.0f ? 0.0 : 1.0;
+            body.getMoveControl().setWantedPosition(x, y, z, speed);
+        }
     }
 
     /**
@@ -99,7 +122,9 @@ public final class PlayerInputBridge {
         // Seed input before the concrete tick. MobServerAiStepMixin reapplies
         // axes/look at serverAiStep RETURN so vanilla cannot overwrite them.
         applyMovementInput(body);
-        if (input.jump()) body.getJumpControl().jump();
+        boolean customMoveControl = body.getMoveControl().getClass() != MoveControl.class;
+        if (input.jump() && !(body instanceof FlyingMob) && !customMoveControl)
+            body.getJumpControl().jump();
         body.tick();
     }
 
