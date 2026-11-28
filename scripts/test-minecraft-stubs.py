@@ -586,7 +586,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  private final LookControl look=new LookControl();private final JumpControl jump=new JumpControl(this);private final Sensing sensing=new Sensing();
  private float speed;
  public Mob(String name,ServerLevel level){super(name,level);}public EntityType<Mob> getType(){return type;}
- public void tick(){super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
+ public int concreteTickCalls;public void tick(){concreteTickCalls++;super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
  public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setSpeed(float v){speed=v;setZza(v);}
  public float getZza(){return zza;}public float getXxa(){return xxa;}public float getSpeed(){return speed;}
@@ -1070,6 +1070,7 @@ public final class PlayerPossessionHarness {
   PlayerInputBridge.capture(player,input);
   PlayerInputBridge.captureLook(player,91.0f,-17.0f);
   PlayerInputBridge.tickControlledMob(npc);
+  ok(npc.concreteTickCalls==1,"player-controlled body executes its concrete Mob.tick exactly once");
   eq(npc.getZza(),Math.sqrt(0.5),"diagonal forward input is normalized after Mob.setSpeed");
   eq(npc.getXxa(),Math.sqrt(0.5),"diagonal strafe input is normalized after Mob.setSpeed");
   eq(npc.getSpeed(),0.27,"player-controlled Mob receives its native movement attribute as travel speed");
@@ -1084,6 +1085,7 @@ public final class PlayerPossessionHarness {
 
   PlayerInputBridge.capture(player,new Input(true,false,false,false,false,false,false));
   PlayerInputBridge.tickControlledMob(npc);
+  ok(npc.concreteTickCalls==2,"second player-controlled tick still executes concrete Mob.tick once");
   eq(npc.getZza(),1.0,"cardinal forward input is not attenuated");
   eq(npc.getXxa(),0.0,"cardinal forward input clears previous strafe");
   eq(npc.getSpeed(),0.27,"cardinal input keeps native movement speed");
