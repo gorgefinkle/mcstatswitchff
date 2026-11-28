@@ -902,7 +902,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                  # intentionally incomplete headless Minecraft stubs.
                  'LivingEntityAiStepBodyBridgeMixin.java',
                  'LivingEntityBodyContextMixin.java','LookControlBodyContextMixin.java',
-                 'MobBodyServicesMixin.java'}
+                 'MobBodyServicesMixin.java','HudPossessionHealthMixin.java'}
 # Compile the real PlayerInputBridge against the API stubs: its movement,
 # look and species-tick behavior is explicitly exercised by PlayerPossessionHarness.
 input_bridge_stub = STUB/'dev/freakyfriday/mind'/'PlayerInputBridge.java'
