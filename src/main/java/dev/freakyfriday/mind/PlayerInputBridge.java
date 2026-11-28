@@ -1,5 +1,6 @@
 package dev.freakyfriday.mind;
 
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -14,13 +15,28 @@ import net.minecraft.world.phys.Vec3;
 /** Routes authenticated client controls to the NPC physical body. */
 public final class PlayerInputBridge {
     private static final Map<UUID, Controls> CONTROLS = new HashMap<>();
+    private static final Map<UUID, LocomotionState> LOCOMOTION = new HashMap<>();
+    private static final Map<Class<?>, RestingMethods> RESTING_METHODS = new HashMap<>();
+    private static final Map<Class<?>, Boolean> CUSTOM_AI_OVERRIDES = new HashMap<>();
 
     private PlayerInputBridge() {}
 
     private record Controls(Input input, float yaw, float pitch) {}
+    private record RestingMethods(Method isResting, Method setResting) {}
+    private record LocomotionState(Mob body, boolean originalNoGravity,
+                                   RestingMethods methods, boolean originallyResting) {}
 
     public static void begin(ServerPlayer player, Mob body) {
         CONTROLS.put(player.getUUID(), new Controls(Input.EMPTY, body.getYRot(), body.getXRot()));
+        RestingMethods methods = restingMethods(body);
+        if (methods != null && hasCustomServerAiStep(body)) {
+            boolean originallyResting = invokeResting(methods, body);
+            boolean originalNoGravity = body.isNoGravity();
+            invokeSetResting(methods, body, false);
+            body.setNoGravity(true);
+            LOCOMOTION.put(player.getUUID(),
+                new LocomotionState(body, originalNoGravity, methods, originallyResting));
+        }
     }
 
     public static void capture(ServerPlayer player, Input input) {
@@ -41,6 +57,11 @@ public final class PlayerInputBridge {
 
     public static void clear(UUID playerId) {
         CONTROLS.remove(playerId);
+        LocomotionState locomotion = LOCOMOTION.remove(playerId);
+        if (locomotion != null && locomotion.body().isAlive() && !locomotion.body().isRemoved()) {
+            locomotion.body().setNoGravity(locomotion.originalNoGravity());
+            invokeSetResting(locomotion.methods(), locomotion.body(), locomotion.originallyResting());
+        }
     }
 
     /**
@@ -87,6 +108,12 @@ public final class PlayerInputBridge {
         body.setZza(forward);
         body.setXxa(strafe);
 
+        LocomotionState locomotion = LOCOMOTION.get(player.getUUID());
+        if (locomotion != null && locomotion.body() == body) {
+            applyRestingFlightInput(body, controls, locomotion);
+            return;
+        }
+
         // Preserve specialized movement implementations (for example,
         // flight/hover controllers) instead of bypassing them with ground
         // movement axes. This is capability-based: no entity-name rules.
@@ -128,6 +155,14 @@ public final class PlayerInputBridge {
         if (input.jump() && !specialMovementControl)
             body.getJumpControl().jump();
         body.tick();
+        // Some native flying mobs (such as resting-state fliers) overwrite
+        // velocity in their concrete tick after serverAiStep. Reapply the
+        // authenticated 3-D input after that tick so their own post-super
+        // damping cannot erase the player's flight command.
+        LocomotionState locomotion = LOCOMOTION.get(player.getUUID());
+        if (locomotion != null && locomotion.body() == body) {
+            applyRestingFlightInput(body, controls, locomotion);
+        }
     }
 
     /** True when the physical body has a native non-ground locomotion controller. */
@@ -135,7 +170,86 @@ public final class PlayerInputBridge {
         if (body == null) return false;
         return body.getMoveControl().getClass() != MoveControl.class
             || body.getNavigation() instanceof FlyingPathNavigation
-            || body.isNoGravity();
+            || body.isNoGravity()
+            || (restingMethods(body) != null && hasCustomServerAiStep(body));
+    }
+
+    private static void applyRestingFlightInput(Mob body, Controls controls, LocomotionState locomotion) {
+        invokeSetResting(locomotion.methods(), body, false);
+        body.setNoGravity(true);
+
+        Input input = controls.input();
+        float forward = axis(input.forward(), input.backward());
+        float strafe = axis(input.left(), input.right());
+        float vertical = (input.jump() ? 1.0F : 0.0F) - (input.shift() ? 1.0F : 0.0F);
+        double yaw = Math.toRadians(controls.yaw());
+        double pitch = Math.toRadians(controls.pitch());
+        double cosPitch = Math.cos(pitch);
+
+        double x = forward * -Math.sin(yaw) * cosPitch + strafe * Math.cos(yaw);
+        double y = forward * -Math.sin(pitch) + vertical;
+        double z = forward * Math.cos(yaw) * cosPitch - strafe * Math.sin(yaw);
+        double length = Math.sqrt(x * x + y * y + z * z);
+        double speed = input.sprint() ? 0.65 : 0.45;
+        if (length > 1.0E-6) {
+            x = x / length * speed;
+            y = y / length * speed;
+            z = z / length * speed;
+        } else {
+            x = 0.0;
+            y = 0.0;
+            z = 0.0;
+        }
+
+        body.setDeltaMovement(new Vec3(x, y, z));
+        body.setYRot(controls.yaw());
+        body.setYHeadRot(controls.yaw());
+        body.setYBodyRot(controls.yaw());
+        body.setXRot(controls.pitch());
+    }
+
+    private static RestingMethods restingMethods(Mob body) {
+        return RESTING_METHODS.computeIfAbsent(body.getClass(), type -> {
+            try {
+                Method isResting = type.getMethod("isResting");
+                Method setResting = type.getMethod("setResting", boolean.class);
+                if (isResting.getReturnType() != boolean.class
+                        && isResting.getReturnType() != Boolean.class) return null;
+                isResting.trySetAccessible();
+                setResting.trySetAccessible();
+                return new RestingMethods(isResting, setResting);
+            } catch (ReflectiveOperationException ignored) {
+                return null;
+            }
+        });
+    }
+
+    private static boolean hasCustomServerAiStep(Mob body) {
+        return CUSTOM_AI_OVERRIDES.computeIfAbsent(body.getClass(), type -> {
+            for (Class<?> current = type; current != null && current != Mob.class;
+                    current = current.getSuperclass()) {
+                for (Method method : current.getDeclaredMethods()) {
+                    if (method.getName().equals("customServerAiStep")) return true;
+                }
+            }
+            return false;
+        });
+    }
+
+    private static boolean invokeResting(RestingMethods methods, Mob body) {
+        try {
+            return Boolean.TRUE.equals(methods.isResting().invoke(body));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not inspect native resting state", failure);
+        }
+    }
+
+    private static void invokeSetResting(RestingMethods methods, Mob body, boolean resting) {
+        try {
+            methods.setResting().invoke(body, resting);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not update native resting state", failure);
+        }
     }
 
     private static float axis(boolean positive, boolean negative) {
