@@ -186,10 +186,12 @@ print("PASS Creeper concrete Mob.tick ran exactly once per world tick while on Z
 # The fixture injects a forward input sample because CI has no remote client.
 possess_command = f"freakyfriday debug-player-possess {zombie_selector}"
 possess_start_response = command(possess_command)
-if "DEBUG ServerPlayer possession started" not in possess_start_response:
-    raise SystemExit(f"NPC-to-player possession fixture did not start: {possess_start_response!r}")
+if "DEBUG ServerPlayer fixture failed" in possess_start_response:
+    raise SystemExit(f"NPC-to-player possession fixture failed: {possess_start_response!r}")
 
 status_command = "freakyfriday debug-player-possession-status"
+# The start command is stateful and is sent exactly once. Poll only the
+# read-only status command because RCON can return a delayed start response.
 initial_status = command_until(status_command,
                                lambda response: "DEBUG ServerPlayer possession active=true" in response)
 # Allow several natural player/entity ticks so the seeded forward input can
