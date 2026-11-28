@@ -1,6 +1,7 @@
 package dev.freakyfriday.mixin;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Hud;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -27,7 +28,7 @@ abstract class HudPossessionHealthMixin {
     @Redirect(method = "extractPlayerHealth",
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/Hud;getCameraPlayer()Lnet/minecraft/world/entity/player/Player;"))
-    private Player freakyfriday$keepHealthHudForMobCamera(Object hud) {
+    private Player freakyfriday$keepHealthHudForMobCamera(Hud hud) {
         Minecraft minecraft = Minecraft.getInstance();
         Entity camera = minecraft.getCameraEntity();
         if (camera instanceof Player cameraPlayer) return cameraPlayer;
