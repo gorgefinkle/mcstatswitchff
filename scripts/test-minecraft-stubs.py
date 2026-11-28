@@ -139,10 +139,10 @@ public Entity getEntity(UUID id){return entities.get(id);} }''',
 'net/minecraft/world/entity/Entity.java':'''package net.minecraft.world.entity;
 import java.util.UUID;import net.minecraft.server.level.ServerLevel;import net.minecraft.network.chat.Component;
 public class Entity {private final UUID uuid=UUID.randomUUID();private final ServerLevel level;public final String name;
-public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO;
-private float yaw,pitch;
+public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO,xRot;
+private float yaw;
 public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}
-public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return pitch;}public void setXRot(float v){pitch=v;}
+public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}
 public Component getDisplayName(){return Component.literal(name);} }''',
 'net/minecraft/world/entity/LivingEntity.java':'''package net.minecraft.world.entity;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.ai.attributes.*;import net.minecraft.core.registries.BuiltInRegistries;
