@@ -596,11 +596,13 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public boolean doHurtTarget(ServerLevel level,Entity target){attackCalls++;return attackResult;}
 
 }''',
-'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation {}
+'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal; public class GoalSelector { public void tick(){} }
 ''',
-'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl {}
+'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} }
 ''',
-'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control; public class LookControl {}
+'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl { public void tick(){} }
+''',
+'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control; public class LookControl { public void tick(){} }
 ''',
 'net/minecraft/world/entity/ai/control/JumpControl.java':'''package net.minecraft.world.entity.ai.control;
 import net.minecraft.world.entity.Mob;
