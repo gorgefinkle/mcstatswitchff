@@ -371,6 +371,8 @@ public interface Operation<T> { T call(Object... args); }
 ''',
 'org/spongepowered/asm/mixin/gen/Invoker.java':'''package org.spongepowered.asm.mixin.gen; public @interface Invoker { String value() default ""; }
 ''',
+'org/spongepowered/asm/mixin/gen/Accessor.java':'''package org.spongepowered.asm.mixin.gen; public @interface Accessor { String value() default ""; }
+''',
 'org/spongepowered/asm/mixin/injection/At.java':'''package org.spongepowered.asm.mixin.injection;
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target({ElementType.METHOD,ElementType.ANNOTATION_TYPE})
