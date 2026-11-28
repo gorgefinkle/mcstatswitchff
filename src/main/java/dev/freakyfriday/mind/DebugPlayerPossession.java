@@ -138,10 +138,14 @@ public final class DebugPlayerPossession {
                 throw new IllegalStateException(
                     "Native head-turn phase did not rotate the physical Player body's head; delta=" + headDelta);
             }
-            if (Math.abs(net.minecraft.util.Mth.wrapDegrees(
-                    npcBody.yHeadRot - controllerHeadBefore)) > 1.0F) {
+            float controllerHeadDelta = net.minecraft.util.Mth.wrapDegrees(
+                npcBody.yHeadRot - controllerHeadBefore);
+            if (Math.abs(controllerHeadDelta) > 1.0F) {
                 throw new IllegalStateException(
-                    "Native head-turn phase changed controller-host head rotation instead of the physical body's head");
+                    "Native head-turn phase changed controller-host head rotation instead of the physical body's head; " +
+                    "physicalHead=" + playerHeadBefore + "->" + player.yHeadRot +
+                    ", controllerHead=" + controllerHeadBefore + "->" + npcBody.yHeadRot +
+                    ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
