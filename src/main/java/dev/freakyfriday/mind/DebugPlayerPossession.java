@@ -120,11 +120,11 @@ public final class DebugPlayerPossession {
             try (MindBodyContext.Scope ignored = MindBodyContext.bind(npcBody, player)) {
                 npcBody.getLookControl().setLookAt(
                     lookX, player.getEyeY(), lookZ, 180.0F, 180.0F);
-                // Head yaw is finalized by Mob.tickHeadTurn after the
-                // LookControl phase. Exercise the real concrete Mob tick so
-                // the test covers the final physical head/body rotation write.
+                // Tick the physical Player body through its real bridge.
+                // That runs the NPC controller's serverAiStep/LookControl and
+                // the explicit native tickHeadTurn phase before asserting yaw.
                 for (int headTick = 0; headTick < 5; headTick++) {
-                    npcBody.tick();
+                    player.tick();
                 }
                 npcBody.setTarget(player);
                 if (npcBody.getTargetUnchecked() != null || npcBody.canAttack(player)) {
