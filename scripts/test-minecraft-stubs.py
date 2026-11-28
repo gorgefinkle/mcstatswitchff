@@ -914,7 +914,11 @@ if input_bridge_stub.exists():
     input_bridge_stub.unlink()
 all_prod=[p for p in (ROOT/'src/main/java').rglob('*.java') if p.name not in real_api_only] + list((ROOT/'src/platform/minecraft-26.2/java').rglob('*.java'))
 full_cmd=['javac','-d',str(OUT)]+list(map(str,STUB.rglob('*.java')))+list(map(str,all_prod))
-subprocess.run(full_cmd,check=True)
+full_result=subprocess.run(full_cmd,text=True,capture_output=True)
+if full_result.returncode:
+    print("FULL JAVAC STDOUT:\\n"+full_result.stdout)
+    print("FULL JAVAC STDERR:\\n"+full_result.stderr)
+    raise SystemExit(full_result.returncode)
 # Run the same simulation against the full mod class, not the surrogate book registrar.
 subprocess.run(['java','-ea','-cp',str(OUT),'dev.freakyfriday.BridgeHarness'],check=True)
 subprocess.run(['java','-ea','-cp',str(OUT),'dev.freakyfriday.PortabilityHarness'],check=True)
