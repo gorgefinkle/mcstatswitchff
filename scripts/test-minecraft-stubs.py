@@ -1078,6 +1078,8 @@ public final class PlayerPossessionHarness {
   ok(npc.isSprinting(),"sprint input reaches NPC body");
   ok(npc.isJumping(),"jump input reaches NPC body's jump controller");
   eq(npc.getYRot(),91.0,"look yaw reaches NPC body");
+  eq(npc.yHeadRot,91.0,"captured mouse yaw reaches the NPC physical head");
+  eq(npc.yBodyRot,91.0,"captured mouse yaw aligns the NPC physical body");
   eq(npc.getXRot(),-17.0,"look pitch reaches NPC body");
   Vec3 intent=PlayerInputBridge.movementIntent(player);
   eq(intent.x,Math.sqrt(0.5),"movement intent strafe is normalized");
