@@ -528,7 +528,7 @@ public class LivingEntity extends Entity {
  protected LivingEntity(EntityType<? extends LivingEntity> type,Level level){super("mixin",(ServerLevel)level);}
  public AttributeMap getAttributes(){return attrs;}public AttributeInstance getAttribute(Holder<Attribute> attribute){return attrs.getInstance(attribute);}
  public double getAttributeValue(Holder<Attribute> attribute){AttributeInstance instance=attrs.getInstance(attribute);return instance==null?0.0:instance.getValue();}
- public void setYHeadRot(float value){yHeadRot=value;}public void setYBodyRot(float value){yBodyRot=value;}public float getFlyingSpeed(){return 0.1f;}
+ public float getYHeadRot(){return yHeadRot;}public void setYHeadRot(float value){yHeadRot=value;}public void setYBodyRot(float value){yBodyRot=value;}public float getFlyingSpeed(){return 0.1f;}
  public void tick(){super.tick();aiStep();}public void aiStep(){}
  public int swingCalls;public void swing(InteractionHand hand){swingCalls++;}public void swing(InteractionHand hand,boolean sendToEntity){swingCalls++;}
  public boolean hasLineOfSight(Entity target){return target!=null&&target.level()==level();}
