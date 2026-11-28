@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.navigation.FlyingPathNavigation;
@@ -134,8 +133,7 @@ public final class PlayerInputBridge {
     /** True when the physical body has a native non-ground locomotion controller. */
     public static boolean shouldTickMoveControl(Mob body) {
         if (body == null) return false;
-        return body instanceof FlyingMob
-            || body.getMoveControl().getClass() != MoveControl.class
+        return body.getMoveControl().getClass() != MoveControl.class
             || body.getNavigation() instanceof FlyingPathNavigation
             || body.isNoGravity();
     }
