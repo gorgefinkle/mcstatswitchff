@@ -8,5 +8,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(Mob.class)
 public interface MobHeadRotationInvoker {
     @Invoker("tickHeadTurn")
-    void freakyfriday$invokeTickHeadTurn(float bodyYaw);
+    float freakyfriday$invokeTickHeadTurn(float bodyYaw, float walkSpeed);
 }
