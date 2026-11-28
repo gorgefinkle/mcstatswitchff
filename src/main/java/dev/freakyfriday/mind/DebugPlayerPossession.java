@@ -16,7 +16,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
@@ -161,6 +165,8 @@ public final class DebugPlayerPossession {
                     ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
+            double mobMindForwardProgress = verifyChickenTemptationDrivesZombie(level, player);
+
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
             aiCounterStarted = true;
             PlayerInputBridge.capture(player,
@@ -170,6 +176,7 @@ public final class DebugPlayerPossession {
             return "DEBUG ServerPlayer possession started: player=" + player.getUUID()
                 + " npc=" + npcBody.getUUID()
                 + " camera=" + player.getCamera().getUUID()
+                + " mobMindForwardProgress=" + String.format(java.util.Locale.ROOT, "%.3f", mobMindForwardProgress)
                 + ". Natural server ticks will now drive both bodies.";
         } catch (RuntimeException failure) {
             if (aiCounterStarted) MindHostRegistry.stopDebugAiPhaseCounter(npcBody);
@@ -222,6 +229,59 @@ public final class DebugPlayerPossession {
             player.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
         return "DEBUG ServerPlayer possession ended and controller bindings reversed for player="
             + player.getUUID() + " npc=" + session.npcBody().getUUID();
+    }
+
+    private static double verifyChickenTemptationDrivesZombie(ServerLevel level, ServerPlayer player) {
+        Mob chickenMind = EntityType.CHICKEN.create(level);
+        Mob zombieBody = EntityType.ZOMBIE.create(level);
+        if (chickenMind == null || zombieBody == null) {
+            if (chickenMind != null) chickenMind.discard();
+            if (zombieBody != null) zombieBody.discard();
+            throw new IllegalStateException("Could not create Chicken/Zombie movement regression pair");
+        }
+
+        Vec3 playerPosition = player.position();
+        float playerYaw = player.getYRot();
+        float playerPitch = player.getXRot();
+        ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
+        try {
+            chickenMind.setPos(200.0, 64.0, 0.0);
+            zombieBody.setPos(100.0, 64.0, 0.0);
+            chickenMind.setNoGravity(true);
+            zombieBody.setNoGravity(true);
+            zombieBody.setOnGround(true);
+            zombieBody.setYRot(0.0F);
+            zombieBody.getNavigation().stop();
+            level.addFreshEntity(chickenMind);
+            level.addFreshEntity(zombieBody);
+
+            // Reproduce the user's exact stimulus: a Chicken mind, Zombie
+            // physical body, and a nearby Player visibly holding wheat seeds.
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
+            player.snapTo(106.0, 64.0, 6.0, 0.0F, 0.0F);
+            double distanceBefore = zombieBody.distanceTo(player);
+
+            try (MindBodyContext.Scope ignored = MindBodyContext.bind(chickenMind, zombieBody)) {
+                for (int tick = 0; tick < 60; tick++) {
+                    chickenMind.aiStep();
+                }
+            }
+
+            double distanceAfter = zombieBody.distanceTo(player);
+            double progress = distanceBefore - distanceAfter;
+            if (progress < 0.25) {
+                throw new IllegalStateException(
+                    "Chicken mind did not drive Zombie body toward the seed-holding Player; " +
+                    "distance=" + distanceBefore + "->" + distanceAfter +
+                    ", progress=" + progress);
+            }
+            return progress;
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, heldItem);
+            player.snapTo(playerPosition.x, playerPosition.y, playerPosition.z, playerYaw, playerPitch);
+            chickenMind.discard();
+            zombieBody.discard();
+        }
     }
 
     private static double distance(Vec3 first, Vec3 second) {
