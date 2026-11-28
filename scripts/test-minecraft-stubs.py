@@ -528,7 +528,7 @@ public class LivingEntity extends Entity {
  protected LivingEntity(EntityType<? extends LivingEntity> type,Level level){super("mixin",(ServerLevel)level);}
  public AttributeMap getAttributes(){return attrs;}public AttributeInstance getAttribute(Holder<Attribute> attribute){return attrs.getInstance(attribute);}
  public double getAttributeValue(Holder<Attribute> attribute){AttributeInstance instance=attrs.getInstance(attribute);return instance==null?0.0:instance.getValue();}
- public void setYHeadRot(float value){yHeadRot=value;}public void setYBodyRot(float value){yBodyRot=value;}
+ public void setYHeadRot(float value){yHeadRot=value;}public void setYBodyRot(float value){yBodyRot=value;}public float getFlyingSpeed(){return 0.1f;}
  public void tick(){super.tick();aiStep();}public void aiStep(){}
  public int swingCalls;public void swing(InteractionHand hand){swingCalls++;}public void swing(InteractionHand hand,boolean sendToEntity){swingCalls++;}
  public boolean hasLineOfSight(Entity target){return target!=null&&target.level()==level();}
@@ -588,7 +588,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public Mob(String name,ServerLevel level){super(name,level);}public EntityType<Mob> getType(){return type;}
  public int concreteTickCalls;public void tick(){concreteTickCalls++;jump.tick();super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
- public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setSpeed(float v){speed=v;setZza(v);}
+ public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setYya(float v){yya=v;}public void setSpeed(float v){speed=v;setZza(v);}
  public float getZza(){return zza;}public float getXxa(){return xxa;}public float getSpeed(){return speed;}
  public boolean canAttack(LivingEntity target){return target!=null&&target.isAlive();}
  public boolean isWithinMeleeAttackRange(LivingEntity target){return true;}
@@ -600,7 +600,9 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} }
 ''',
-'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl { public void tick(){} }
+'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl { public void tick(){} public void setWantedPosition(double x,double y,double z,double speed){} }
+''',
+'net/minecraft/world/entity/FlyingMob.java':'''package net.minecraft.world.entity; import net.minecraft.server.level.ServerLevel; public abstract class FlyingMob extends Mob { public FlyingMob(ServerLevel level){super(level);} }
 ''',
 'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control; public class LookControl { public void tick(){} }
 ''',
