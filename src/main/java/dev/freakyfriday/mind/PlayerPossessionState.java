@@ -65,7 +65,17 @@ public final class PlayerPossessionState {
             && npcBody.isAlive()
             && !npcBody.isRemoved()
             && player.level() == npcBody.level();
-        if (!valid) endSession(session, player.isAlive());
+        if (!valid) {
+            endSession(session, player.isAlive());
+            return;
+        }
+
+        // Game-mode changes and other vanilla camera transitions can reset
+        // ServerPlayer.camera to the account body without ending the mind swap.
+        // Keep the active possession camera aligned with its physical body.
+        if (player.getCamera() != npcBody) {
+            player.setCamera(npcBody);
+        }
     }
 
     /** The physical NPC body currently controlled by this authenticated account. */
@@ -143,7 +153,8 @@ public final class PlayerPossessionState {
     }
 
     public static boolean isPlayerControlledBody(Mob body) {
-        return playerForNpcBody(body) != null;
+        ServerPlayer player = playerForNpcBody(body);
+        return player != null && player.getCamera() == body;
     }
 
     public static UUID npcBodyForPlayer(UUID playerId) {
