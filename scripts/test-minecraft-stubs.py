@@ -897,9 +897,14 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                  # redirection and ASM/jspecify APIs. Their signatures are
                  # validated by the actual Gradle/NeoForge compile, not our
                  # intentionally incomplete headless Minecraft stubs.
-                 'PlayerInputBridge.java','LivingEntityAiStepBodyBridgeMixin.java',
+                 'LivingEntityAiStepBodyBridgeMixin.java',
                  'LivingEntityBodyContextMixin.java','LookControlBodyContextMixin.java',
                  'MobBodyServicesMixin.java'}
+# Compile the real PlayerInputBridge against the API stubs: its movement,
+# look and species-tick behavior is explicitly exercised by PlayerPossessionHarness.
+input_bridge_stub = STUB/'dev/freakyfriday/mind'/'PlayerInputBridge.java'
+if input_bridge_stub.exists():
+    input_bridge_stub.unlink()
 all_prod=[p for p in (ROOT/'src/main/java').rglob('*.java') if p.name not in real_api_only] + list((ROOT/'src/platform/minecraft-26.2/java').rglob('*.java'))
 full_cmd=['javac','-d',str(OUT)]+list(map(str,STUB.rglob('*.java')))+list(map(str,all_prod))
 subprocess.run(full_cmd,check=True)
