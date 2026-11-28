@@ -8,7 +8,6 @@
     "MobTickBodyBridgeMixin",
     "LivingEntityAiStepBodyBridgeMixin",
     "MobBodyServicesMixin",
-    "LookControlBodyContextMixin",
     "MobServerAiStepMixin",
     "EntityBodyContextMixin",
     "LivingEntityBodyContextMixin",
@@ -16,7 +15,8 @@
     "ServerPlayerPossessionCameraMixin",
     "ServerPlayerPossessionPacketMixin",
     "LivingEntityPhysicalAiStepMixin",
-    "MobAiStepBodyOwnershipMixin"
+    "MobAiStepBodyOwnershipMixin",
+    "MobHeadRotationBodyMixin"
   ],
   "injectors": {
     "defaultRequire": 1
