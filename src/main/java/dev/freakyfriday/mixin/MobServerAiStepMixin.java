@@ -60,7 +60,7 @@ abstract class MobServerAiStepMixin {
         if (this.freakyfriday$rotationCaptureActive) {
             this.freakyfriday$headYawBefore = mob.yHeadRot;
             this.freakyfriday$bodyYawBefore = mob.yBodyRot;
-            this.freakyfriday$pitchBefore = mob.xRot;
+            this.freakyfriday$pitchBefore = ((EntityRotationAccessor) (Object) mob).freakyfriday$getRawPitch();
         }
 
         MindHostRegistry.observeServerAiPhase(mob);
@@ -81,7 +81,8 @@ abstract class MobServerAiStepMixin {
             if (assignedBody instanceof LivingEntity physicalBody && !(physicalBody instanceof Mob)) {
                 float headAfter = controller.yHeadRot;
                 float bodyAfter = controller.yBodyRot;
-                float pitchAfter = controller.xRot;
+                EntityRotationAccessor controllerRotation = (EntityRotationAccessor) (Object) controller;
+                float pitchAfter = controllerRotation.freakyfriday$getRawPitch();
 
                 // If a lower-level field redirect already wrote the body, the
                 // controller values remain unchanged and must not overwrite it.
@@ -90,12 +91,12 @@ abstract class MobServerAiStepMixin {
                 if (bodyAfter != this.freakyfriday$bodyYawBefore)
                     physicalBody.yBodyRot = bodyAfter;
                 if (pitchAfter != this.freakyfriday$pitchBefore)
-                    physicalBody.xRot = pitchAfter;
+                    ((EntityRotationAccessor) (Object) physicalBody).freakyfriday$setRawPitch(pitchAfter);
 
                 // Keep the hidden controller's rotation state isolated.
                 controller.yHeadRot = this.freakyfriday$headYawBefore;
                 controller.yBodyRot = this.freakyfriday$bodyYawBefore;
-                controller.xRot = this.freakyfriday$pitchBefore;
+                controllerRotation.freakyfriday$setRawPitch(this.freakyfriday$pitchBefore);
             }
             this.freakyfriday$rotationCaptureActive = false;
         }
