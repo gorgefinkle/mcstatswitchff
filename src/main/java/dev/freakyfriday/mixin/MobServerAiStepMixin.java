@@ -39,6 +39,25 @@ abstract class MobServerAiStepMixin {
         MindHostRegistry.observeServerAiPhase(mob);
     }
 
+    /**
+     * MoveControl and navigation write their axes onto the physical Mob.
+     * LivingEntity.aiStep performs travel immediately after serverAiStep, but
+     * that travel is executing on the original controller object. Copy the
+     * freshly computed body axes back before serverAiStep returns so travel
+     * uses the same forward/strafe intent that the body's controls produced.
+     */
+    @Inject(method = "serverAiStep", at = @At("RETURN"))
+    private void freakyfriday$syncPhysicalMoveAxesBeforeTravel(CallbackInfo callback) {
+        Mob controller = (Mob) (Object) this;
+        if (!MindBodyContext.isExecutingController(controller)) return;
+        Object assignedBody = MindBodyContext.bodyFor(controller);
+        if (assignedBody instanceof Mob physicalBody && physicalBody != controller) {
+            controller.xxa = physicalBody.xxa;
+            controller.yya = physicalBody.yya;
+            controller.zza = physicalBody.zza;
+        }
+    }
+
     private Mob freakyfriday$serviceOwner(Mob controller) {
         Object physicalBody = MindBodyContext.bodyFor(controller);
         // ServerPlayer has no Mob navigation/sensing/control services. Keep
