@@ -25,7 +25,27 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             return;
         }
 
+        // Mob MoveControl writes movement axes onto the recipient Mob,
+        // while the donor's LivingEntity.aiStep reads its own xxa/yya/zza
+        // fields directly. Feed those recipient axes into the controller for
+        // this one physical travel phase, then copy the decayed values back.
+        // When the body is a ServerPlayer, its Mob controller owns its own
+        // MoveControl and must keep the axes it generated itself.
+        boolean recipientOwnsMobControls = physicalBody instanceof net.minecraft.world.entity.Mob;
+        if (recipientOwnsMobControls) {
+            controller.xxa = physicalBody.xxa;
+            controller.yya = physicalBody.yya;
+            controller.zza = physicalBody.zza;
+        }
+
         controller.aiStep();
+
+        if (recipientOwnsMobControls) {
+            physicalBody.xxa = controller.xxa;
+            physicalBody.yya = controller.yya;
+            physicalBody.zza = controller.zza;
+        }
+
         try (MindBodyContext.BodyAiStepScope ignored =
                 MindBodyContext.physicalBodyAiStep(physicalBody)) {
             physicalBody.aiStep();
