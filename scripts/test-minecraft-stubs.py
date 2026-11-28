@@ -1019,6 +1019,7 @@ public final class PlayerPossessionHarness {
   ok(MindBodyBindings.controllerForBody(npcId).equals(npcId),"NPC begins with own controller");
 
   PlayerPossessionState.begin(player,npc);
+  PlayerInputBridge.begin(player,npc);
   PlayerPossessionState.refreshCameraChunkTracking(player);
   ok(world.getChunkSource().lastViewCenter==npc,
      "camera chunk tracker reads the possessed NPC position through scoped body context");
