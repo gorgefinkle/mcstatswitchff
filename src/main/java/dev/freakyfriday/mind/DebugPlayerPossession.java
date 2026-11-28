@@ -232,6 +232,17 @@ public final class DebugPlayerPossession {
     }
 
     private static double verifyChickenTemptationDrivesZombie(ServerLevel level, ServerPlayer player) {
+        Mob bat = EntityTypes.BAT.create(level);
+        if (bat == null) {
+            throw new IllegalStateException("Could not create Bat flight-capability probe");
+        }
+        boolean batFlightControlDetected = PlayerInputBridge.shouldTickMoveControl(bat);
+        bat.discard();
+        if (!batFlightControlDetected) {
+            throw new IllegalStateException(
+                "Bat native flight capability was not detected by the generic movement bridge");
+        }
+
         Mob chickenMind = EntityTypes.CHICKEN.create(level);
         Mob zombieBody = EntityTypes.ZOMBIE.create(level);
         if (chickenMind == null || zombieBody == null) {
