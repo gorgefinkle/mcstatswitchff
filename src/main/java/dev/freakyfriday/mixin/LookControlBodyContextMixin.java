@@ -43,11 +43,7 @@ abstract class LookControlBodyContextMixin {
         return freakyfriday$physicalBody(controller).yBodyRot;
     }
 
-    @Redirect(method = {"tick", "clampHeadRotationToBody"},
-        at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/Mob;yBodyRot:F",
-            opcode = Opcodes.PUTFIELD))
-    private void freakyfriday$setPhysicalBodyYaw(Mob controller, float yaw) {
-        freakyfriday$physicalBody(controller).yBodyRot = yaw;
-    }
+    // 26.2 LookControl writes body yaw through setYBodyRot rather than a
+    // PUTFIELD instruction. LivingEntityBodyContextMixin routes that setter
+    // to the physical body, so no field redirect is needed here.
 }
