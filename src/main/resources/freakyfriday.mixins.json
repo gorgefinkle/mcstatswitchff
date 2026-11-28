@@ -18,7 +18,8 @@
     "MobAiStepBodyOwnershipMixin",
     "MobHeadRotationBodyMixin",
     "LivingEntityHeadRotationBodyMixin",
-    "MobHeadRotationInvoker"
+    "MobHeadRotationInvoker",
+    "LookControlBodyContextMixin"
   ],
   "injectors": {
     "defaultRequire": 1
