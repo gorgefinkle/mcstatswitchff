@@ -4,6 +4,7 @@ import dev.freakyfriday.mind.MindBodyContext;
 import dev.freakyfriday.mind.MindHostRegistry;
 import dev.freakyfriday.mind.PlayerInputBridge;
 import dev.freakyfriday.mind.PlayerPossessionState;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.JumpControl;
 import net.minecraft.world.entity.ai.control.LookControl;
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.sensing.Sensing;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -24,6 +26,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Mob.class)
 abstract class MobServerAiStepMixin {
+    @Unique private float freakyfriday$headYawBefore;
+    @Unique private float freakyfriday$bodyYawBefore;
+    @Unique private float freakyfriday$pitchBefore;
+    @Unique private boolean freakyfriday$rotationCaptureActive;
+
     private boolean freakyfriday$isPlayerDrivenBody(Mob mob) {
         return MindBodyContext.bodyFor(mob) == mob
             && PlayerPossessionState.isPlayerControlledBody(mob);
@@ -36,9 +43,26 @@ abstract class MobServerAiStepMixin {
         // autonomous server AI a second time. A player-driven body is handled
         // more selectively below so customServerAiStep and jump physics live.
         if (MindBodyContext.isExecutingPhysicalBodyAiStep(mob)) {
+            this.freakyfriday$rotationCaptureActive = false;
             callback.cancel();
             return;
         }
+
+        // ServerPlayer has no Mob LookControl of its own. The controller's
+        // LookControl therefore writes to the controller object; snapshot its
+        // fields so the resulting look can be transferred to the borrowed
+        // Player body at RETURN and the hidden host restored.
+        Object assignedBody = MindBodyContext.bodyFor(mob);
+        this.freakyfriday$rotationCaptureActive =
+            MindBodyContext.isExecutingController(mob)
+                && assignedBody instanceof LivingEntity physicalBody
+                && !(physicalBody instanceof Mob);
+        if (this.freakyfriday$rotationCaptureActive) {
+            this.freakyfriday$headYawBefore = mob.yHeadRot;
+            this.freakyfriday$bodyYawBefore = mob.yBodyRot;
+            this.freakyfriday$pitchBefore = mob.xRot;
+        }
+
         MindHostRegistry.observeServerAiPhase(mob);
     }
 
@@ -51,6 +75,31 @@ abstract class MobServerAiStepMixin {
     @Inject(method = "serverAiStep", at = @At("RETURN"))
     private void freakyfriday$syncPhysicalMoveAxesBeforeTravel(CallbackInfo callback) {
         Mob controller = (Mob) (Object) this;
+
+        if (this.freakyfriday$rotationCaptureActive) {
+            Object assignedBody = MindBodyContext.bodyFor(controller);
+            if (assignedBody instanceof LivingEntity physicalBody && !(physicalBody instanceof Mob)) {
+                float headAfter = controller.yHeadRot;
+                float bodyAfter = controller.yBodyRot;
+                float pitchAfter = controller.xRot;
+
+                // If a lower-level field redirect already wrote the body, the
+                // controller values remain unchanged and must not overwrite it.
+                if (headAfter != this.freakyfriday$headYawBefore)
+                    physicalBody.yHeadRot = headAfter;
+                if (bodyAfter != this.freakyfriday$bodyYawBefore)
+                    physicalBody.yBodyRot = bodyAfter;
+                if (pitchAfter != this.freakyfriday$pitchBefore)
+                    physicalBody.xRot = pitchAfter;
+
+                // Keep the hidden controller's rotation state isolated.
+                controller.yHeadRot = this.freakyfriday$headYawBefore;
+                controller.yBodyRot = this.freakyfriday$bodyYawBefore;
+                controller.xRot = this.freakyfriday$pitchBefore;
+            }
+            this.freakyfriday$rotationCaptureActive = false;
+        }
+
         if (freakyfriday$isPlayerDrivenBody(controller)) {
             PlayerInputBridge.applyMovementInput(controller);
             return;
