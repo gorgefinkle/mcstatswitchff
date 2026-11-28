@@ -17,6 +17,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -232,7 +233,7 @@ public final class DebugPlayerPossession {
     }
 
     private static double verifyChickenTemptationDrivesZombie(ServerLevel level, ServerPlayer player) {
-        Mob bat = EntityTypes.BAT.create(level);
+        Mob bat = EntityTypes.BAT.create(level, EntitySpawnReason.COMMAND);
         if (bat == null) {
             throw new IllegalStateException("Could not create Bat flight-capability probe");
         }
@@ -243,8 +244,8 @@ public final class DebugPlayerPossession {
                 "Bat native flight capability was not detected by the generic movement bridge");
         }
 
-        Mob chickenMind = EntityTypes.CHICKEN.create(level);
-        Mob zombieBody = EntityTypes.ZOMBIE.create(level);
+        Mob chickenMind = EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
+        Mob zombieBody = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
         if (chickenMind == null || zombieBody == null) {
             if (chickenMind != null) chickenMind.discard();
             if (zombieBody != null) zombieBody.discard();
