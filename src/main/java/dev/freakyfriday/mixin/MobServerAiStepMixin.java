@@ -81,6 +81,14 @@ abstract class MobServerAiStepMixin {
 
     @Redirect(method = "serverAiStep",
         at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/ai/goal/GoalSelector;tickRunningGoals(Z)V"))
+    private void freakyfriday$suppressPlayerRunningGoals(GoalSelector selector, boolean tickAll) {
+        if (!freakyfriday$isPlayerDrivenBody((Mob) (Object) this))
+            selector.tickRunningGoals(tickAll);
+    }
+
+    @Redirect(method = "serverAiStep",
+        at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/ai/navigation/PathNavigation;tick()V"))
     private void freakyfriday$suppressPlayerNavigation(PathNavigation navigation) {
         if (!freakyfriday$isPlayerDrivenBody((Mob) (Object) this)) navigation.tick();
