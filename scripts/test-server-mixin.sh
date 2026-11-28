@@ -116,10 +116,12 @@ def command_until(value, predicate, attempts=40, interval=0.25):
 command("forceload add 0 0")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
+command("summon minecraft:bat 6 80 0")
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
 creeper_selector = "@e[type=minecraft:creeper,limit=1]"
+bat_selector = "@e[type=minecraft:bat,limit=1]"
 
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
@@ -244,6 +246,39 @@ inactive = command("freakyfriday debug-player-possession-status")
 if "no ServerPlayer possession fixture is active" not in inactive:
     raise SystemExit(f"Possession fixture remained active after cleanup: {inactive!r}")
 print("PASS live ServerPlayer possession cleanup: account camera and controller mappings restored")
+
+# A Bat has a species-specific resting flag and flight logic. Possessing one
+# must release its native resting state and let the generic input bridge drive
+# real vertical movement, not merely recognize a flight-capable controller.
+bat_possess_response = command(f"freakyfriday debug-player-possess {bat_selector}")
+if "DEBUG ServerPlayer fixture failed" in bat_possess_response:
+    raise SystemExit(f"Bat possession fixture failed: {bat_possess_response!r}")
+bat_initial = command_until(status_command,
+    lambda response: "DEBUG ServerPlayer possession active=true" in response)
+for _ in range(12):
+    time.sleep(0.2)
+    bat_status = command(status_command)
+    if "active=true" not in bat_status:
+        raise SystemExit("Bat possession ended unexpectedly during its live flight test")
+for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true"):
+    if required_flag not in bat_status:
+        raise SystemExit(f"Bat possession invariant failed: {required_flag}: {bat_status!r}")
+bat_y_delta = status_number("npcYDelta", bat_status)
+bat_forward_delta = status_number("npcForwardDelta", bat_status)
+if bat_y_delta < 0.10:
+    raise SystemExit(f"Bat did not fly upward under jump input; vertical delta={bat_y_delta}")
+if bat_forward_delta < 0.10:
+    raise SystemExit(f"Bat did not move forward under combined forward+jump input; Z delta={bat_forward_delta}")
+print(f"PASS live Bat possession: native resting state was released and body flew "
+      f"upward ({bat_y_delta:.3f}) and forward ({bat_forward_delta:.3f})")
+
+bat_end = command("freakyfriday debug-player-possession-end")
+if "DEBUG ServerPlayer possession ended" not in bat_end:
+    raise SystemExit(f"Bat possession cleanup did not complete: {bat_end!r}")
+bat_inactive = command(status_command)
+if "no ServerPlayer possession fixture is active" not in bat_inactive:
+    raise SystemExit(f"Bat possession fixture remained active after cleanup: {bat_inactive!r}")
+print("PASS Bat possession cleanup: original resting and gravity state restored")
 
 # Stop the server cleanly over its authenticated control channel.
 send_packet(sock, 51, 2, "stop")
