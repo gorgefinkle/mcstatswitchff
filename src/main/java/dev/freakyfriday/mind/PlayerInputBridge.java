@@ -81,7 +81,7 @@ public final class PlayerInputBridge {
             strafe /= magnitude;
         }
         float vertical = input.jump() ? 1.0f : input.shift() ? -1.0f : 0.0f;
-        body.setYya(body instanceof FlyingMob ? vertical : 0.0f);
+        body.setYya(vertical);
         body.setZza(forward);
         body.setXxa(strafe);
 
