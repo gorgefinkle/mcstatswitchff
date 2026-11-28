@@ -866,8 +866,15 @@ for sentinel in ('NativeBrainSwap.java','PlayerPossessionState.java','MindExchan
     sentinel_file = STUB/'dev/freakyfriday/mind'/sentinel
     if sentinel_file.exists():
         sentinel_file.unlink()
-real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorState.java', 'DebugPlayerPossession.java', 'CategoryPickerPayload.java','CategoryPickerNetworking.java',
-                 'CategoryPickerScreen.java','ClientCategoryPickerNetworking.java'}
+real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorState.java', 'DebugPlayerPossession.java',
+                 'CategoryPickerPayload.java','CategoryPickerNetworking.java','CategoryPickerScreen.java','ClientCategoryPickerNetworking.java',
+                 # These hooks use real 26.2 inherited fields/methods, Mixin field
+                 # redirection and ASM/jspecify APIs. Their signatures are
+                 # validated by the actual Gradle/NeoForge compile, not our
+                 # intentionally incomplete headless Minecraft stubs.
+                 'PlayerInputBridge.java','LivingEntityAiStepBodyBridgeMixin.java',
+                 'LivingEntityBodyContextMixin.java','LookControlBodyContextMixin.java',
+                 'MobBodyServicesMixin.java'}
 all_prod=[p for p in (ROOT/'src/main/java').rglob('*.java') if p.name not in real_api_only] + list((ROOT/'src/platform/minecraft-26.2/java').rglob('*.java'))
 full_cmd=['javac','-d',str(OUT)]+list(map(str,STUB.rglob('*.java')))+list(map(str,all_prod))
 subprocess.run(full_cmd,check=True)
