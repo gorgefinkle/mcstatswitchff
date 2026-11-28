@@ -16,7 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -232,8 +232,8 @@ public final class DebugPlayerPossession {
     }
 
     private static double verifyChickenTemptationDrivesZombie(ServerLevel level, ServerPlayer player) {
-        Mob chickenMind = EntityType.CHICKEN.create(level);
-        Mob zombieBody = EntityType.ZOMBIE.create(level);
+        Mob chickenMind = EntityTypes.CHICKEN.create(level);
+        Mob zombieBody = EntityTypes.ZOMBIE.create(level);
         if (chickenMind == null || zombieBody == null) {
             if (chickenMind != null) chickenMind.discard();
             if (zombieBody != null) zombieBody.discard();
