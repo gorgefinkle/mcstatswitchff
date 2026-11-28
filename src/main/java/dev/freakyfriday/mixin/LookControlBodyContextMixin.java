@@ -15,35 +15,39 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(targets = "net.minecraft.world.entity.ai.control.LookControl")
 abstract class LookControlBodyContextMixin {
-    private LivingEntity freakyfriday$physicalBody(Mob controller) {
+    private LivingEntity freakyfriday$physicalBody(LivingEntity controller) {
         return (LivingEntity) MindBodyContext.bodyFor(controller);
     }
 
     @Redirect(method = {"tick", "clampHeadRotationToBody"},
         at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/Mob;yHeadRot:F",
-            opcode = Opcodes.GETFIELD))
-    private float freakyfriday$getPhysicalHeadYaw(Mob controller) {
+            target = "Lnet/minecraft/world/entity/LivingEntity;yHeadRot:F",
+            opcode = Opcodes.GETFIELD), require = 1)
+    private float freakyfriday$getPhysicalHeadYaw(LivingEntity controller) {
         return freakyfriday$physicalBody(controller).yHeadRot;
     }
 
     @Redirect(method = {"tick", "clampHeadRotationToBody"},
         at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/Mob;yHeadRot:F",
-            opcode = Opcodes.PUTFIELD))
-    private void freakyfriday$setPhysicalHeadYaw(Mob controller, float yaw) {
+            target = "Lnet/minecraft/world/entity/LivingEntity;yHeadRot:F",
+            opcode = Opcodes.PUTFIELD), require = 1)
+    private void freakyfriday$setPhysicalHeadYaw(LivingEntity controller, float yaw) {
         freakyfriday$physicalBody(controller).yHeadRot = yaw;
     }
 
     @Redirect(method = {"tick", "clampHeadRotationToBody"},
         at = @At(value = "FIELD",
-            target = "Lnet/minecraft/world/entity/Mob;yBodyRot:F",
-            opcode = Opcodes.GETFIELD))
-    private float freakyfriday$getPhysicalBodyYaw(Mob controller) {
+            target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F",
+            opcode = Opcodes.GETFIELD), require = 0)
+    private float freakyfriday$getPhysicalBodyYaw(LivingEntity controller) {
         return freakyfriday$physicalBody(controller).yBodyRot;
     }
 
-    // 26.2 LookControl writes body yaw through setYBodyRot rather than a
-    // PUTFIELD instruction. LivingEntityBodyContextMixin routes that setter
-    // to the physical body, so no field redirect is needed here.
+    @Redirect(method = {"tick", "clampHeadRotationToBody"},
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F",
+            opcode = Opcodes.PUTFIELD), require = 0)
+    private void freakyfriday$setPhysicalBodyYaw(LivingEntity controller, float yaw) {
+        freakyfriday$physicalBody(controller).yBodyRot = yaw;
+    }
 }
