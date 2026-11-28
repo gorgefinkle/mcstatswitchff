@@ -147,7 +147,9 @@ import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.
 public class LivingEntity extends Entity{private final AttributeMap attrs=new AttributeMap();private float health=20, absorption=0; private boolean alive=true; public float maxHealthPenalty=0;
 public boolean isAlive(){return alive;}public void kill(){alive=false;} public void revive(){alive=true;}
 public LivingEntity(String name,ServerLevel l){super(name,l);} public AttributeMap getAttributes(){return attrs;}
-public float getHealth(){return health;}public void setHealth(float value){health=Math.max(0,Math.min(value,getMaxHealth()));}
+public float getYHeadRot(){return yHeadRot;}public void setYHeadRot(float value){yHeadRot=value;}
+ public void setYBodyRot(float value){yBodyRot=value;}public float getViewYRot(float partialTick){return getYRot();}
+ public float getHealth(){return health;}public void setHealth(float value){health=Math.max(0,Math.min(value,getMaxHealth()));}
 public float getMaxHealth(){var h=attrs.getInstance(BuiltInRegistries.ATTRIBUTE.register("minecraft:max_health"));return h==null?20:(float)h.getValue()-maxHealthPenalty;}
 public float getAbsorptionAmount(){return absorption;}public void setAbsorptionAmount(float value){absorption=value;}
 }''',
@@ -338,8 +340,9 @@ FULL={
 'org/spongepowered/asm/mixin/Mixin.java':'''package org.spongepowered.asm.mixin;
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.TYPE)
-public @interface Mixin { Class<?>[] value() default {}; }
+public @interface Mixin { Class<?>[] value() default {}; String[] targets() default {}; }
 ''',
+'org/objectweb/asm/Opcodes.java':'''package org.objectweb.asm; public interface Opcodes { int GETFIELD=180; int PUTFIELD=181; }''',
 'org/spongepowered/asm/mixin/Shadow.java':'''package org.spongepowered.asm.mixin;
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target({ElementType.FIELD,ElementType.METHOD})
@@ -514,6 +517,7 @@ import java.util.*;import net.minecraft.server.level.ServerLevel;import net.mine
 import net.minecraft.world.entity.ai.attributes.*;import net.minecraft.core.registries.BuiltInRegistries;import net.minecraft.core.Holder;
 import net.minecraft.world.InteractionHand;import net.minecraft.world.item.ItemStack;
 public class LivingEntity extends Entity {
+ public float xxa,yya,zza,yHeadRot,yBodyRot;
  private final AttributeMap attrs=new AttributeMap();private float health=20,absorption=0;private boolean alive=true,jumping,usingItem,blocking;
  public float maxHealthPenalty=0;private final EnumMap<EquipmentSlot,ItemStack> equipment=new EnumMap<>(EquipmentSlot.class);
  private InteractionHand usedHand=InteractionHand.MAIN_HAND;private ItemStack useItem=ItemStack.EMPTY;private int useRemaining;
@@ -577,7 +581,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  private final EntityType<Mob> type=new EntityType<>("test:mob");
  private final PathNavigation navigation=new PathNavigation();private final MoveControl move=new MoveControl();
  private final LookControl look=new LookControl();private final JumpControl jump=new JumpControl(this);private final Sensing sensing=new Sensing();
- private float zza,xxa,speed;
+ private float speed;
  public Mob(String name,ServerLevel level){super(name,level);}public EntityType<Mob> getType(){return type;}
  public void tick(){super.tick();}public void freakyfriday$invokeLivingEntityTick(){super.tick();}public PathNavigation getNavigation(){return navigation;}public MoveControl getMoveControl(){return move;}
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
