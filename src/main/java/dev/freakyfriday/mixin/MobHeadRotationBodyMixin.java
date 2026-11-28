@@ -19,7 +19,7 @@ abstract class MobHeadRotationBodyMixin {
         return (LivingEntity) MindBodyContext.bodyFor(controller);
     }
 
-    @Redirect(method = "tickHeadTurn",
+    @Redirect(method = {"tickHeadTurn", "clampHeadRotationToBody"},
         at = @At(value = "FIELD",
             target = "Lnet/minecraft/world/entity/Mob;yHeadRot:F",
             opcode = org.objectweb.asm.Opcodes.GETFIELD),
