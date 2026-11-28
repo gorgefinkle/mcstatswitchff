@@ -40,11 +40,9 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
 
         controller.aiStep();
 
-        if (recipientOwnsMobControls) {
-            physicalBody.xxa = controller.xxa;
-            physicalBody.yya = controller.yya;
-            physicalBody.zza = controller.zza;
-        }
+        // Do not copy the controller's post-travel axes back over the
+        // physical body's freshly queued MoveControl intent. The controller
+        // axes were refreshed from the body at serverAiStep RETURN above.
 
         try (MindBodyContext.BodyAiStepScope ignored =
                 MindBodyContext.physicalBodyAiStep(physicalBody)) {
