@@ -84,8 +84,13 @@ public final class DebugPlayerPossession {
             // Keep the account body spatially separate and stationary. The
             // NPC physical body is the one driven by captured digital input.
             player.setNoGravity(true);
+            // Make the movement regression deterministic: yaw zero faces +Z,
+            // so a forward input must move the physical Mob toward +Z, not -Z.
+            npcBody.setYRot(0.0F);
+            npcBody.setYHeadRot(0.0F);
+            npcBody.setYBodyRot(0.0F);
             player.snapTo(npcBody.getX() + 8.0, npcBody.getY(), npcBody.getZ() + 8.0,
-                npcBody.getYRot(), npcBody.getXRot());
+                0.0F, 0.0F);
             player.connection.chunkSender.sendNextChunks(player);
             player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
             player.connection.markClientLoaded();
@@ -169,6 +174,7 @@ public final class DebugPlayerPossession {
         Vec3 playerNow = player.position();
         Vec3 npcNow = npc.position();
         UUID cameraId = player.getCamera().getUUID();
+        double npcForwardDelta = npcNow.z - session.originalNpcPosition().z;
         return "DEBUG ServerPlayer possession active=" + PlayerPossessionState.isActive(player)
             + " player=" + player.getUUID()
             + " npc=" + npc.getUUID()
@@ -176,6 +182,7 @@ public final class DebugPlayerPossession {
             + " cameraMatchesNpc=" + cameraId.equals(npc.getUUID())
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
+            + " npcForwardDelta=" + npcForwardDelta
             + " playerPos=" + vector(playerNow)
             + " npcPos=" + vector(npcNow)
             + " playerTicks=" + player.tickCount
