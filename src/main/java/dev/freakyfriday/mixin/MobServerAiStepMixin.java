@@ -98,7 +98,12 @@ abstract class MobServerAiStepMixin {
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/ai/control/MoveControl;tick()V"))
     private void freakyfriday$suppressPlayerMoveControl(MoveControl control) {
-        if (!freakyfriday$isPlayerDrivenBody((Mob) (Object) this)) control.tick();
+        Mob body = (Mob) (Object) this;
+        // Keep specialized MoveControl subclasses alive. PlayerInputBridge
+        // feeds them a look-relative wanted position so bats and other
+        // flight/hover locomotion can use their native movement implementation.
+        if (!freakyfriday$isPlayerDrivenBody(body) || control.getClass() != MoveControl.class)
+            control.tick();
     }
 
     @Redirect(method = "serverAiStep",
