@@ -152,7 +152,7 @@ abstract class MobServerAiStepMixin {
         // Keep specialized MoveControl subclasses alive. PlayerInputBridge
         // feeds them a look-relative wanted position so bats and other
         // flight/hover locomotion can use their native movement implementation.
-        if (!freakyfriday$isPlayerDrivenBody(body) || control.getClass() != MoveControl.class)
+        if (!freakyfriday$isPlayerDrivenBody(body) || PlayerInputBridge.shouldTickMoveControl(body))
             control.tick();
     }
 
