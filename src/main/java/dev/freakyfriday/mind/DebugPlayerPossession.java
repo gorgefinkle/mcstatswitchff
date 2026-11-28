@@ -107,8 +107,21 @@ public final class DebugPlayerPossession {
                 throw new IllegalStateException(exchangeFailure);
             }
 
+            // Simulate vanilla resetting the camera during a game-mode change.
+            // Input must stop targeting the NPC while the account camera is
+            // elsewhere, then possession validation must restore the NPC view.
+            player.setCamera(player);
+            if (PlayerPossessionState.isPlayerControlledBody(npcBody)) {
+                throw new IllegalStateException("NPC continued accepting player input after camera returned to account body");
+            }
+            PlayerPossessionState.validateOrEnd(player);
+            if (player.getCamera() != npcBody
+                    || !PlayerPossessionState.isPlayerControlledBody(npcBody)) {
+                throw new IllegalStateException("Active possession did not restore its NPC camera after a vanilla camera reset");
+            }
+
             // Live-server assertions for the two regressions reported by the
-            // user: the controller's LookControl plus native tickHeadTurn must
+            // user: the controller's LookControl must
             // rotate the recipient ServerPlayer body, and the controller must
             // never attack itself through its borrowed physical body.
             float playerHeadBefore = player.yHeadRot;
