@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
@@ -89,12 +88,14 @@ public final class PlayerInputBridge {
         if (input.jump()) body.getJumpControl().jump();
         body.getJumpControl().tick();
 
-        // This Mob is also the native controller host whose concrete tick
-        // already runs on the Player body. Invoke only its LivingEntity
-        // physical tick here so its Mob/subclass tick state is not advanced a
-        // second time. Mob.aiStep still runs; MobServerAiStepMixin suppresses
-        // its native scheduler while preserving physical body effects/travel.
-        ((LivingEntityTickInvoker) (Object) body).freakyfriday$invokeLivingEntityTick();
+        // Run the physical body's real concrete tick, including its Mob and
+        // species-specific subclass overrides (bat flight, swimming, hopping,
+        // custom locomotion, modded tick state, etc.). MobServerAiStepMixin
+        // suppresses only the body's autonomous GoalSelector phase; the
+        // ordinary Mob/LivingEntity physics and subclass tick remain intact.
+        // Calling the LivingEntity superclass directly here would silently
+        // bypass those species-specific behaviors.
+        body.tick();
     }
 
     private static float axis(boolean positive, boolean negative) {
