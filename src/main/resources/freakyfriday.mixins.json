@@ -16,7 +16,8 @@
     "ServerPlayerPossessionPacketMixin",
     "LivingEntityPhysicalAiStepMixin",
     "MobAiStepBodyOwnershipMixin",
-    "MobHeadRotationBodyMixin"
+    "MobHeadRotationBodyMixin",
+    "LivingEntityHeadRotationBodyMixin"
   ],
   "injectors": {
     "defaultRequire": 1
