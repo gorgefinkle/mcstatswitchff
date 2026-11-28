@@ -185,8 +185,9 @@ print("PASS Creeper concrete Mob.tick ran exactly once per world tick while on Z
 # route, with a real ServerPlayer registered on the live dedicated server.
 # The fixture injects a forward input sample because CI has no remote client.
 possess_command = f"freakyfriday debug-player-possess {zombie_selector}"
-command_until(possess_command,
-              lambda response: "DEBUG ServerPlayer possession started" in response)
+possess_start_response = command(possess_command)
+if "DEBUG ServerPlayer possession started" not in possess_start_response:
+    raise SystemExit(f"NPC-to-player possession fixture did not start: {possess_start_response!r}")
 
 status_command = "freakyfriday debug-player-possession-status"
 initial_status = command_until(status_command,
