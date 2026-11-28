@@ -125,6 +125,40 @@ abstract class LivingEntityBodyContextMixin {
         return body != (LivingEntity) (Object) this ? body.getItemBlockingWith() : original.call();
     }
 
+    // Head rotation is stored in LivingEntity fields, not in Entity's
+    // yaw/pitch accessors. Route both accessor-based and renderer view reads
+    // to the physical recipient so LookControl and the camera cannot split.
+    @Inject(method = "getYHeadRot", at = @At("HEAD"), cancellable = true)
+    private void freakyfriday$bodyHeadYaw(CallbackInfoReturnable<Float> callback) {
+        LivingEntity body = freakyfriday$body();
+        if (body != (LivingEntity) (Object) this) callback.setReturnValue(body.getYHeadRot());
+    }
+
+    @Inject(method = "setYHeadRot", at = @At("HEAD"), cancellable = true)
+    private void freakyfriday$setBodyHeadYaw(float yaw, CallbackInfo callback) {
+        LivingEntity body = freakyfriday$body();
+        if (body != (LivingEntity) (Object) this) {
+            body.setYHeadRot(yaw);
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "setYBodyRot", at = @At("HEAD"), cancellable = true)
+    private void freakyfriday$setBodyBodyYaw(float yaw, CallbackInfo callback) {
+        LivingEntity body = freakyfriday$body();
+        if (body != (LivingEntity) (Object) this) {
+            body.setYBodyRot(yaw);
+            callback.cancel();
+        }
+    }
+
+    @Inject(method = "getViewYRot", at = @At("HEAD"), cancellable = true)
+    private void freakyfriday$bodyViewYaw(float partialTick, CallbackInfoReturnable<Float> callback) {
+        LivingEntity body = freakyfriday$body();
+        if (body != (LivingEntity) (Object) this)
+            callback.setReturnValue(body.getViewYRot(partialTick));
+    }
+
     @Inject(method = "getHealth", at = @At("HEAD"), cancellable = true)
     private void freakyfriday$bodyHealth(CallbackInfoReturnable<Float> callback) {
         LivingEntity body = freakyfriday$body();
