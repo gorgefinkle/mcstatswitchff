@@ -56,6 +56,78 @@ abstract class MobHeadRotationBodyMixin {
     }
 
     @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;yHeadRot:F",
+            opcode = org.objectweb.asm.Opcodes.GETFIELD),
+        require = 0)
+    private float freakyfriday$getLivingPhysicalHeadField(LivingEntity controller) {
+        return freakyfriday$physicalBody(controller).yHeadRot;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;yHeadRot:F",
+            opcode = org.objectweb.asm.Opcodes.PUTFIELD),
+        require = 0)
+    private void freakyfriday$setLivingPhysicalHeadField(LivingEntity controller, float yaw) {
+        freakyfriday$physicalBody(controller).yHeadRot = yaw;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F",
+            opcode = org.objectweb.asm.Opcodes.GETFIELD),
+        require = 0)
+    private float freakyfriday$getLivingPhysicalBodyField(LivingEntity controller) {
+        return freakyfriday$physicalBody(controller).yBodyRot;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F",
+            opcode = org.objectweb.asm.Opcodes.PUTFIELD),
+        require = 0)
+    private void freakyfriday$setLivingPhysicalBodyField(LivingEntity controller, float yaw) {
+        freakyfriday$physicalBody(controller).yBodyRot = yaw;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/Entity;yHeadRot:F",
+            opcode = org.objectweb.asm.Opcodes.GETFIELD),
+        require = 0)
+    private float freakyfriday$getEntityPhysicalHeadField(Entity controller) {
+        return freakyfriday$physicalBody(controller).yHeadRot;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/Entity;yHeadRot:F",
+            opcode = org.objectweb.asm.Opcodes.PUTFIELD),
+        require = 0)
+    private void freakyfriday$setEntityPhysicalHeadField(Entity controller, float yaw) {
+        freakyfriday$physicalBody(controller).yHeadRot = yaw;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/Entity;yBodyRot:F",
+            opcode = org.objectweb.asm.Opcodes.GETFIELD),
+        require = 0)
+    private float freakyfriday$getEntityPhysicalBodyField(Entity controller) {
+        return freakyfriday$physicalBody(controller).yBodyRot;
+    }
+
+    @Redirect(method = "tickHeadTurn",
+        at = @At(value = "FIELD",
+            target = "Lnet/minecraft/world/entity/Entity;yBodyRot:F",
+            opcode = org.objectweb.asm.Opcodes.PUTFIELD),
+        require = 0)
+    private void freakyfriday$setEntityPhysicalBodyField(Entity controller, float yaw) {
+        freakyfriday$physicalBody(controller).yBodyRot = yaw;
+    }
+
+    @Redirect(method = "tickHeadTurn",
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/Mob;getYHeadRot()F"),
         require = 0)
