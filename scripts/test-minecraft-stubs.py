@@ -596,7 +596,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public boolean doHurtTarget(ServerLevel level,Entity target){attackCalls++;return attackResult;}
 
 }''',
-'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal; public class GoalSelector { public void tick(){} }
+'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal; public class GoalSelector { public void tick(){} public void tickRunningGoals(boolean tickAll){} }
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} }
 ''',
