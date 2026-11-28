@@ -504,7 +504,7 @@ public class Entity {
  public Vec3 getDeltaMovement(){return movement;}public void setDeltaMovement(Vec3 v){movement=v;}public void setDeltaMovement(double x,double y,double z){movement=new Vec3(x,y,z);}
  public void move(MoverType type,Vec3 amount){position=new Vec3(position.x+amount.x,position.y+amount.y,position.z+amount.z);}
 public Object spawnAtLocation(net.minecraft.server.level.ServerLevel level,ItemStack stack){droppedItems.add(stack);return stack;}
- public void absSnapTo(double x,double y,double z,float yRot,float xRot){position=new Vec3(x,y,z);yaw=yRot;pitch=xRot;}
+ public void absSnapTo(double x,double y,double z,float yRot,float xRot){position=new Vec3(x,y,z);yaw=yRot;this.xRot=xRot;}
  public void setNoGravity(boolean value){noGravity=value;}public boolean isNoGravity(){return noGravity;}
  public void setOnGround(boolean value){onGround=value;}public boolean onGround(){return onGround;}
  public void resetFallDistance(){fallDistance=0.0f;}
