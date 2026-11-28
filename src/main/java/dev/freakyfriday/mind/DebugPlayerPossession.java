@@ -284,6 +284,15 @@ public final class DebugPlayerPossession {
             // physical body, and a nearby Player visibly holding wheat seeds.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
             player.snapTo(106.0, 64.0, 6.0, 0.0F, 0.0F);
+            Vec3 bodyPositionBefore = zombieBody.position();
+            double targetX = player.getX() - bodyPositionBefore.x;
+            double targetZ = player.getZ() - bodyPositionBefore.z;
+            double targetLength = Math.sqrt(targetX * targetX + targetZ * targetZ);
+            if (targetLength < 1.0E-6) {
+                throw new IllegalStateException("Seed-follow fixture Player is too close to the Zombie body");
+            }
+            targetX /= targetLength;
+            targetZ /= targetLength;
             double distanceBefore = zombieBody.distanceTo(player);
 
             try (MindBodyContext.Scope ignored = MindBodyContext.bind(chickenMind, zombieBody)) {
@@ -294,6 +303,14 @@ public final class DebugPlayerPossession {
 
             double distanceAfter = zombieBody.distanceTo(player);
             double progress = distanceBefore - distanceAfter;
+            Vec3 bodyDisplacement = zombieBody.position().subtract(bodyPositionBefore);
+            double towardProgress = bodyDisplacement.x * targetX + bodyDisplacement.z * targetZ;
+            if (towardProgress < 0.25) {
+                throw new IllegalStateException(
+                    "Chicken mind moved the Zombie body away from the seed-holding Player; " +
+                    "towardProgress=" + towardProgress +
+                    ", displacement=" + bodyDisplacement);
+            }
             if (progress < 0.25) {
                 throw new IllegalStateException(
                     "Chicken mind did not drive Zombie body toward the seed-holding Player; " +
