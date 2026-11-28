@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.FlyingMob;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.MoveControl;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -61,11 +60,9 @@ public final class PlayerInputBridge {
 
         boolean hasCustomMoveControl = body.getMoveControl().getClass() != MoveControl.class;
         var movementSpeedAttribute = body.getAttribute(Attributes.MOVEMENT_SPEED);
-        float movementSpeed = body instanceof FlyingMob
-            ? body.getFlyingSpeed()
-            : movementSpeedAttribute == null
-                ? body.getSpeed()
-                : (float) body.getAttributeValue(Attributes.MOVEMENT_SPEED);
+        float movementSpeed = movementSpeedAttribute == null
+            ? body.getSpeed()
+            : (float) body.getAttributeValue(Attributes.MOVEMENT_SPEED);
         if (!Float.isFinite(movementSpeed) || movementSpeed <= 0.0f) {
             movementSpeed = 0.1f;
         }
@@ -123,7 +120,7 @@ public final class PlayerInputBridge {
         // axes/look at serverAiStep RETURN so vanilla cannot overwrite them.
         applyMovementInput(body);
         boolean customMoveControl = body.getMoveControl().getClass() != MoveControl.class;
-        if (input.jump() && !(body instanceof FlyingMob) && !customMoveControl)
+        if (input.jump() && !customMoveControl)
             body.getJumpControl().jump();
         body.tick();
     }
