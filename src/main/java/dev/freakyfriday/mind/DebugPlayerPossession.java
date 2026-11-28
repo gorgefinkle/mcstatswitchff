@@ -108,9 +108,9 @@ public final class DebugPlayerPossession {
             }
 
             // Live-server assertions for the two regressions reported by the
-            // user: direct LookControl yaw fields must land on the recipient
-            // ServerPlayer body, and a controller must never attack itself
-            // through the entity object that is now its physical body.
+            // user: the controller's LookControl plus native tickHeadTurn must
+            // rotate the recipient ServerPlayer body, and the controller must
+            // never attack itself through its borrowed physical body.
             float playerHeadBefore = player.yHeadRot;
             float controllerHeadBefore = npcBody.yHeadRot;
             float desiredHeadYaw = playerHeadBefore + 70.0F;
@@ -136,12 +136,12 @@ public final class DebugPlayerPossession {
                 player.yHeadRot - playerHeadBefore));
             if (headDelta < 1.0F) {
                 throw new IllegalStateException(
-                    "LookControl did not rotate the physical Player body's head; delta=" + headDelta);
+                    "Native head-turn phase did not rotate the physical Player body's head; delta=" + headDelta);
             }
             if (Math.abs(net.minecraft.util.Mth.wrapDegrees(
                     npcBody.yHeadRot - controllerHeadBefore)) > 1.0F) {
                 throw new IllegalStateException(
-                    "LookControl changed controller-host head rotation instead of the physical body's head");
+                    "Native head-turn phase changed controller-host head rotation instead of the physical body's head");
             }
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
