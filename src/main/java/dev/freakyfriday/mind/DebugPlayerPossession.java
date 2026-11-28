@@ -170,8 +170,10 @@ public final class DebugPlayerPossession {
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
             aiCounterStarted = true;
-            PlayerInputBridge.capture(player,
-                new Input(true, false, false, false, false, false, false));
+            boolean batFlightProbe = npcBody.getType() == EntityTypes.BAT;
+            PlayerInputBridge.capture(player, batFlightProbe
+                ? new Input(true, false, false, false, true, false, false)
+                : new Input(true, false, false, false, false, false, false));
             SESSIONS.put(player.getUUID(),
                 new Session(player, npcBody, accountStart, npcStart));
             return "DEBUG ServerPlayer possession started: player=" + player.getUUID()
@@ -208,6 +210,7 @@ public final class DebugPlayerPossession {
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
             + " npcForwardDelta=" + npcForwardDelta
+            + " npcYDelta=" + (npcNow.y - session.originalNpcPosition().y)
             + " playerPos=" + vector(playerNow)
             + " npcPos=" + vector(npcNow)
             + " playerTicks=" + player.tickCount
