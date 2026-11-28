@@ -260,7 +260,8 @@ for _ in range(12):
     bat_status = command(status_command)
     if "active=true" not in bat_status:
         raise SystemExit("Bat possession ended unexpectedly during its live flight test")
-for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true"):
+for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true",
+                      "npcResting=false", "npcNoGravity=true"):
     if required_flag not in bat_status:
         raise SystemExit(f"Bat possession invariant failed: {required_flag}: {bat_status!r}")
 bat_y_delta = status_number("npcYDelta", bat_status)
