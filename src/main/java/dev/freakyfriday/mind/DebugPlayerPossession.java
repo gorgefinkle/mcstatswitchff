@@ -115,7 +115,12 @@ public final class DebugPlayerPossession {
             try (MindBodyContext.Scope ignored = MindBodyContext.bind(npcBody, player)) {
                 npcBody.getLookControl().setLookAt(
                     lookX, player.getEyeY(), lookZ, 180.0F, 180.0F);
-                npcBody.getLookControl().tick();
+                // LookControl may retain its native short cooldown after
+                // setLookAt; allow it to consume that cooldown and execute
+                // several normal control ticks before asserting the result.
+                for (int lookTick = 0; lookTick < 5; lookTick++) {
+                    npcBody.getLookControl().tick();
+                }
                 npcBody.setTarget(player);
                 if (npcBody.getTargetUnchecked() != null || npcBody.canAttack(player)) {
                     throw new IllegalStateException(
