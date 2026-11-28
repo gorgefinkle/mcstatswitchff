@@ -106,6 +106,10 @@ public final class DebugPlayerPossession {
 
             Vec3 accountStart = player.position();
             Vec3 npcStart = npcBody.position();
+            // Give the Bat a deterministic original resting state so the
+            // possession cleanup assertion can prove it restores both flags.
+            if (npcBody instanceof Bat bat) bat.setResting(true);
+
             // Exercise the same transaction entry point called by the
             // two-click book workflow, not a test-only possession shortcut.
             String exchangeFailure = MindExchangeRuntime.exchange(player, npcBody);
