@@ -120,11 +120,11 @@ public final class DebugPlayerPossession {
             try (MindBodyContext.Scope ignored = MindBodyContext.bind(npcBody, player)) {
                 npcBody.getLookControl().setLookAt(
                     lookX, player.getEyeY(), lookZ, 180.0F, 180.0F);
-                // Tick the physical Player body through its real bridge.
-                // That runs the NPC controller's serverAiStep/LookControl and
+                // Execute the controller's native AI phase while its body
+                // context is active. serverAiStep RETURN runs LookControl and
                 // the explicit native tickHeadTurn phase before asserting yaw.
                 for (int headTick = 0; headTick < 5; headTick++) {
-                    player.tick();
+                    npcBody.aiStep();
                 }
                 npcBody.setTarget(player);
                 if (npcBody.getTargetUnchecked() != null || npcBody.canAttack(player)) {
