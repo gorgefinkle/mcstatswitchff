@@ -858,6 +858,25 @@ public static void main(String[] args){
 }
 }''')
 (STUB/'dev/freakyfriday/FreakyFriday.java').unlink()
+# The synthetic harness excludes the real input bridge because its
+# movement/head-rotation API depends on the full 26.2 entity fields. Other
+# production classes still reference that bridge, so provide a compile-only
+# no-op stand-in here; the Gradle server test exercises the real implementation.
+(STUB/'dev/freakyfriday/mind/PlayerInputBridge.java').write_text('''package dev.freakyfriday.mind;
+import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec3;
+public final class PlayerInputBridge {
+ public static void begin(ServerPlayer player,Mob body){}
+ public static void capture(ServerPlayer player,Input input){}
+ public static void captureLook(ServerPlayer player,float yaw,float pitch){}
+ public static void clear(UUID playerId){}
+ public static void tickControlledMob(Mob body){}
+ public static Vec3 movementIntent(ServerPlayer player){return Vec3.ZERO;}
+}
+''')
 # Full source compile from project, no fake project class.
 # The real NeoForge CI build compiles network codecs and native Screen classes.
 # They must not be passed to the legacy headless harness whose fake APIs do not
