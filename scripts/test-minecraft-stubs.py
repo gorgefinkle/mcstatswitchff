@@ -889,6 +889,7 @@ public final class PlayerInputBridge {
  public static void captureLook(ServerPlayer player,float yaw,float pitch){}
  public static void clear(UUID playerId){}
  public static void tickControlledMob(Mob body){}
+ public static boolean shouldTickMoveControl(Mob body){return false;}
  public static Vec3 movementIntent(ServerPlayer player){return Vec3.ZERO;}
 }
 ''')
