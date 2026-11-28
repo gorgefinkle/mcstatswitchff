@@ -19,6 +19,7 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -99,7 +100,7 @@ public final class DebugPlayerPossession {
             player.connection.chunkSender.sendNextChunks(player);
             player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
             player.connection.markClientLoaded();
-            npcBody.setNoGravity(true);
+            if (!(npcBody instanceof Bat)) npcBody.setNoGravity(true);
             npcBody.setDeltaMovement(0.0, 0.0, 0.0);
             npcBody.setOnGround(true);
 
@@ -211,6 +212,8 @@ public final class DebugPlayerPossession {
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
             + " npcForwardDelta=" + npcForwardDelta
             + " npcYDelta=" + (npcNow.y - session.originalNpcPosition().y)
+            + " npcNoGravity=" + npc.isNoGravity()
+            + " npcResting=" + (npc instanceof Bat bat ? bat.isResting() : "n/a")
             + " playerPos=" + vector(playerNow)
             + " npcPos=" + vector(npcNow)
             + " playerTicks=" + player.tickCount
@@ -228,6 +231,13 @@ public final class DebugPlayerPossession {
         ServerPlayer player = session.player();
         PlayerPossessionState.end(player);
         MindHostRegistry.stopDebugAiPhaseCounter(session.npcBody());
+        if (session.npcBody() instanceof Bat bat && (bat.isNoGravity() || !bat.isResting())) {
+            SESSIONS.remove(player.getUUID());
+            if (player.connection != null)
+                player.connection.disconnect(Component.literal("Freaky Friday debug Bat cleanup assertion failed"));
+            return "DEBUG Bat cleanup failed: expected original gravity and resting state; "
+                + "noGravity=" + bat.isNoGravity() + " resting=" + bat.isResting();
+        }
         SESSIONS.remove(player.getUUID());
         if (player.connection != null)
             player.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
