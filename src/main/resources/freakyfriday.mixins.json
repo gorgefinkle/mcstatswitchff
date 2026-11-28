@@ -17,8 +17,6 @@
     "LivingEntityPhysicalAiStepMixin",
     "MobAiStepBodyOwnershipMixin",
     "MobHeadRotationBodyMixin",
-    "LivingEntityHeadRotationBodyMixin",
-    "MobHeadRotationInvoker",
     "LookControlBodyContextMixin"
   ],
   "injectors": {
