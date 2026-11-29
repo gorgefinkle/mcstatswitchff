@@ -22,8 +22,12 @@ public final class NativeBrainSwap {
 }''',
 'dev/freakyfriday/mind/PlayerPossessionState.java':'''package dev.freakyfriday.mind;
 import java.util.UUID;
+import net.minecraft.server.level.ServerPlayer;
 /** Session-harness sentinel ONLY; player possession is not simulated here. */
-public final class PlayerPossessionState { public static void endOnLogout(UUID id) {} }
+public final class PlayerPossessionState {
+ public static void endOnLogout(UUID id) {}
+ public static boolean end(ServerPlayer player) { return false; }
+}
 ''',
 'dev/freakyfriday/mind/MindExchangeRuntime.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.LivingEntity;
