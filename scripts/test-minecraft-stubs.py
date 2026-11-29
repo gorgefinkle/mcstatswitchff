@@ -826,7 +826,7 @@ public final class ClientPossessionLookHarness {
 }''',
 'net/minecraft/client/Minecraft.java':'''package net.minecraft.client;
 import net.minecraft.world.entity.Entity;import net.minecraft.client.player.LocalPlayer;import net.minecraft.network.chat.Component;
-public class Minecraft {private static final Minecraft SELF=new Minecraft();public LocalPlayer player;public Object screen;private Entity camera;
+public class Minecraft {private static final Minecraft SELF=new Minecraft();public net.minecraft.client.player.LocalPlayer player;public Object screen;private Entity camera;
 public GUI gui=new GUI();
 public static Minecraft getInstance(){return SELF;}
 public Entity getCameraEntity(){return camera!=null?camera:player;}
