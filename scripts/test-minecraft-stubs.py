@@ -1092,7 +1092,6 @@ public final class PlayerPossessionHarness {
   ok(MindBodyBindings.controllerForBody(npcId).equals(npcId),"NPC begins with own controller");
 
   PlayerPossessionState.begin(player,npc);
-  PlayerInputBridge.begin(player,npc);
   PlayerPossessionState.refreshCameraChunkTracking(player);
   ok(world.getChunkSource().lastViewCenter==npc,
      "camera chunk tracker reads the possessed NPC position through scoped body context");
@@ -1159,13 +1158,43 @@ public final class PlayerPossessionHarness {
   eq(npc.getXxa(),0.0,"cardinal forward input clears previous strafe");
   eq(npc.getSpeed(),0.27,"cardinal input keeps native movement speed");
 
-  ok(PlayerPossessionState.end(player),"explicit end succeeds");
-  ok(!PlayerPossessionState.isActive(player),"end removes session state");
-  ok(MindBodyBindings.controllerForBody(playerId).equals(playerId),"end restores player controller");
-  ok(MindBodyBindings.controllerForBody(npcId).equals(npcId),"end restores NPC controller");
-  ok(player.getCamera()==player,"end restores account camera");
-  eq(PlayerInputBridge.movementIntent(player).x,0.0,"end clears captured input x");
-  eq(PlayerInputBridge.movementIntent(player).z,0.0,"end clears captured input z");
+  // Exercise the same cancellation method used by /freakyfriday cancel:
+  // active possession + pending selection must both be cleared atomically.
+  player.setMainHand(FreakyFriday.BOOK.get());
+  LivingEntity pendingTarget=new LivingEntity("PendingTarget",world);
+  MindSwapSessions.select(player,pendingTarget);
+  ok(player.messages.get(player.messages.size()-1).contains("First body:"),
+     "a pending two-body selection is established before cancellation");
+  ok(MindSwapSessions.cancel(player),
+     "cancel ends the active possession and removes the pending selection");
+  ok(!PlayerPossessionState.isActive(player),"cancel removes active session state");
+  ok(MindBodyBindings.controllerForBody(playerId).equals(playerId),"cancel restores player controller");
+  ok(MindBodyBindings.controllerForBody(npcId).equals(npcId),"cancel restores NPC controller");
+  ok(player.getCamera()==player,"cancel restores account camera");
+  eq(PlayerInputBridge.movementIntent(player).x,0.0,"cancel clears captured input x");
+  eq(PlayerInputBridge.movementIntent(player).z,0.0,"cancel clears captured input z");
+  ok(player.messages.get(player.messages.size()-1).contains(
+       "Possession ended and pending selection cancelled"),
+     "cancel message truthfully reports that both possession and selection ended");
+  ok(!MindSwapSessions.cancel(player),"repeated cancel while idle reports no-op");
+  ok(player.messages.get(player.messages.size()-1).contains("Nothing to cancel"),
+     "idle cancel does not falsely claim success");
+
+  // Re-selecting the same target after cancel must start a fresh FIRST
+  // selection, proving the old pending body was removed rather than retained.
+  MindSwapSessions.select(player,pendingTarget);
+  ok(player.messages.get(player.messages.size()-1).contains("First body:"),
+     "cancel cleared the previous pending target");
+  ok(MindSwapSessions.cancel(player),"pending-only selection can be cancelled");
+  ok(!PlayerPossessionState.isActive(player),"pending-only cancel does not create a possession");
+  ok(!MindSwapSessions.cancel(player),"empty cancel returns false after pending-only cleanup");
+
+  // Active possession without a pending selection must also end successfully.
+  PlayerPossessionState.begin(player,npc);
+  ok(MindSwapSessions.cancel(player),"cancel ends active possession when no selection is pending");
+  ok(!PlayerPossessionState.isActive(player),"active-only cancel clears session");
+  ok(player.getCamera()==player,"active-only cancel restores player camera");
+  ok(!MindSwapSessions.cancel(player),"active-only cancel is idempotent");
 
   // Repeated cycles and endpoint death must reverse the exact same bijection.
   PlayerPossessionState.begin(player,npc);
