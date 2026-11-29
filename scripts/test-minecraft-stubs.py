@@ -506,7 +506,7 @@ public class Entity {
  public AABB getBoundingBox(){return new AABB(position.x-.3,position.y,position.z-.3,position.x+.3,position.y+1.8,position.z+.3);}
  public double getX(){return position.x;}public double getY(){return position.y;}public double getZ(){return position.z;}
  public double getEyeY(){return getY()+1.6;}public float getEyeHeight(){return 1.6f;}public float getBbWidth(){return .6f;}public float getBbHeight(){return 1.8f;}
- public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}
+ public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}public void turn(double xo,double yo){setYRot(getYRot()+(float)xo*.15F);setXRot(Math.max(-90.0F,Math.min(90.0F,getXRot()+(float)yo*.15F)));}
  public Vec3 getDeltaMovement(){return movement;}public void setDeltaMovement(Vec3 v){movement=v;}public void setDeltaMovement(double x,double y,double z){movement=new Vec3(x,y,z);}
  public void move(MoverType type,Vec3 amount){position=new Vec3(position.x+amount.x,position.y+amount.y,position.z+amount.z);}
 public Object spawnAtLocation(net.minecraft.server.level.ServerLevel level,ItemStack stack){droppedItems.add(stack);return stack;}
@@ -788,18 +788,29 @@ public class PlayerInteractEvent {
 ''',
 
 'net/minecraft/client/Minecraft.java':'''package net.minecraft.client;
-import net.minecraft.world.item.ItemStack;import net.minecraft.network.chat.Component;
-import java.util.*;
-public class Minecraft {private static final Minecraft SELF=new Minecraft();public LocalPlayer player;public Object screen;
+import net.minecraft.world.entity.Entity;import net.minecraft.client.player.LocalPlayer;import net.minecraft.network.chat.Component;
+public class Minecraft {private static final Minecraft SELF=new Minecraft();public LocalPlayer player;public Object screen;private Entity camera;
 public GUI gui=new GUI();
 public static Minecraft getInstance(){return SELF;}
+public Entity getCameraEntity(){return camera!=null?camera:player;}
+public void setCameraEntity(Entity value){camera=value;}
 public static class GUI{public HUD hud=new HUD();public Object screen(){return Minecraft.getInstance().screen;}}
 public static class HUD{public void setOverlayMessage(Component msg,boolean actionbar){if(Minecraft.getInstance().player!=null)Minecraft.getInstance().player.hints.add(msg.getString());}}
-public static class LocalPlayer{public Connection connection=new Connection();public ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
-public final List<String> hints=new ArrayList<>();public ItemStack getMainHandItem(){return main;}public ItemStack getOffhandItem(){return off;}
-public void displayClientMessage(Component msg,boolean actionbar){hints.add(msg.getString());}}
-public static class Connection{public final List<String> commands=new ArrayList<>();public void sendCommand(String command){commands.add(command);}}
+public static class LocalPlayer extends net.minecraft.client.player.LocalPlayer {public LocalPlayer(){super();}}
 }''',
+'net/minecraft/client/player/LocalPlayer.java':'''package net.minecraft.client.player;
+import java.util.*;import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;import net.minecraft.network.chat.Component;
+public class LocalPlayer extends Player {
+ public static class Connection{public final List<String> commands=new ArrayList<>();public void sendCommand(String command){commands.add(command);}}
+ public final Connection connection=new Connection();
+ public ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
+ public final List<String> hints=new ArrayList<>();
+ public LocalPlayer(){super("Client",new ServerLevel("minecraft:overworld"));}
+ public ItemStack getMainHandItem(){return main;}public ItemStack getOffhandItem(){return off;}
+ public void displayClientMessage(Component msg,boolean actionbar){hints.add(msg.getString());}
+}
+''',
 }
 for n,txt in FULL.items():
     file=STUB/n;file.parent.mkdir(parents=True,exist_ok=True);file.write_text(txt+'\n')
