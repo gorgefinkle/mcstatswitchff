@@ -85,7 +85,10 @@ public final class DebugPlayerPossession {
                 .configureMockConnection(connection);
             server.getPlayerList().placeNewPlayer(connection, player, cookie);
             server.getConnection().getConnections().add(connection);
-            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            // Start this live fixture in Creative, matching the reported
+            // possession scenario where changing back to Survival exposed
+            // camera/input ownership leaks.
+            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
 
             // Keep the account body spatially separate and stationary. The
             // NPC physical body is the one driven by captured digital input.
@@ -115,6 +118,19 @@ public final class DebugPlayerPossession {
             String exchangeFailure = MindExchangeRuntime.exchange(player, npcBody);
             if (exchangeFailure != null) {
                 throw new IllegalStateException(exchangeFailure);
+            }
+
+            // Reproduce the user's Creative -> Survival transition while the
+            // account is actually possessing the NPC. Ownership must remain a
+            // single bijection and the camera must stay attached to the NPC.
+            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            PlayerPossessionState.validateOrEnd(player);
+            if (!PlayerPossessionState.isActive(player)
+                    || player.getCamera() != npcBody
+                    || !MindBodyBindings.controllerForBody(player.getUUID()).equals(npcBody.getUUID())
+                    || !MindBodyBindings.controllerForBody(npcBody.getUUID()).equals(player.getUUID())) {
+                throw new IllegalStateException(
+                    "Creative-to-Survival transition broke possession camera or controller ownership");
             }
 
             // Simulate vanilla resetting the camera during a game-mode change.
