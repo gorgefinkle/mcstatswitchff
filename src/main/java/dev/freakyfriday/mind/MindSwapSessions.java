@@ -51,9 +51,26 @@ public final class MindSwapSessions {
         LAST_INTERACTION.remove(playerId);
     }
 
-    public static void cancel(ServerPlayer p) {
-        PENDING.remove(p.getUUID());
-        message(p, "Mind swap selection cancelled.");
+    /**
+     * Cancels any pending selection and, importantly, ends an active player
+     * possession as well. The command must never report success while leaving
+     * the account attached to an NPC body.
+     */
+    public static boolean cancel(ServerPlayer p) {
+        boolean possessionEnded = PlayerPossessionState.end(p);
+        boolean selectionCancelled = PENDING.remove(p.getUUID()) != null;
+        LAST_INTERACTION.remove(p.getUUID());
+
+        if (possessionEnded) {
+            message(p, selectionCancelled
+                ? "Possession ended and pending selection cancelled. Your player body and camera are restored."
+                : "Possession ended. Your player body and camera are restored.");
+        } else if (selectionCancelled) {
+            message(p, "Mind swap selection cancelled.");
+        } else {
+            message(p, "Nothing to cancel: no active possession or pending selection.");
+        }
+        return possessionEnded || selectionCancelled;
     }
 
     public static void selectFromInteraction(ServerPlayer p, LivingEntity target) {
