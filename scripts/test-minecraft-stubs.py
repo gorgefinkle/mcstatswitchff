@@ -787,6 +787,43 @@ public class PlayerInteractEvent {
 }
 ''',
 
+'dev/freakyfriday/ClientPossessionLookHarness.java':'''package dev.freakyfriday;
+import dev.freakyfriday.mind.ClientPossessionLookRouter;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+public final class ClientPossessionLookHarness {
+ static int checks;
+ static void ok(boolean v,String m){checks++;if(!v)throw new AssertionError(m);}
+ static void eq(double a,double b,String m){ok(Math.abs(a-b)<1.0e-6,m+" expected="+b+" actual="+a);}
+ public static void main(String[] args){
+  Minecraft minecraft=Minecraft.getInstance();
+  LocalPlayer account=new LocalPlayer();
+  Mob bat=new Mob("Bat",new ServerLevel("minecraft:overworld"));
+  minecraft.player=account;
+  minecraft.setCameraEntity(bat);
+  ok(ClientPossessionLookRouter.route(account,10.0,-6.0),
+    "local mouse turn is consumed by non-player Mob camera");
+  eq(bat.getYRot(),1.5,"positive horizontal mouse delta retains vanilla yaw direction");
+  eq(bat.getXRot(),-0.9,"negative vertical mouse delta retains vanilla pitch direction");
+  eq(bat.yHeadRot,1.5,"camera head yaw follows mouse look immediately");
+  eq(bat.yBodyRot,1.5,"camera body yaw follows mouse look immediately");
+  eq(account.getYRot(),bat.getYRot(),"account yaw mirrors possessed camera for movement packets");
+  eq(account.getXRot(),bat.getXRot(),"account pitch mirrors possessed camera for movement packets");
+  ok(!ClientPossessionLookRouter.route(bat,20.0,20.0),
+    "camera Mob turn falls through without recursive routing");
+  minecraft.setCameraEntity(account);
+  ok(!ClientPossessionLookRouter.route(account,20.0,20.0),
+    "ordinary player camera retains vanilla mouse handling");
+  minecraft.setCameraEntity(bat);
+  minecraft.player=null;
+  ok(!ClientPossessionLookRouter.route(account,20.0,20.0),
+    "router safely declines when no local account exists");
+  System.out.println("PASS ClientPossessionLookHarness: "+checks
+    +" checks; mouse yaw/pitch, camera head/body alignment, movement-packet look sync and normal-camera fallback");
+}
+}''',
 'net/minecraft/client/Minecraft.java':'''package net.minecraft.client;
 import net.minecraft.world.entity.Entity;import net.minecraft.client.player.LocalPlayer;import net.minecraft.network.chat.Component;
 public class Minecraft {private static final Minecraft SELF=new Minecraft();public LocalPlayer player;public Object screen;private Entity camera;
@@ -1206,4 +1243,6 @@ public static void main(String[] args) throws Exception{
 }''')
 subprocess.run(['javac','-cp',str(OUT),'-d',str(OUT),str(STUB/'dev/freakyfriday/ClientKeyHarness.java')],check=True)
 subprocess.run(['java','-ea','-cp',str(OUT),'dev.freakyfriday.ClientKeyHarness'],check=True)
+subprocess.run(['javac','-cp',str(OUT),'-d',str(OUT),str(STUB/'dev/freakyfriday/ClientPossessionLookHarness.java')],check=True)
+subprocess.run(['java','-ea','-cp',str(OUT),'dev.freakyfriday.ClientPossessionLookHarness'],check=True)
 print('PASS full-source synthetic API compilation ('+str(len(all_prod))+' production Java files); NOT a real NeoForge build')
