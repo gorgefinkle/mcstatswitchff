@@ -60,6 +60,11 @@ assert 'Commands.literal("end")' in (root/'src/main/java/dev/freakyfriday/FFComm
 assert 'Commands.literal("debug-prime-creeper")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-creeper-progress")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'PlayerPossessionState.end(player)' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'ClientEntityTurnCameraMixin' in mixin_config['client'], 'client mouse-look bridge not registered'
+assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').exists()
+assert 'body.turn(mouseX, mouseY)' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+
 assert (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityPhysicalAiStepMixin.java').exists()
 assert 'LivingEntityPhysicalAiStepMixin' in mixin_config['mixins']
 assert 'physicalBodyAiStep' in (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').read_text()
