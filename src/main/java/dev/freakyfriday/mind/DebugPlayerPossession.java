@@ -233,8 +233,15 @@ public final class DebugPlayerPossession {
         Session session = SESSIONS.values().stream().findFirst().orElse(null);
         if (session == null) return "DEBUG no ServerPlayer possession fixture is active.";
         ServerPlayer player = session.player();
-        PlayerPossessionState.end(player);
+        boolean cancelled = MindSwapSessions.cancel(player);
         MindHostRegistry.stopDebugAiPhaseCounter(session.npcBody());
+        if (!cancelled || PlayerPossessionState.isActive(player) || player.getCamera() != player) {
+            SESSIONS.remove(player.getUUID());
+            if (player.connection != null)
+                player.connection.disconnect(Component.literal("Freaky Friday debug cancellation assertion failed"));
+            return "DEBUG cancellation failed: active=" + PlayerPossessionState.isActive(player)
+                + " cameraRestored=" + (player.getCamera() == player);
+        }
         if (session.npcBody() instanceof Bat bat && (bat.isNoGravity() || !bat.isResting())) {
             SESSIONS.remove(player.getUUID());
             if (player.connection != null)
