@@ -72,7 +72,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.3-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.4-alpha'" in (root/'build.gradle').read_text()
 assert (root/'src/platform/minecraft-26.2/java/dev/freakyfriday/compat/PlatformHooks.java').exists()
 assert 'src/platform/minecraft-26.2/java' in (root/'build.gradle').read_text()
 assert '26.3' not in (root/'build.gradle').read_text(), 'later Minecraft versions must remain deferred'
