@@ -171,6 +171,40 @@ public final class DebugPlayerPossession {
                     ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
+            // Test the opposite direction independently: the player's mouse
+            // look must rotate the possessed Mob body, without rotating the
+            // account's original body head. The earlier fixture covered only
+            // NPC LookControl -> ServerPlayer and could pass while this path
+            // was completely broken.
+            float accountHeadBeforePlayerLook = player.yHeadRot;
+            float expectedNpcLookYaw = 123.0F;
+            float expectedNpcLookPitch = -17.0F;
+            PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch);
+            PlayerInputBridge.applyMovementInput(npcBody);
+            float npcLookYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                npcBody.yHeadRot - expectedNpcLookYaw));
+            float npcLookBodyYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                npcBody.yBodyRot - expectedNpcLookYaw));
+            float npcLookPitchError = Math.abs(npcBody.getXRot() - expectedNpcLookPitch);
+            float accountHeadLeak = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+                player.yHeadRot - accountHeadBeforePlayerLook));
+            if (npcLookYawError > 1.0F || npcLookBodyYawError > 1.0F
+                    || npcLookPitchError > 1.0F || accountHeadLeak > 1.0F) {
+                throw new IllegalStateException(
+                    "Player mouse-look did not route exclusively to the possessed Mob body; " +
+                    "npcYaw=" + npcBody.getYRot() +
+                    ", npcHead=" + npcBody.yHeadRot +
+                    ", npcBodyYaw=" + npcBody.yBodyRot +
+                    ", npcPitch=" + npcBody.getXRot() +
+                    ", originalPlayerHead=" + accountHeadBeforePlayerLook +
+                    "->" + player.yHeadRot);
+            }
+            // Restore the deterministic +Z facing used by the forward-input
+            // smoke test below. The camera mixin keeps this yaw synchronized
+            // in connected-client gameplay.
+            PlayerInputBridge.captureLook(player, 0.0F, 0.0F);
+            PlayerInputBridge.applyMovementInput(npcBody);
+
             double mobMindForwardProgress = verifyChickenTemptationDrivesZombie(level, player);
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
