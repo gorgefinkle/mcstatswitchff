@@ -32,6 +32,9 @@ def main():
         "dev/freakyfriday/mind/PlayerInputBridge.class",
         "dev/freakyfriday/mind/PlayerBodyActions.class",
         "dev/freakyfriday/mind/MindExchangeRuntime.class",
+        "dev/freakyfriday/mind/ClientPossessionLookRouter.class",
+        "dev/freakyfriday/mixin/ClientEntityTurnCameraMixin.class",
+        "dev/freakyfriday/mixin/HudPossessionHealthMixin.class",
         "dev/freakyfriday/mixin/PlayerPossessionTickMixin.class",
         "dev/freakyfriday/mixin/ServerPlayerPossessionCameraMixin.class",
         "dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.class",
@@ -73,6 +76,10 @@ def main():
             raise SystemExit(f"GoalSelector scheduler access transformers missing: {missing_scheduler_access}")
         if "public net.minecraft.world.entity.LivingEntity brain" not in access:
             raise SystemExit("Whole-Brain access transformer missing or incorrect")
+        mixins = __import__("json").loads(archive.read("freakyfriday.mixins.json"))
+        for client_mixin in ("ClientEntityTurnCameraMixin", "HudPossessionHealthMixin"):
+            if client_mixin not in mixins.get("client", []):
+                raise SystemExit(f"Missing client-only Mixin registration: {client_mixin}")
         metadata = archive.read("META-INF/neoforge.mods.toml").decode("utf-8")
         if "${ff_" in metadata:
             raise SystemExit("Unexpanded Gradle metadata placeholder")
@@ -84,7 +91,7 @@ def main():
     (out / f"SHA256-mc{args.minecraft}.txt").write_text(f"{digest}  {jar.name}\n", encoding="utf-8")
     (out / f"BUILD-mc{args.minecraft}.txt").write_text(
         f"minecraft={args.minecraft}\njar={jar.name}\nsha256={digest}\n"
-        "verification=zip-integrity,mod-metadata,core-classes,resource-entries\n"
+        "verification=zip-integrity,mod-metadata,server-and-client-classes,client-mixin-registration,resource-entries\n"
         f"runtime-smoke-test={'passed' if args.runtime_smoke_test else 'not-performed'}\n", encoding="utf-8"
     )
     print(f"Verified {jar} ({jar.stat().st_size} bytes), sha256={digest}")
