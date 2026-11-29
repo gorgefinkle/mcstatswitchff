@@ -49,10 +49,8 @@ public final class FFCommands {
                 MindSwapSessions.select(player, player);
                 return 1;
             }))
-            .then(Commands.literal("cancel").executes(ctx -> {
-                MindSwapSessions.cancel(ctx.getSource().getPlayerOrException());
-                return 1;
-            }))
+            .then(Commands.literal("cancel").executes(ctx ->
+                MindSwapSessions.cancel(ctx.getSource().getPlayerOrException()) ? 1 : 0))
             .then(Commands.literal("end").executes(ctx -> {
                 ServerPlayer player = ctx.getSource().getPlayerOrException();
                 if (PlayerPossessionState.end(player)) {
