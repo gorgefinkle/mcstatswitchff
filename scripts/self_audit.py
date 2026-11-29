@@ -64,6 +64,11 @@ assert 'ClientEntityTurnCameraMixin' in mixin_config['client'], 'client mouse-lo
 assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').exists()
 assert 'body.turn(mouseX, mouseY)' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch)' in debug_possession
+assert 'accountHeadLeak > 1.0F' in debug_possession
+assert 'PlayerPossessionState.end(p)' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
+
 
 assert (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityPhysicalAiStepMixin.java').exists()
 assert 'LivingEntityPhysicalAiStepMixin' in mixin_config['mixins']
