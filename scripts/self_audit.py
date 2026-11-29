@@ -68,6 +68,15 @@ debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossessio
 assert 'PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch)' in debug_possession
 assert 'accountHeadLeak > 1.0F' in debug_possession
 assert 'PlayerPossessionState.end(p)' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
+assert 'MindSwapSessions.cancel(ctx.getSource().getPlayerOrException()) ? 1 : 0' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'MindSwapSessions.cancel(player)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'GameType.CREATIVE' in debug_possession and 'GameType.SURVIVAL' in debug_possession
+assert 'Possession ended and pending selection cancelled' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
+assert 'cancel ends the active possession and removes the pending selection' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'pending-only selection can be cancelled' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'mouse look is ignored while the server camera is not the possessed body' in (root/'scripts/test-minecraft-stubs.py').read_text()
+
 
 
 assert (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityPhysicalAiStepMixin.java').exists()
@@ -82,7 +91,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.5-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.6-alpha'" in (root/'build.gradle').read_text()
 assert (root/'src/platform/minecraft-26.2/java/dev/freakyfriday/compat/PlatformHooks.java').exists()
 assert 'src/platform/minecraft-26.2/java' in (root/'build.gradle').read_text()
 assert '26.3' not in (root/'build.gradle').read_text(), 'later Minecraft versions must remain deferred'
