@@ -813,6 +813,30 @@ public final class ClientPossessionLookHarness {
   eq(account.getXRot(),bat.getXRot(),"account pitch mirrors possessed camera for movement packets");
   ok(!ClientPossessionLookRouter.route(bat,20.0,20.0),
     "camera Mob turn falls through without recursive routing");
+
+  ok(ClientPossessionLookRouter.route(account,-4.0,4.0),
+    "subsequent mouse deltas continue routing to the same Mob camera");
+  eq(bat.getYRot(),0.9,"negative horizontal mouse delta decreases yaw from its prior value");
+  eq(bat.getXRot(),-0.3,"positive vertical mouse delta increases pitch from its prior value");
+  eq(account.getYRot(),bat.getYRot(),"updated yaw remains mirrored to account movement packet state");
+  eq(account.getXRot(),bat.getXRot(),"updated pitch remains mirrored to account movement packet state");
+
+  bat.setXRot(89.0f);
+  ok(ClientPossessionLookRouter.route(account,0.0,20.0),
+    "vertical-only mouse input routes to the Mob camera");
+  eq(bat.getXRot(),90.0,"camera pitch is clamped to the vanilla upper limit");
+  eq(account.getXRot(),90.0,"clamped camera pitch is mirrored to the account");
+
+  minecraft.setCameraEntity(new net.minecraft.world.entity.player.Player(
+    "PlayerCamera",new ServerLevel("minecraft:overworld")));
+  ok(!ClientPossessionLookRouter.route(account,10.0,10.0),
+    "non-Mob camera entities keep vanilla mouse handling");
+  minecraft.setCameraEntity(bat);
+  account.spectator=true;
+  ok(!ClientPossessionLookRouter.route(account,10.0,10.0),
+    "spectator accounts do not route mouse input into a stale Mob camera");
+  account.spectator=false;
+
   minecraft.setCameraEntity(account);
   ok(!ClientPossessionLookRouter.route(account,20.0,20.0),
     "ordinary player camera retains vanilla mouse handling");
@@ -839,6 +863,8 @@ public static class LocalPlayer extends net.minecraft.client.player.LocalPlayer 
 import java.util.*;import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;import net.minecraft.network.chat.Component;
 public class LocalPlayer extends Player {
+ public boolean spectator;
+ public boolean isSpectator(){return spectator;}
  public static class Connection{public final List<String> commands=new ArrayList<>();public void sendCommand(String command){commands.add(command);}}
  public final Connection connection=new Connection();
  public ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
@@ -1157,6 +1183,23 @@ public final class PlayerPossessionHarness {
   eq(npc.getZza(),1.0,"cardinal forward input is not attenuated");
   eq(npc.getXxa(),0.0,"cardinal forward input clears previous strafe");
   eq(npc.getSpeed(),0.27,"cardinal input keeps native movement speed");
+
+  // A vanilla camera reset must stop new controls from being captured until
+  // session validation restores the possessed camera. This prevents stale
+  // camera ownership from driving the NPC while the account is being viewed.
+  float npcYawBeforeCameraReset=npc.getYRot();
+  player.setCamera(player);
+  PlayerInputBridge.captureLook(player,-45.0f,24.0f);
+  PlayerInputBridge.capture(player,new Input(false,true,false,false,false,false,false));
+  eq(npc.getYRot(),npcYawBeforeCameraReset,
+     "mouse look is ignored while the server camera is not the possessed body");
+  eq(PlayerInputBridge.movementIntent(player).z,1.0,
+     "movement capture is ignored during account-camera reset");
+  PlayerPossessionState.validateOrEnd(player);
+  ok(player.getCamera()==npc,
+     "session validation restores NPC camera after a vanilla camera reset");
+  ok(PlayerPossessionState.isPlayerControlledBody(npc),
+     "restored camera reactivates exactly the NPC's player control route");
 
   // Exercise the same cancellation method used by /freakyfriday cancel:
   // active possession + pending selection must both be cleared atomically.
