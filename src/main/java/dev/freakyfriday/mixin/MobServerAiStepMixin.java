@@ -4,6 +4,7 @@ import dev.freakyfriday.mind.MindBodyContext;
 import dev.freakyfriday.mind.MindHostRegistry;
 import dev.freakyfriday.mind.PlayerInputBridge;
 import dev.freakyfriday.mind.PlayerPossessionState;
+import dev.freakyfriday.mind.DebugPlayerPossession;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.control.JumpControl;
@@ -106,6 +107,7 @@ abstract class MobServerAiStepMixin {
             return;
         }
         if (!MindBodyContext.isExecutingController(controller)) return;
+        DebugPlayerPossession.recordControllerMovement(controller);
         Object assignedBody = MindBodyContext.bodyFor(controller);
         if (assignedBody instanceof Mob physicalBody && physicalBody != controller) {
             controller.xxa = physicalBody.xxa;

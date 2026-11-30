@@ -36,6 +36,14 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class DebugPlayerPossession {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static volatile float LAST_CONTROLLER_XXA;
+    private static volatile float LAST_CONTROLLER_YYA;
+    private static volatile float LAST_CONTROLLER_ZZA;
+    private static volatile boolean LAST_MOVE_HAS_WANTED;
+    private static volatile double LAST_MOVE_WANTED_X;
+    private static volatile double LAST_MOVE_WANTED_Y;
+    private static volatile double LAST_MOVE_WANTED_Z;
+    private static volatile Vec3 LAST_PHYSICAL_PLAYER_VELOCITY = Vec3.ZERO;
 
     private DebugPlayerPossession() {}
 
@@ -346,6 +354,20 @@ public final class DebugPlayerPossession {
         }
     }
 
+    /** Debug-only snapshot taken after the NPC controller's native serverAiStep. */
+    public static void recordControllerMovement(Mob controller) {
+        Session session = SESSIONS.values().stream().findFirst().orElse(null);
+        if (session == null || controller != session.npcBody()) return;
+        LAST_CONTROLLER_XXA = controller.xxa;
+        LAST_CONTROLLER_YYA = controller.yya;
+        LAST_CONTROLLER_ZZA = controller.zza;
+        var moveControl = controller.getMoveControl();
+        LAST_MOVE_HAS_WANTED = moveControl.hasWanted();
+        LAST_MOVE_WANTED_X = moveControl.getWantedX();
+        LAST_MOVE_WANTED_Y = moveControl.getWantedY();
+        LAST_MOVE_WANTED_Z = moveControl.getWantedZ();
+        LAST_PHYSICAL_PLAYER_VELOCITY = session.player().getDeltaMovement();
+    }
     public static String status() {
         Session session = SESSIONS.values().stream().findFirst().orElse(null);
         if (session == null) return "DEBUG no ServerPlayer possession fixture is active.";
@@ -374,6 +396,11 @@ public final class DebugPlayerPossession {
             + " npcAiPhases=" + MindHostRegistry.debugAiPhaseCount(npc)
             + " playerHeadYaw=" + String.format(java.util.Locale.ROOT, "%.2f", player.yHeadRot)
             + " npcHeadYaw=" + String.format(java.util.Locale.ROOT, "%.2f", npc.yHeadRot)
+            + " controllerAxes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+                LAST_CONTROLLER_XXA, LAST_CONTROLLER_YYA, LAST_CONTROLLER_ZZA)
+            + " moveHasWanted=" + LAST_MOVE_HAS_WANTED
+            + " moveWanted=" + vector(new Vec3(LAST_MOVE_WANTED_X, LAST_MOVE_WANTED_Y, LAST_MOVE_WANTED_Z))
+            + " playerVelocity=" + vector(LAST_PHYSICAL_PLAYER_VELOCITY)
             + " playerMindOnNpc=" + MindBodyBindings.controllerForBody(npc.getUUID()).equals(player.getUUID())
             + " npcMindOnPlayer=" + MindBodyBindings.controllerForBody(player.getUUID()).equals(npc.getUUID());
     }
