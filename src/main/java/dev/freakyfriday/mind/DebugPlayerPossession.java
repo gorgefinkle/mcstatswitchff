@@ -170,6 +170,17 @@ public final class DebugPlayerPossession {
                     throw new IllegalStateException(
                         "NPC controller still considers its own borrowed Player body an attack target");
                 }
+                // Exercise the actual attack helper too, not only target
+                // selection. A stale/retained target must never be able to
+                // damage the authenticated account body directly.
+                if (PlayerBodyActions.attack(npcBody, player)) {
+                    throw new IllegalStateException(
+                        "NPC controller physically attacked its own borrowed ServerPlayer body");
+                }
+                if (PlayerBodyActions.attack(npcBody, npcBody)) {
+                    throw new IllegalStateException(
+                        "NPC controller physically attacked its own native Mob host");
+                }
             }
             float headDelta = Math.abs(net.minecraft.util.Mth.wrapDegrees(
                 player.yHeadRot - playerHeadBefore));
