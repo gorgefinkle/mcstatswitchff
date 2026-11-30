@@ -440,7 +440,8 @@ import net.minecraft.network.chat.Component;
 public final class ServerPlayer extends Player {
  public final List<String> messages=new ArrayList<>();private Input last=Input.EMPTY;private Entity camera;
  public boolean failCameraNext;
- public ServerPlayer(String name,ServerLevel l){super(name,l);}public ServerPlayer(net.minecraft.world.entity.EntityType<? extends LivingEntity> t,net.minecraft.world.level.Level l){super(t,l);}
+ public final net.minecraft.server.network.ServerGamePacketListenerImpl connection = new net.minecraft.server.network.ServerGamePacketListenerImpl();
+ public ServerPlayer(String name,ServerLevel l){super(name,l);connection.player=this;}public ServerPlayer(net.minecraft.world.entity.EntityType<? extends LivingEntity> t,net.minecraft.world.level.Level l){super(t,l);connection.player=this;}
  public ServerLevel serverLevel(){return (ServerLevel)level();}public void sendSystemMessage(Component c){messages.add(c.getString());}
  public void setLastClientInput(Input input){last=input;}public Input getLastClientInput(){return last;}
  public void setCamera(Entity entity){if(failCameraNext){failCameraNext=false;throw new IllegalStateException("injected camera failure");}camera=entity;}
@@ -484,7 +485,7 @@ public class ServerboundMovePlayerPacket {private float yaw,pitch;public boolean
 ''',
 'net/minecraft/server/network/ServerGamePacketListenerImpl.java':'''package net.minecraft.server.network;
 import net.minecraft.server.level.ServerPlayer;import net.minecraft.network.protocol.game.*;
-public class ServerGamePacketListenerImpl {public ServerPlayer player;
+public class ServerGamePacketListenerImpl {public ServerPlayer player;public void resetPosition(){}
 public void handlePlayerInput(ServerboundPlayerInputPacket packet){} public void handleMovePlayer(ServerboundMovePlayerPacket packet){}
 public void handleAttack(ServerboundAttackPacket packet){} public void handleInteract(ServerboundInteractPacket packet){}
 public void handlePlayerAction(ServerboundPlayerActionPacket packet){} public void handleUseItemOn(ServerboundUseItemOnPacket packet){}
