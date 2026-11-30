@@ -11,6 +11,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -198,16 +200,9 @@ public final class DebugPlayerPossession {
                     ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
-            // Test the opposite direction independently: the player's mouse
-            // look must rotate the possessed Mob body, without rotating the
-            // account's original body head. The earlier fixture covered only
-            // NPC LookControl -> ServerPlayer and could pass while this path
-            // was completely broken.
-            float accountHeadBeforePlayerLook = player.yHeadRot;
-            float expectedNpcLookYaw = 123.0F;
-            float expectedNpcLookPitch = -17.0F;
-            PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch);
-            PlayerInputBridge.applyMovementInput(npcBody);
+            // Exercise the real 26.2 packet handlers, not just the input bridge.
+            verifyServerboundInputRouting(player, npcBody);
+
             float npcLookYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
                 npcBody.yHeadRot - expectedNpcLookYaw));
             float npcLookBodyYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
@@ -256,6 +251,91 @@ public final class DebugPlayerPossession {
                 connection.disconnect(Component.literal("Freaky Friday debug fixture setup failed"));
             }
             return "DEBUG ServerPlayer fixture failed: " + safeMessage(failure);
+        }
+    }
+
+    /**
+     * Exercises the actual 26.2 ServerGamePacketListenerImpl handlers through
+     * the embedded ServerPlayer connection. A forged client position must be
+     * ignored; only the rotation and seven digital input values are routed to
+     * the possessed NPC body.
+     */
+    private static void verifyServerboundInputRouting(ServerPlayer player, Mob npcBody) {
+        Vec3 accountPositionBefore = player.position();
+        float accountYawBefore = player.getYRot();
+        float accountPitchBefore = player.getXRot();
+
+        float expectedYaw = 123.0F;
+        float expectedPitch = -17.0F;
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(
+            player.getX() + 128.0,
+            player.getY() + 64.0,
+            player.getZ() - 128.0,
+            expectedYaw,
+            expectedPitch,
+            true,
+            false
+        ));
+        PlayerInputBridge.applyMovementInput(npcBody);
+
+        float npcYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+            npcBody.getYRot() - expectedYaw));
+        float npcHeadError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+            npcBody.getYHeadRot() - expectedYaw));
+        float npcBodyYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+            npcBody.getYBodyRot() - expectedYaw));
+        float npcPitchError = Math.abs(npcBody.getXRot() - expectedPitch);
+        double accountPositionDrift = player.position().distanceTo(accountPositionBefore);
+        float accountYawDrift = Math.abs(net.minecraft.util.Mth.wrapDegrees(
+            player.getYRot() - accountYawBefore));
+        float accountPitchDrift = Math.abs(player.getXRot() - accountPitchBefore);
+        if (npcYawError > 1.0F || npcHeadError > 1.0F
+                || npcBodyYawError > 1.0F || npcPitchError > 1.0F
+                || accountPositionDrift > 1.0E-6
+                || accountYawDrift > 1.0F || accountPitchDrift > 1.0F) {
+            throw new IllegalStateException(
+                "Serverbound movement packet did not route look exclusively to the NPC body; " +
+                "npcYaw=" + npcBody.getYRot() +
+                ", npcHead=" + npcBody.getYHeadRot() +
+                ", npcBodyYaw=" + npcBody.getYBodyRot() +
+                ", npcPitch=" + npcBody.getXRot() +
+                ", playerPositionDrift=" + accountPositionDrift +
+                ", playerYawDrift=" + accountYawDrift +
+                ", playerPitchDrift=" + accountPitchDrift);
+        }
+
+        verifyInputIntent(player,
+            new Input(true, false, false, false, false, false, false),
+            new Vec3(0.0, 0.0, 1.0), "forward");
+        verifyInputIntent(player,
+            new Input(false, true, false, false, false, false, false),
+            new Vec3(0.0, 0.0, -1.0), "backward");
+        verifyInputIntent(player,
+            new Input(false, false, true, false, false, false, false),
+            new Vec3(1.0, 0.0, 0.0), "left");
+        verifyInputIntent(player,
+            new Input(false, false, false, true, false, false, false),
+            new Vec3(-1.0, 0.0, 0.0), "right");
+        verifyInputIntent(player,
+            new Input(true, false, true, false, false, false, false),
+            new Vec3(Math.sqrt(0.5), 0.0, Math.sqrt(0.5)), "forward-left diagonal");
+
+        // Leave the fixture in its deterministic +Z forward-drive state.
+        player.connection.handleMovePlayer(new ServerboundMovePlayerPacket.PosRot(
+            player.getX(), player.getY(), player.getZ(), 0.0F, 0.0F, true, false));
+        player.connection.handlePlayerInput(new ServerboundPlayerInputPacket(
+            new Input(true, false, false, false, false, false, false)));
+        PlayerInputBridge.applyMovementInput(npcBody);
+    }
+
+    private static void verifyInputIntent(ServerPlayer player, Input input,
+            Vec3 expected, String label) {
+        player.connection.handlePlayerInput(new ServerboundPlayerInputPacket(input));
+        Vec3 actual = PlayerInputBridge.movementIntent(player);
+        if (actual.distanceTo(expected) > 1.0E-3) {
+            throw new IllegalStateException(
+                "Serverbound player input was routed with reversed or incorrect " + label +
+                " direction; expected=" + expected + ", actual=" + actual);
         }
     }
 
