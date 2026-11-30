@@ -16,7 +16,7 @@ The current branch has source-level NPC ↔ Player possession wiring:
 - PlayerPossessionState.validateOrEnd reverses the session when either endpoint is no longer valid; logout cleanup is wired;
 - /freakyfriday end is the explicit player escape/reversal command.
 
-**What has actually been verified:** on Minecraft 26.2 / NeoForge 26.2, all registered Mixins apply on a dedicated server; the existing Zombie ↔ Creeper controller test and native Creeper fuse-state continuity pass; the full source audit and build pass.
+**What has actually been verified:** on Minecraft 26.2 / NeoForge 26.2, all registered Mixins apply on a dedicated server; the existing Zombie ↔ Creeper controller test and native Creeper fuse-state continuity pass; an embedded live `ServerPlayer` connection exercises the real `handleMovePlayer` and `handlePlayerInput` handlers, checking that client-supplied position is ignored, look is routed to the NPC, and forward/back/left/right input axes retain their intended directions; camera cleanup, controller reversal, Bat flight, and gravity/resting restoration also pass.
 
 **What has not been verified:** there has not yet been a real client-driven NPC ↔ Player possession session. Movement feel, camera synchronization, attack reach/damage, right-click interactions, block breaking/placement, inventory/equipment ownership semantics, packet ordering, reverse command behavior, and death/unload recovery still require dedicated in-game tests. This prototype is not a test-ready release.
 
