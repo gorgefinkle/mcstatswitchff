@@ -539,10 +539,12 @@ public final class DebugPlayerPossession {
 
         Mob chickenMind = EntityTypes.CHICKEN.create(level, EntitySpawnReason.COMMAND);
         Mob zombieBody = EntityTypes.ZOMBIE.create(level, EntitySpawnReason.COMMAND);
-        if (chickenMind == null || zombieBody == null) {
+        Mob zombieTarget = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
+        if (chickenMind == null || zombieBody == null || zombieTarget == null) {
             if (chickenMind != null) chickenMind.discard();
             if (zombieBody != null) zombieBody.discard();
-            throw new IllegalStateException("Could not create Chicken/Zombie movement regression pair");
+            if (zombieTarget != null) zombieTarget.discard();
+            throw new IllegalStateException("Could not create Chicken/Zombie movement regression pair and Villager target");
         }
 
         Vec3 playerPosition = player.position();
@@ -550,11 +552,13 @@ public final class DebugPlayerPossession {
         float playerPitch = player.getXRot();
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
         try {
-            // Put both physical bodies near the same Player target. The first
-            // exchange tests Chicken mind -> Zombie body (tempt/follow); the
-            // reciprocal exchange tests Zombie mind -> Chicken body (hostile
-            // pursuit). Both use the exact same native runtime and no species
-            // adapter or hand-authored goal mapping.
+            // Put both physical bodies near their native AI stimuli. The
+            // Chicken mind follows a Player holding seeds; the Zombie mind
+            // attacks a Villager. Separate targets avoid confusing the
+            // reciprocal hostile-target test with the ServerLevel player's
+            // authenticated account shell during a Player surrogate session.
+            // Both use the same native controller/body dispatcher with no
+            // species adapter or hand-authored goal mapping.
             chickenMind.setPos(112.0, 64.0, 0.0);
             zombieBody.setPos(100.0, 64.0, 0.0);
             chickenMind.setNoGravity(true);
@@ -567,12 +571,17 @@ public final class DebugPlayerPossession {
             level.addFreshEntity(chickenMind);
             level.addFreshEntity(zombieBody);
 
+            zombieTarget.setPos(106.0, 64.0, 6.0);
+            zombieTarget.setNoGravity(true);
+            zombieTarget.setOnGround(true);
+            level.addFreshEntity(zombieTarget);
+
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
-            player.snapTo(106.0, 64.0, 6.0, 0.0F, 0.0F);
+            player.snapTo(109.0, 64.0, 3.0, 0.0F, 0.0F);
             Vec3 zombieStart = zombieBody.position();
             Vec3 chickenStart = chickenMind.position();
             double zombieDistanceBefore = zombieBody.distanceTo(player);
-            double chickenDistanceBefore = chickenMind.distanceTo(player);
+            double chickenDistanceBefore = chickenMind.distanceTo(zombieTarget);
 
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
@@ -593,11 +602,11 @@ public final class DebugPlayerPossession {
             Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
             Vec3 chickenDisplacement = chickenMind.position().subtract(chickenStart);
             double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
-            double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(player);
+            double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(zombieTarget);
             double towardZx = player.getX() - zombieStart.x;
             double towardZz = player.getZ() - zombieStart.z;
-            double towardCx = player.getX() - chickenStart.x;
-            double towardCz = player.getZ() - chickenStart.z;
+            double towardCx = zombieTarget.getX() - chickenStart.x;
+            double towardCz = zombieTarget.getZ() - chickenStart.z;
             double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
             double chickenTowardLength = Math.sqrt(towardCx * towardCx + towardCz * towardCz);
             double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
@@ -613,9 +622,12 @@ public final class DebugPlayerPossession {
             }
             if (chickenToward < 0.25 || chickenProgress < 0.10) {
                 throw new IllegalStateException(
-                    "Zombie mind did not drive the Chicken body toward the Player in the reciprocal exchange; "
+                    "Zombie mind did not drive the Chicken body toward the Villager target in the reciprocal exchange; "
                         + "toward=" + chickenToward + ", progress=" + chickenProgress
-                        + ", displacement=" + chickenDisplacement);
+                        + ", displacement=" + chickenDisplacement
+                        + ", controllerTarget=" + (zombieBody.getTargetUnchecked() == null
+                            ? "none" : zombieBody.getTargetUnchecked().getType())
+                        + ", navigationDone=" + zombieBody.getNavigation().isDone());
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
@@ -634,6 +646,7 @@ public final class DebugPlayerPossession {
             player.snapTo(playerPosition.x, playerPosition.y, playerPosition.z, playerYaw, playerPitch);
             chickenMind.discard();
             zombieBody.discard();
+            zombieTarget.discard();
         }
     }
 
