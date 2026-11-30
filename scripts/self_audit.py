@@ -130,7 +130,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.15-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.16-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -185,3 +185,7 @@ assert 'skipMobTravelForPlayerRecipient' in ai_bridge
 assert 'keepNpcAxesOnServerPlayer' in ai_bridge
 assert 'player.xxa = npcMindXxa' in ai_bridge
 assert 'original.call(physicalBody)' in ai_bridge
+
+assert 'originalNpcNoGravity' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'LAST_CONTROLLER_MOVEMENT_ATTRIBUTE' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'LAST_PLAYER_MOVEMENT_ATTRIBUTE' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()

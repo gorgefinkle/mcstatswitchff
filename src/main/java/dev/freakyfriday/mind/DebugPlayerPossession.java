@@ -44,10 +44,15 @@ public final class DebugPlayerPossession {
     private static volatile double LAST_MOVE_WANTED_Y;
     private static volatile double LAST_MOVE_WANTED_Z;
     private static volatile Vec3 LAST_PHYSICAL_PLAYER_VELOCITY = Vec3.ZERO;
+    private static volatile float LAST_CONTROLLER_SPEED;
+    private static volatile double LAST_CONTROLLER_MOVEMENT_ATTRIBUTE;
+    private static volatile double LAST_MOVE_SPEED_MODIFIER;
+    private static volatile float LAST_PLAYER_SPEED;
+    private static volatile double LAST_PLAYER_MOVEMENT_ATTRIBUTE;
 
     private DebugPlayerPossession() {}
 
-    private record Session(ServerPlayer player, Mob npcBody,
+    private record Session(ServerPlayer player, Mob npcBody, boolean originalNpcNoGravity,
             Vec3 originalPlayerPosition, Vec3 originalNpcPosition) {}
 
     public static String start(MinecraftServer server, ServerLevel level, Mob npcBody) {
@@ -59,6 +64,7 @@ public final class DebugPlayerPossession {
             return "A debug ServerPlayer possession fixture is already active; end it first.";
 
         boolean aiCounterStarted = false;
+        boolean originalNpcNoGravity = npcBody.isNoGravity();
         UUID profileId = UUID.randomUUID();
         String profileName = "FFPossess" + profileId.toString().substring(0, 8);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(
@@ -113,7 +119,7 @@ public final class DebugPlayerPossession {
             player.connection.chunkSender.sendNextChunks(player);
             player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
             player.connection.markClientLoaded();
-            if (!(npcBody instanceof Bat)) npcBody.setNoGravity(false);
+            // Keep the fixture Mob inside the ticking test area while the two
             npcBody.setDeltaMovement(0.0, 0.0, 0.0);
             npcBody.setOnGround(true);
 
@@ -234,7 +240,7 @@ public final class DebugPlayerPossession {
                 ? new Input(true, false, false, false, true, false, false)
                 : new Input(true, false, false, false, false, false, false));
             SESSIONS.put(player.getUUID(),
-                new Session(player, npcBody, accountStart, npcStart));
+                new Session(player, npcBody, originalNpcNoGravity, accountStart, npcStart));
             return "DEBUG ServerPlayer possession started: player=" + player.getUUID()
                 + " npc=" + npcBody.getUUID()
                 + " camera=" + player.getCamera().getUUID()
@@ -243,6 +249,7 @@ public final class DebugPlayerPossession {
         } catch (RuntimeException failure) {
             if (aiCounterStarted) MindHostRegistry.stopDebugAiPhaseCounter(npcBody);
             PlayerPossessionState.end(player);
+            npcBody.setNoGravity(originalNpcNoGravity);
             if (player.connection != null) {
                 player.connection.disconnect(Component.literal("Freaky Friday debug fixture setup failed"));
             } else {
@@ -384,6 +391,11 @@ public final class DebugPlayerPossession {
         LAST_MOVE_WANTED_Y = moveControl.getWantedY();
         LAST_MOVE_WANTED_Z = moveControl.getWantedZ();
         LAST_PHYSICAL_PLAYER_VELOCITY = session.player().getDeltaMovement();
+        LAST_CONTROLLER_SPEED = controller.getSpeed();
+        LAST_CONTROLLER_MOVEMENT_ATTRIBUTE = controller.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
+        LAST_MOVE_SPEED_MODIFIER = moveControl.getSpeedModifier();
+        LAST_PLAYER_SPEED = session.player().getSpeed();
+        LAST_PLAYER_MOVEMENT_ATTRIBUTE = session.player().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED);
     }
     public static String status() {
         Session session = SESSIONS.values().stream().findFirst().orElse(null);
@@ -418,6 +430,11 @@ public final class DebugPlayerPossession {
             + " moveHasWanted=" + LAST_MOVE_HAS_WANTED
             + " moveWanted=" + vector(new Vec3(LAST_MOVE_WANTED_X, LAST_MOVE_WANTED_Y, LAST_MOVE_WANTED_Z))
             + " playerVelocity=" + vector(LAST_PHYSICAL_PLAYER_VELOCITY)
+            + " controllerSpeed=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_CONTROLLER_SPEED)
+            + " controllerMovementAttr=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_CONTROLLER_MOVEMENT_ATTRIBUTE)
+            + " moveSpeedModifier=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_MOVE_SPEED_MODIFIER)
+            + " playerSpeed=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_PLAYER_SPEED)
+            + " playerMovementAttr=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_PLAYER_MOVEMENT_ATTRIBUTE)
             + " playerMindOnNpc=" + MindBodyBindings.controllerForBody(npc.getUUID()).equals(player.getUUID())
             + " npcMindOnPlayer=" + MindBodyBindings.controllerForBody(player.getUUID()).equals(npc.getUUID());
     }
@@ -428,6 +445,7 @@ public final class DebugPlayerPossession {
         ServerPlayer player = session.player();
         boolean cancelled = MindSwapSessions.cancel(player);
         MindHostRegistry.stopDebugAiPhaseCounter(session.npcBody());
+        session.npcBody().setNoGravity(session.originalNpcNoGravity());
         if (!cancelled || PlayerPossessionState.isActive(player) || player.getCamera() != player) {
             SESSIONS.remove(player.getUUID());
             if (player.connection != null)
