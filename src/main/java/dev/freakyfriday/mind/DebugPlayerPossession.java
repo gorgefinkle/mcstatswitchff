@@ -183,7 +183,7 @@ public final class DebugPlayerPossession {
             // Live-server assertions for the two regressions reported by the
             // user: the controller's LookControl must
             // rotate the recipient ServerPlayer body, and the controller must
-            // never attack itself through its borrowed physical body.
+            // never attack itself through its surrogate physical body.
             float playerHeadBefore = player.yHeadRot;
             float controllerHeadBefore = npcBody.yHeadRot;
             float desiredHeadYaw = playerHeadBefore + 70.0F;
@@ -202,14 +202,14 @@ public final class DebugPlayerPossession {
                 npcBody.setTarget(player);
                 if (npcBody.getTargetUnchecked() != null || npcBody.canAttack(player)) {
                     throw new IllegalStateException(
-                        "NPC controller still considers its own borrowed Player body an attack target");
+                        "NPC controller still considers its own surrogate Player body an attack target");
                 }
                 // Exercise the actual attack helper too, not only target
                 // selection. A stale/retained target must never be able to
                 // damage the authenticated account body directly.
                 if (PlayerBodyActions.attack(npcBody, player)) {
                     throw new IllegalStateException(
-                        "NPC controller physically attacked its own borrowed ServerPlayer body");
+                        "NPC controller physically attacked its own surrogate ServerPlayer body");
                 }
                 if (PlayerBodyActions.attack(npcBody, npcBody)) {
                     throw new IllegalStateException(
@@ -444,6 +444,8 @@ public final class DebugPlayerPossession {
             + " identityDistinct=" + (!session.account().getUUID().equals(player.getUUID()) && session.account().getId() != player.getId())
             + " connectionBoundToAccount=" + (player.connection.player == session.account())
             + " accountPlayerListRetained=" + (player.getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account())
+            + " surrogateRetainsOriginalDiamond=" + (player.getInventory().getItem(0).getItem() == Items.DIAMOND)
+            + " accountInventoryShowsMob=" + session.account().getInventory().getItem(0).isEmpty()
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
             + " playerTakeoverProgress=" + (playerNow.x - session.originalPlayerPosition().x)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)

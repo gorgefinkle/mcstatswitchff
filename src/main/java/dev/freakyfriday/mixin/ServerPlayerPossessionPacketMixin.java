@@ -27,6 +27,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Split account packet authentication from controls sent to the possessed NPC. */
@@ -34,6 +35,46 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 abstract class ServerPlayerPossessionPacketMixin {
     @Shadow public ServerPlayer player;
     @Invoker("hasClientLoaded") protected abstract boolean freakyfriday$hasClientLoaded();
+
+    /**
+     * The connection's second-phase player tick normally calls
+     * ServerPlayer.doTick() on the authenticated account. The account is
+     * intentionally absent from the world during possession, so simulate the
+     * displaced NPC mind's independent surrogate body instead.
+     *
+     * Only the doTick invocation is redirected. tickPlayer keeps its normal
+     * connection-side reset/validation bracket on the off-world account; the
+     * Player/ LivingEntity physics, inventory item ticks, hunger and NPC
+     * controller dispatch run on the surrogate.
+     */
+    @Redirect(
+        method = "tickPlayer",
+        at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/server/level/ServerPlayer;doTick()V")
+    )
+    private void freakyfriday$simulateSurrogateBody(ServerPlayer account) {
+        if (!PlayerPossessionState.isActive(account)) {
+            account.doTick();
+            return;
+        }
+
+        ServerPlayer surrogate = PlayerPossessionState.bodyForPlayer(account.getUUID());
+        if (surrogate == null) {
+            account.doTick();
+            return;
+        }
+
+        PlayerPossessionState.validateOrEnd(surrogate);
+        if (!PlayerPossessionState.isActive(account)
+                || PlayerPossessionState.bodyForPlayer(account.getUUID()) != surrogate) {
+            account.doTick();
+            return;
+        }
+        if (surrogate.isRemoved() || !surrogate.isAlive()) return;
+
+        surrogate.doTick();
+    }
+
 
     private void freakyfriday$runActionAtNpcBody(Object packet, Operation<Void> original) {
         Mob physicalNpcBody = PlayerPossessionState.npcBodyForPlayer(this.player);

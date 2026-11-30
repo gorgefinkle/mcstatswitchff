@@ -13,13 +13,15 @@
     "LivingEntityBodyContextMixin",
     "PlayerPossessionTickMixin",
     "ServerPlayerPossessionCameraMixin",
+    "ServerPlayerSurrogateInventoryMixin",
     "PlayerListPossessionMixin",
     "ServerPlayerPossessionPacketMixin",
     "LivingEntityPhysicalAiStepMixin",
     "MobAiStepBodyOwnershipMixin",
     "MobHeadRotationBodyMixin",
     "LookControlBodyContextMixin",
-    "EntityRotationAccessor"
+    "EntityRotationAccessor",
+    "EntityRemovalInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

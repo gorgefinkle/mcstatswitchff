@@ -16,9 +16,11 @@ There are now three separately owned concepts:
 
 1. **Authenticated account endpoint** — the original ServerPlayer. It remains registered in PlayerList, owns the authenticated packet listener, profile, permissions and account identity. During possession, its entity is removed from ServerLevel; it is not either physical body.
 2. **Player-controlled Mob body** — the selected Mob. Client movement/look/actions are dispatched to this entity and its species physics and equipment remain on it.
-3. **Surrogate Player body** — a newly constructed SurrogatePlayerBody, with a new UUID and entity ID. It is added to ServerLevel as a distinct, targetable physical entity. The displaced NPC mind drives it through the existing native controller/body bridge.
+3. **Surrogate Player body** — a newly constructed independent vanilla ServerPlayer surrogate, with a new UUID and entity ID. It is added to ServerLevel as a distinct, targetable physical entity. The displaced NPC mind drives it through the existing native controller/body bridge.
 
 The surrogate shares the connection's outbound transport for entity/chunk replication, but ServerGamePacketListenerImpl.player remains the authenticated account endpoint. The account object is not moved to the Mob and does not masquerade as a second physical body.
+
+`ServerGamePacketListenerImpl.tickPlayer` normally invokes `ServerPlayer.doTick` as the second half of the connected player's tick. The mod redirects only that invocation to the surrogate while leaving the connection-side position bracket attached to the off-world account. This is required because `Player.tick` and `LivingEntity` physics run from `doTick`, not from the ordinary world tick.
 
 ## Transaction
 
@@ -42,13 +44,13 @@ Logout/respawn hooks reverse the exchange before vanilla PlayerList lifecycle pr
 
 The surrogate Player entity receives the former Player body's inventory through the ordinary Player state copy. This inventory remains on the surrogate while the NPC mind inhabits it.
 
-The selected Mob owns its own equipment plus a universal 36-slot virtual storage inventory (BodyInventoryRegistry) keyed by Mob UUID. The authenticated account's vanilla inventory menu is only a client-facing projection of that Mob inventory while possession is active. Container clicks, item-use and Mob ticks synchronize that view to the Mob's storage/equipment. Reversal restores the original Player inventory from the surrogate.
+The selected Mob owns its own equipment plus a universal 36-slot virtual storage inventory (BodyInventoryRegistry) keyed by Mob UUID. The authenticated account's vanilla inventory menu is only a client-facing projection of that Mob inventory while possession is active. Container clicks, item-use and Mob ticks synchronize that view to the Mob's storage/equipment. The surrogate's own default container broadcast is suppressed so its retained former-player inventory cannot overwrite the account's Mob-facing menu. Reversal restores the original Player inventory from the surrogate.
 
 The virtual Mob storage is currently in-memory only; persistence across server restart is not implemented. This must be solved before treating inventory as production-safe.
 
 ## Movement, look and combat
 
-- Account packet handlers capture digital input and validated look rotation; client-supplied coordinates are not used as a movement authority.
+- Account packet handlers capture digital input and validated look rotation; client-supplied coordinates are not used as a movement authority. The connection's second-phase `doTick` is explicitly routed to the surrogate, not the account endpoint.
 - Player input drives the Mob body using its physical controls and capabilities.
 - The displaced NPC controller runs its native tick against the surrogate Player body; Player physics resolves surrogate movement.
 - Attacks are performed by the actual Mob body, with range/line-of-sight checks based on its position. Swing animation is issued on that Mob body.
@@ -73,4 +75,4 @@ Do not call R0.14 test-ready until the 26.2 build and live fixtures pass all of 
 - Both bodies remain targetable and tracked after they are separated beyond normal view distance.
 - Death, removal, chunk unload, dimension changes, disconnect, respawn and repeated cancellation do not orphan entities or stale connections.
 
-The automated graphical-client smoke verifies that the client Mixins load. It is not a manual gameplay session and cannot certify mouse look, inventory use, distant tracking or combat in a real client.
+The automated graphical-client smoke verifies that the client Mixins load. The dedicated-server fixture also exercises the surrogate's second-phase `doTick`, but neither test is a manual client session. They cannot certify mouse look, inventory use, distant tracking or combat in a real client.

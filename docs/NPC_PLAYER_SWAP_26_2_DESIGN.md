@@ -6,8 +6,8 @@ See [R0_14_SURROGATE_BODY_REWRITE.md](R0_14_SURROGATE_BODY_REWRITE.md) for the t
 
 The non-negotiable physical model is:
 
-- The original authenticated ServerPlayer remains the account/connection endpoint and PlayerList entry, but its entity is removed from ServerLevel during possession.
-- A new SurrogatePlayerBody with a **different UUID and entity ID** is spawned as the physical Player body controlled by the displaced NPC mind.
+- The original authenticated ServerPlayer remains the account/connection endpoint and PlayerList entry, but its entity is removed from ServerLevel during possession. `ServerGamePacketListenerImpl.tickPlayer` redirects its `doTick` call to the independent surrogate.
+- A new independent vanilla ServerPlayer surrogate with a **different UUID and entity ID** is spawned as the physical Player body controlled by the displaced NPC mind.
 - The selected Mob is the physical body controlled by player input.
 - The Mob camera is a view choice only; it does not teleport, move or stand in for either physical body.
 - Combat, health, movement, facing and inventory belong to the body being controlled.

@@ -1,6 +1,6 @@
 package dev.freakyfriday.mind;
 
-import com.mojang.authlib.GameProfile;
+import dev.freakyfriday.mixin.EntityRemovalInvoker;
 import com.mojang.logging.LogUtils;
 import java.util.HashMap;
 import java.util.Map;
@@ -25,13 +25,12 @@ public final class PlayerPossessionState {
 
     private record Session(
             ServerPlayer account,
-            SurrogatePlayerBody surrogate,
+            ServerPlayer surrogate,
             Mob npcBody,
             UUID accountId,
             UUID surrogateId,
             UUID npcBodyId,
             ServerLevel level,
-            int accountEntityId,
             ServerGamePacketListenerImpl connection) {}
 
     private static final Map<UUID, Session> BY_PLAYER = new HashMap<>();
@@ -58,15 +57,16 @@ public final class PlayerPossessionState {
         ServerGamePacketListenerImpl connection = account.connection;
         if (connection.player != account)
             throw new IllegalStateException("The authenticated connection is not bound to its account player.");
-        if (account.getServer().getPlayerList().getPlayer(account.getUUID()) != account)
+        if (level.getServer().getPlayerList().getPlayer(account.getUUID()) != account)
             throw new IllegalStateException("PlayerList does not currently own the authenticated player entity.");
 
         MindHostRegistry.registerNativeHost(npcBody);
 
         UUID surrogateId = UUID.randomUUID();
-        GameProfile bodyProfile = new GameProfile(surrogateId, account.getGameProfile().getName());
-        SurrogatePlayerBody surrogate = new SurrogatePlayerBody(
-            account.getServer(), level, bodyProfile, account.clientInformation());
+        com.mojang.authlib.GameProfile bodyProfile =
+            new com.mojang.authlib.GameProfile(surrogateId, account.getGameProfile().getName());
+        ServerPlayer surrogate = new ServerPlayer(
+            level.getServer(), level, bodyProfile, account.clientInformation());
 
         // The displaced Player body gets a new entity object, UUID and entity
         // ID. restoreFrom copies physical state and its own original inventory.
@@ -82,8 +82,7 @@ public final class PlayerPossessionState {
         surrogate.connection = connection;
 
         Session session = new Session(account, surrogate, npcBody,
-            account.getUUID(), surrogateId, npcBody.getUUID(), level,
-            account.getId(), connection);
+            account.getUUID(), surrogateId, npcBody.getUUID(), level, connection);
 
         boolean ledgerExchanged = false;
         boolean accountRemoved = false;
@@ -130,15 +129,15 @@ public final class PlayerPossessionState {
                     || account.getId() == surrogate.getId()
                     || account.getUUID().equals(surrogate.getUUID())
                     || connection.player != account
-                    || account.getServer().getPlayerList().getPlayer(session.accountId()) != account
+                    || level.getServer().getPlayerList().getPlayer(session.accountId()) != account
                     || account.getCamera() != npcBody) {
                 throw new IllegalStateException(
                     "Independent surrogate activation invariant failed: account body was not removed or the surrogate/connection identities were conflated.");
             }
 
             LOGGER.info(
-                "Freaky Friday 0.14 independent surrogate active: account={} accountEntityId={} surrogate={} surrogateEntityId={} npcBody={}",
-                session.accountId(), account.getId(), session.surrogateId(), surrogate.getId(), npcBody.getUUID());
+                "Freaky Friday 0.14 independent surrogate active: account={} surrogate={} surrogateEntityId={} npcBody={}",
+                session.accountId(), session.surrogateId(), surrogate.getId(), npcBody.getUUID());
         } catch (RuntimeException failure) {
             if (inputStarted) PlayerInputBridge.clear(session.accountId());
             BY_PLAYER.remove(session.accountId());
@@ -150,11 +149,8 @@ public final class PlayerPossessionState {
                     level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 
                 account.restoreFrom(surrogate, true);
-                account.setId(session.accountEntityId());
-                account.setUUID(session.accountId());
-                account.connection = connection;
                 if (accountRemoved || account.isRemoved()) {
-                    account.unsetRemoved();
+                    ((EntityRemovalInvoker) (Object) account).freakyfriday$unsetRemoved();
                     level.addNewPlayer(account);
                 }
                 if (ledgerExchanged)
@@ -185,7 +181,7 @@ public final class PlayerPossessionState {
         return session != null && session.surrogate() == player;
     }
 
-    public static SurrogatePlayerBody bodyForPlayer(UUID accountId) {
+    public static ServerPlayer bodyForPlayer(UUID accountId) {
         Session session = BY_PLAYER.get(accountId);
         return session == null ? null : session.surrogate();
     }
@@ -249,7 +245,7 @@ public final class PlayerPossessionState {
             && account.isRemoved()
             && account.connection == session.connection()
             && session.connection().player == account
-            && account.getServer().getPlayerList().getPlayer(session.accountId()) == account
+            && session.level().getServer().getPlayerList().getPlayer(session.accountId()) == account
             && session.surrogate().level() == session.level()
             && session.npcBody().level() == session.level();
 
@@ -323,15 +319,13 @@ public final class PlayerPossessionState {
         if (BY_PLAYER.get(session.accountId()) != session) return;
 
         ServerPlayer account = session.account();
-        SurrogatePlayerBody surrogate = session.surrogate();
+        ServerPlayer surrogate = session.surrogate();
         // Commit any inventory edits made through the Mob-facing inventory menu.
         BodyInventoryRegistry.syncFromAccount(session.npcBody(), account);
 
         // The surrogate carries the displaced Player body's original items and
         // physical state. Copy them back to the authenticated account entity.
         account.restoreFrom(surrogate, true);
-        account.setId(session.accountEntityId());
-        account.setUUID(session.accountId());
         account.snapTo(surrogate.getX(), surrogate.getY(), surrogate.getZ(),
             surrogate.getYRot(), surrogate.getXRot());
         account.setDeltaMovement(surrogate.getDeltaMovement());
@@ -353,7 +347,8 @@ public final class PlayerPossessionState {
         if (surrogate.isAddedToLevel())
             session.level().removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 
-        if (account.isRemoved()) account.unsetRemoved();
+        if (account.isRemoved())
+            ((EntityRemovalInvoker) (Object) account).freakyfriday$unsetRemoved();
         session.level().addNewPlayer(account);
 
         if (restoreCamera) {

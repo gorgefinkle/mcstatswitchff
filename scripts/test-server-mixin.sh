@@ -241,7 +241,8 @@ def status_number(name, response):
 for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true",
                       "accountEntityRemoved=true", "surrogateDistinct=true", "accountNotInLevel=true",
                       "surrogateEntityInLevel=true", "identityDistinct=true",
-                      "connectionBoundToAccount=true", "accountPlayerListRetained=true"):
+                      "connectionBoundToAccount=true", "accountPlayerListRetained=true",
+                      "surrogateRetainsOriginalDiamond=true", "accountInventoryShowsMob=true"):
     if required_flag not in status:
         raise SystemExit(f"NPC-to-player possession invariant failed: {required_flag}: {status!r}")
 player_delta = status_number("playerDelta", status)

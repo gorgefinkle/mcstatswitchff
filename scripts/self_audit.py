@@ -196,13 +196,20 @@ assert 'npcIntentLength' in ai_bridge
 assert 'npcMindXxa / npcIntentLength' in ai_bridge and 'npcMindZza / npcIntentLength' in ai_bridge
 
 assert 'playerBodyRot=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert (root/'src/main/java/dev/freakyfriday/mind/SurrogatePlayerBody.java').exists()
+assert 'new ServerPlayer(' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert (root/'src/main/java/dev/freakyfriday/mind/BodyInventoryRegistry.java').exists()
-assert 'new SurrogatePlayerBody' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert 'surrogate.doTick()' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
 assert 'level.removePlayerImmediately(account' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'account.getUUID().equals(surrogate.getUUID())' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'connection.player != account' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'BodyInventoryRegistry.syncFromAccount' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'alignBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+packet_possession = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+assert 'method = "tickPlayer"' in packet_possession
+assert 'ServerPlayer;doTick()V' in packet_possession
+assert 'surrogate.doTick()' in packet_possession
 assert 'PlayerListPossessionMixin' in mixin_config['mixins']
+assert 'EntityRemovalInvoker' in mixin_config['mixins']
+assert 'ServerPlayerSurrogateInventoryMixin' in mixin_config['mixins']
+assert (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerSurrogateInventoryMixin.java').exists()
 assert 'InventoryScreenPossessionPreviewMixin' in mixin_config['client']
