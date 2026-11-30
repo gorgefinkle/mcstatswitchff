@@ -354,6 +354,14 @@ public final class DebugPlayerPossession {
         }
     }
 
+    /** Reissues the synthetic MoveControl target to model a navigation goal over time. */
+    public static void refreshControllerMovementProbe(Mob controller) {
+        Session session = SESSIONS.values().stream().findFirst().orElse(null);
+        if (session == null || controller != session.npcBody() || controller instanceof Bat) return;
+        ServerPlayer player = session.player();
+        controller.getMoveControl().setWantedPosition(
+            player.getX() + 6.0, player.getY(), player.getZ(), 1.0);
+    }
     /** Debug-only snapshot taken after the NPC controller's native serverAiStep. */
     public static void recordControllerMovement(Mob controller) {
         Session session = SESSIONS.values().stream().findFirst().orElse(null);
