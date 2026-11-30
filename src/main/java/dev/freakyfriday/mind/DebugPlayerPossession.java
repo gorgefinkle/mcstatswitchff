@@ -585,13 +585,40 @@ public final class DebugPlayerPossession {
 
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
-                // Invoke the same controller/body tick dispatcher used by the
-                // world entity loop. Advance both entity clocks because this
-                // fixture is executing inside a command rather than a world tick.
+                // Run each reciprocal direction as its own controlled phase.
+                // Chicken TemptGoal should follow the nearby seed-holding
+                // Player surrogate first.
                 for (int tick = 0; tick < 60; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
+                }
+
+                Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
+                double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
+                double towardZx = player.getX() - zombieStart.x;
+                double towardZz = player.getZ() - zombieStart.z;
+                double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
+                double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
+                    / Math.max(1.0E-6, zombieTowardLength);
+
+                if (zombieToward < 0.25 || zombieProgress < 0.25) {
+                    throw new IllegalStateException(
+                        "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
+                            + "toward=" + zombieToward + ", progress=" + zombieProgress
+                            + ", displacement=" + zombieDisplacement);
+                }
+
+                // The Zombie brain's nearest-target goal naturally prioritizes
+                // a nearby Player above a Villager. Move the surrogate away
+                // only after the Chicken/Player stimulus has passed, ensuring
+                // the reciprocal phase selects the Villager as its nearest
+                // hostile target rather than chasing the Player again.
+                player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
+
+                for (int tick = 0; tick < 60; tick++) {
+                    zombieBody.tickCount++;
+                    chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(chickenMind);
                 }
             } finally {
@@ -603,23 +630,12 @@ public final class DebugPlayerPossession {
             Vec3 chickenDisplacement = chickenMind.position().subtract(chickenStart);
             double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
             double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(zombieTarget);
-            double towardZx = player.getX() - zombieStart.x;
-            double towardZz = player.getZ() - zombieStart.z;
             double towardCx = zombieTarget.getX() - chickenStart.x;
             double towardCz = zombieTarget.getZ() - chickenStart.z;
-            double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
             double chickenTowardLength = Math.sqrt(towardCx * towardCx + towardCz * towardCz);
-            double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
-                / Math.max(1.0E-6, zombieTowardLength);
             double chickenToward = (chickenDisplacement.x * towardCx + chickenDisplacement.z * towardCz)
                 / Math.max(1.0E-6, chickenTowardLength);
 
-            if (zombieToward < 0.25 || zombieProgress < 0.25) {
-                throw new IllegalStateException(
-                    "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
-                        + "toward=" + zombieToward + ", progress=" + zombieProgress
-                        + ", displacement=" + zombieDisplacement);
-            }
             if (chickenToward < 0.25 || chickenProgress < 0.10) {
                 throw new IllegalStateException(
                     "Zombie mind did not drive the Chicken body toward the Villager target in the reciprocal exchange; "
