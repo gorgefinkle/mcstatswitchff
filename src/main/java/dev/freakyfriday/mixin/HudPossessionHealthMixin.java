@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  * HUD's Player-typed layout methods, but source the health values from the
  * actual camera LivingEntity while Freaky Friday has placed the camera there.
  */
-@Mixin(targets = "net.minecraft.client.gui.hud.InGameHud")
+@Mixin(targets = "net.minecraft.client.gui.Hud")
 abstract class HudPossessionHealthMixin {
     private static LivingEntity freakyfriday$cameraLivingBody() {
         Entity camera = Minecraft.getInstance().getCameraEntity();
@@ -26,7 +26,7 @@ abstract class HudPossessionHealthMixin {
 
     @Redirect(method = "extractPlayerHealth",
         at = @At(value = "INVOKE",
-            target = "Lnet/minecraft/client/gui/hud/InGameHud;getCameraPlayer()Lnet/minecraft/world/entity/player/Player;"))
+            target = "Lnet/minecraft/client/gui/Hud;getCameraPlayer()Lnet/minecraft/world/entity/player/Player;"))
     private Player freakyfriday$keepHealthHudForMobCamera(Object hud) {
         Minecraft minecraft = Minecraft.getInstance();
         Entity camera = minecraft.getCameraEntity();
