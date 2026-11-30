@@ -105,13 +105,19 @@ assert 'MindSwapSessions.cancel(ctx.getSource().getPlayerOrException()) ? 1 : 0'
 assert 'MindSwapSessions.cancel(session.account())' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'GameType.CREATIVE' in debug_possession and 'GameType.SURVIVAL' in debug_possession
 assert 'Possession ended and pending selection cancelled' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
-assert 'cancel ends the active possession and removes the pending selection' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'pending-only selection can be cancelled' in (root/'scripts/test-minecraft-stubs.py').read_text()
+# R0.14 replaces the old borrowed-ServerPlayer harness with real 26.2
+# entity-lifecycle checks in the dedicated-server test. Keep the source audit
+# aligned with that architecture rather than stale 0.13.x camera assertions.
+possession_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+packet_source = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+inventory_guard = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerSurrogateInventoryMixin.java').read_text()
+assert 'level.removePlayerImmediately(account' in possession_source
+assert 'level.addNewPlayer(surrogate)' in possession_source
+assert 'level.addNewPlayer(account)' in possession_source
+assert 'preparePlayerListRemoval' in possession_source
+assert 'surrogate.doTick()' in packet_source
+assert 'PlayerPossessionState.isSurrogate(player)' in inventory_guard
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'mouse look is ignored while the server camera is not the possessed body' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'yaw +90 forward targets -X' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'left at yaw +90 targets +Z' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'right at yaw +90 targets -Z' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'sample_after_world_ticks' in (root/'scripts/test-server-mixin.sh').read_text()
 assert 'sock.settimeout(15)' in (root/'scripts/test-server-mixin.sh').read_text()
 
