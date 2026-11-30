@@ -71,7 +71,11 @@ assert (root/'scripts/test-client-mixins.sh').exists()
 client_smoke=(root/'scripts/test-client-mixins.sh').read_text()
 hud_mixin=(root/'src/main/java/dev/freakyfriday/mixin/HudPossessionHealthMixin.java').read_text()
 assert '@Mixin(targets = "net.minecraft.client.gui.Hud")' in hud_mixin
-assert 'Lnet/minecraft/client/gui/Hud;getCameraPlayer()' in hud_mixin
+assert '@Inject(method = "getCameraPlayer"' in hud_mixin
+assert 'method = "extractHealthLevel"' in hud_mixin
+assert 'method = {"extractArmorLevel", "extractArmor"}' in hud_mixin
+assert 'Lnet/minecraft/world/entity/player/Player;getHealth()F' in hud_mixin
+assert 'Lnet/minecraft/world/entity/player/Player;getAttributeValue' in hud_mixin
 assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
 assert 'xvfb-run' in client_smoke and 'Mixing $mixin' in client_smoke
 assert 'runs/client' in (root/'build.gradle').read_text()
@@ -111,7 +115,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.7-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.8-alpha'" in (root/'build.gradle').read_text()
 assert (root/'src/platform/minecraft-26.2/java/dev/freakyfriday/compat/PlatformHooks.java').exists()
 assert 'src/platform/minecraft-26.2/java' in (root/'build.gradle').read_text()
 assert '26.3' not in (root/'build.gradle').read_text(), 'later Minecraft versions must remain deferred'
