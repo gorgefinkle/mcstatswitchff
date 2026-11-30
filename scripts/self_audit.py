@@ -69,6 +69,10 @@ assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.jav
 assert 'body.turn(mouseX, mouseY)' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert (root/'scripts/test-client-mixins.sh').exists()
 client_smoke=(root/'scripts/test-client-mixins.sh').read_text()
+hud_mixin=(root/'src/main/java/dev/freakyfriday/mixin/HudPossessionHealthMixin.java').read_text()
+assert '@Mixin(targets = "net.minecraft.client.gui.Hud")' in hud_mixin
+assert 'Lnet/minecraft/client/gui/Hud;getCameraPlayer()' in hud_mixin
+assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
 assert 'xvfb-run' in client_smoke and 'Mixing $mixin' in client_smoke
 assert 'runs/client' in (root/'build.gradle').read_text()
 assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text()
