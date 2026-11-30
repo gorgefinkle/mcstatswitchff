@@ -115,7 +115,12 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.8-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.9-alpha'" in (root/'build.gradle').read_text()
+packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
+assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
+assert 'player.connection.handleMovePlayer' in packet_probe
+assert 'player.connection.handlePlayerInput' in packet_probe
 assert (root/'src/platform/minecraft-26.2/java/dev/freakyfriday/compat/PlatformHooks.java').exists()
 assert 'src/platform/minecraft-26.2/java' in (root/'build.gradle').read_text()
 assert '26.3' not in (root/'build.gradle').read_text(), 'later Minecraft versions must remain deferred'
