@@ -242,7 +242,7 @@ player_takeover_progress = status_number("playerTakeoverProgress", status)
 npc_delta = status_number("npcDelta", status)
 npc_forward_delta = status_number("npcForwardDelta", status)
 initial_ai_phases = status_number("npcAiPhases", initial_status)
-if player_delta < 0.10 or player_takeover_progress < 0.10:
+if player_delta < 0.75 or player_takeover_progress < 0.75:
     raise SystemExit(
         f"NPC mind did not move the original ServerPlayer body: "
         f"distance={player_delta}, +X progress={player_takeover_progress}"

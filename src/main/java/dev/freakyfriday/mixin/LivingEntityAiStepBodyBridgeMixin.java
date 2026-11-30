@@ -100,9 +100,24 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             // Transfer the NPC mind's movement output to the original Player
             // body, then let Player.aiStep/travel apply the correct Player
             // yaw, gravity, acceleration and collision handling.
-            player.xxa = npcMindXxa;
-            player.yya = npcMindYya;
-            player.zza = npcMindZza;
+            // Mob MoveControl encodes its scalar movement speed into the
+            // controller's travel vector (for example 0.1 forward). Player
+            // travel applies the Player's own movement-speed attribute again,
+            // so forwarding that scalar unchanged applies speed twice and
+            // makes the borrowed Player appear frozen. Preserve the native AI
+            // direction, normalize only its magnitude, and let the physical
+            // Player's own attributes/physics set the actual body speed.
+            double npcIntentLength = Math.sqrt(
+                npcMindXxa * npcMindXxa + npcMindYya * npcMindYya + npcMindZza * npcMindZza);
+            if (npcIntentLength > 1.0E-6) {
+                player.xxa = (float) (npcMindXxa / npcIntentLength);
+                player.yya = (float) (npcMindYya / npcIntentLength);
+                player.zza = (float) (npcMindZza / npcIntentLength);
+            } else {
+                player.xxa = 0.0F;
+                player.yya = 0.0F;
+                player.zza = 0.0F;
+            }
             original.call(physicalBody);
             return;
         }
