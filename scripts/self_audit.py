@@ -67,6 +67,12 @@ assert 'PlayerPossessionState.end(player)' in (root/'src/main/java/dev/freakyfri
 assert 'ClientEntityTurnCameraMixin' in mixin_config['client'], 'client mouse-look bridge not registered'
 assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').exists()
 assert 'body.turn(mouseX, mouseY)' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+assert (root/'scripts/test-client-mixins.sh').exists()
+client_smoke=(root/'scripts/test-client-mixins.sh').read_text()
+assert 'xvfb-run' in client_smoke and 'Mixing $mixin' in client_smoke
+assert 'runs/client' in (root/'build.gradle').read_text()
+assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text()
+
 assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch)' in debug_possession
