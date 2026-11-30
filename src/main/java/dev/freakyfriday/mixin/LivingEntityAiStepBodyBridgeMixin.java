@@ -45,7 +45,26 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
         // The base Mob pipeline still runs controller AI, while subclass-local
         // effects remain attached to the physical body's separate body phase.
         if (controller instanceof Mob mobController) {
-            ((MobAiStepInvoker) (Object) mobController).freakyfriday$invokeMobAiStep();
+            if (physicalBody instanceof ServerPlayer) {
+                // The same Mob host is also the player's physical Mob body in
+                // the opposite direction. Preserve its player-driven axes while
+                // the NPC mind gets an isolated AI movement phase for Player.
+                float bodyXxa = mobController.xxa;
+                float bodyYya = mobController.yya;
+                float bodyZza = mobController.zza;
+                mobController.xxa = 0.0F;
+                mobController.yya = 0.0F;
+                mobController.zza = 0.0F;
+                try {
+                    ((MobAiStepInvoker) (Object) mobController).freakyfriday$invokeMobAiStep();
+                } finally {
+                    mobController.xxa = bodyXxa;
+                    mobController.yya = bodyYya;
+                    mobController.zza = bodyZza;
+                }
+            } else {
+                ((MobAiStepInvoker) (Object) mobController).freakyfriday$invokeMobAiStep();
+            }
         } else {
             controller.aiStep();
         }

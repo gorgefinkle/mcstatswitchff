@@ -105,7 +105,7 @@ public final class DebugPlayerPossession {
             player.connection.chunkSender.sendNextChunks(player);
             player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
             player.connection.markClientLoaded();
-            if (!(npcBody instanceof Bat)) npcBody.setNoGravity(true);
+            if (!(npcBody instanceof Bat)) npcBody.setNoGravity(false);
             npcBody.setDeltaMovement(0.0, 0.0, 0.0);
             npcBody.setOnGround(true);
 
