@@ -300,29 +300,89 @@ public final class DebugPlayerPossession {
      * the possessed NPC body.
      */
     private static void verifyPlayerCanAttackOriginalBody(Mob playerDrivenBody, ServerPlayer originalBody) {
+        ServerLevel level = (ServerLevel) playerDrivenBody.level();
         Vec3 originalPosition = originalBody.position();
         float originalYaw = originalBody.getYRot();
         float originalPitch = originalBody.getXRot();
+        Vec3 originalVelocity = originalBody.getDeltaMovement();
         float originalHealth = originalBody.getHealth();
-        originalBody.snapTo(playerDrivenBody.getX() + 1.0, playerDrivenBody.getY(),
-            playerDrivenBody.getZ(), playerDrivenBody.getYRot(), 0.0F);
-        boolean targetAlive = originalBody.isAlive();
-        boolean allowed = playerDrivenBody.canAttack(originalBody);
-        boolean inRange = playerDrivenBody.isWithinMeleeAttackRange(originalBody);
-        boolean visible = playerDrivenBody.hasLineOfSight(originalBody);
-        double distance = playerDrivenBody.distanceTo(originalBody);
-        boolean hit = PlayerBodyActions.attack(playerDrivenBody, originalBody);
-        originalBody.setHealth(originalHealth);
-        originalBody.setDeltaMovement(Vec3.ZERO);
-        originalBody.snapTo(originalPosition.x, originalPosition.y, originalPosition.z,
-            originalYaw, originalPitch);
-        if (!hit) {
-            throw new IllegalStateException(
-                "Player-controlled Mob could not damage the independent surrogate Player body; " +
-                "targetAlive=" + targetAlive + ", canAttack=" + allowed +
-                ", inRange=" + inRange + ", lineOfSight=" + visible +
-                ", distance=" + distance + ", mobPos=" + playerDrivenBody.position() +
-                ", playerPos=" + originalPosition);
+        boolean originalNoGravity = originalBody.isNoGravity();
+        boolean originalOnGround = originalBody.onGround();
+
+        Vec3 mobPosition = playerDrivenBody.position();
+        float mobYaw = playerDrivenBody.getYRot();
+        float mobPitch = playerDrivenBody.getXRot();
+        Vec3 mobVelocity = playerDrivenBody.getDeltaMovement();
+        boolean mobNoGravity = playerDrivenBody.isNoGravity();
+        boolean mobOnGround = playerDrivenBody.onGround();
+
+        // The fixture can be invoked inside an arbitrary GameTest structure.
+        // Relocate both bodies to a tiny, temporarily flattened arena so
+        // vanilla line-of-sight and melee checks test combat rather than the
+        // wall/terrain around the selected test entity.
+        Map<BlockPos, BlockState> priorBlocks = new LinkedHashMap<>();
+        for (int x = 198; x <= 203; x++) {
+            for (int z = 198; z <= 202; z++) {
+                BlockPos floor = new BlockPos(x, 79, z);
+                priorBlocks.putIfAbsent(floor, level.getBlockState(floor));
+                level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+                for (int y = 80; y <= 82; y++) {
+                    BlockPos clearance = new BlockPos(x, y, z);
+                    priorBlocks.putIfAbsent(clearance, level.getBlockState(clearance));
+                    level.setBlockAndUpdate(clearance, Blocks.AIR.defaultBlockState());
+                }
+            }
+        }
+
+        boolean targetAlive;
+        boolean allowed;
+        boolean inRange;
+        boolean visible;
+        double distance;
+        boolean hit;
+        Vec3 mobTestPosition = new Vec3(200.5, 80.0, 200.5);
+        Vec3 playerTestPosition = new Vec3(201.5, 80.0, 200.5);
+        try {
+            playerDrivenBody.snapTo(mobTestPosition.x, mobTestPosition.y, mobTestPosition.z, 0.0F, 0.0F);
+            playerDrivenBody.setDeltaMovement(Vec3.ZERO);
+            playerDrivenBody.setNoGravity(true);
+            playerDrivenBody.setOnGround(true);
+
+            originalBody.snapTo(playerTestPosition.x, playerTestPosition.y, playerTestPosition.z, -90.0F, 0.0F);
+            originalBody.setDeltaMovement(Vec3.ZERO);
+            originalBody.setNoGravity(true);
+            originalBody.setOnGround(true);
+
+            targetAlive = originalBody.isAlive();
+            allowed = playerDrivenBody.canAttack(originalBody);
+            inRange = playerDrivenBody.isWithinMeleeAttackRange(originalBody);
+            visible = playerDrivenBody.hasLineOfSight(originalBody);
+            distance = playerDrivenBody.distanceTo(originalBody);
+            hit = PlayerBodyActions.attack(playerDrivenBody, originalBody);
+            if (!hit) {
+                throw new IllegalStateException(
+                    "Player-controlled Mob could not damage the independent surrogate Player body; " +
+                    "targetAlive=" + targetAlive + ", canAttack=" + allowed +
+                    ", inRange=" + inRange + ", lineOfSight=" + visible +
+                    ", distance=" + distance + ", mobPos=" + playerDrivenBody.position() +
+                    ", playerPos=" + originalBody.position());
+            }
+        } finally {
+            originalBody.setHealth(originalHealth);
+            originalBody.setDeltaMovement(originalVelocity);
+            originalBody.setNoGravity(originalNoGravity);
+            originalBody.setOnGround(originalOnGround);
+            originalBody.snapTo(originalPosition.x, originalPosition.y, originalPosition.z,
+                originalYaw, originalPitch);
+
+            playerDrivenBody.setDeltaMovement(mobVelocity);
+            playerDrivenBody.setNoGravity(mobNoGravity);
+            playerDrivenBody.setOnGround(mobOnGround);
+            playerDrivenBody.snapTo(mobPosition.x, mobPosition.y, mobPosition.z, mobYaw, mobPitch);
+
+            for (Map.Entry<BlockPos, BlockState> entry : priorBlocks.entrySet()) {
+                level.setBlockAndUpdate(entry.getKey(), entry.getValue());
+            }
         }
     }
     private static void verifyServerboundInputRouting(ServerPlayer player, Mob npcBody) {
