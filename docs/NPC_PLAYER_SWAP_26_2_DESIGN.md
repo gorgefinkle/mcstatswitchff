@@ -13,7 +13,7 @@ The current branch has source-level NPC ↔ Player possession wiring:
 - ServerboundPlayerInputPacket captures the seven digital inputs, while ServerboundMovePlayerPacket contributes validated rotation only and its position coordinates are ignored;
 - camera routing keeps the client viewing the NPC while the ServerPlayer's physical position is not teleported to or continuously snapped onto that NPC;
 - a client-only LocalPlayer packet-sender hook serializes camera rotation through `sendPosition()` temporarily, then restores the LocalPlayer's own yaw/pitch so the two bodies do not rotate together;
-- for NPC-to-Player control, the controller's travel/move phase is the sole movement phase for the ServerPlayer body; its second Player.aiStep movement pass is skipped to avoid double-damping;
+- for NPC-to-Player control, the native Mob controller's movement axes are retained through the ServerPlayer body's single LivingEntity travel phase; player controls remain separately captured and are reapplied on the Mob body's own tick;
 - concrete Mob subclass aiStep effects execute on the physical body phase, while controller dispatch uses the Mob base aiStep so physical-only effects do not leak onto a different species;
 - attack, entity-interaction, player-action, item-use, player-command, and swing handlers are wrapped in an NPC physical-body context;
 - PlayerPossessionState.validateOrEnd reverses the session when either endpoint is no longer valid; logout cleanup is wired;

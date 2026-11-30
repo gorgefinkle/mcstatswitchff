@@ -28,7 +28,7 @@ if (profile.getProperty('minecraft_version') != selectedMinecraft) {
 }
 
 group = 'dev.freakyfriday'
-version = '0.13.12-alpha'
+version = '0.13.13-alpha'
 base { archivesName = 'freakyfriday-mc26.2-neoforge' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
