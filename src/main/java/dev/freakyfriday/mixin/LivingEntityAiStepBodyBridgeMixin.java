@@ -20,6 +20,40 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityAiStepBodyBridgeMixin {
+    /**
+     * The Mob controller's AI phase must not move its Player recipient using
+     * Mob travel. The resulting axes are transferred to the ServerPlayer,
+     * whose own Player.aiStep/travel resolves movement and collision.
+     */
+    @WrapOperation(
+        method = "aiStep",
+        at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;travel(Lnet/minecraft/world/phys/Vec3;)V")
+    )
+    private void freakyfriday$skipMobTravelForPlayerRecipient(
+            LivingEntity controller, net.minecraft.world.phys.Vec3 input, Operation<Void> original) {
+        if (controller instanceof Mob mob
+                && MindBodyContext.isExecutingController(mob)
+                && MindBodyContext.bodyFor(mob) instanceof ServerPlayer) {
+            return;
+        }
+        original.call(controller, input);
+    }
+
+    /** Preserve controller-generated axes while the Player body runs its own aiStep. */
+    @WrapOperation(
+        method = "aiStep",
+        at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;applyInput()V")
+    )
+    private void freakyfriday$keepNpcAxesOnServerPlayer(
+            LivingEntity physicalBody, Operation<Void> original) {
+        if (physicalBody instanceof ServerPlayer
+                && MindBodyContext.controllerFor(physicalBody) instanceof Mob) {
+            return;
+        }
+        original.call(physicalBody);
+    }
     @WrapOperation(
         method = "tick",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;aiStep()V")
@@ -32,15 +66,43 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
         }
 
         if (physicalBody instanceof ServerPlayer player && controller instanceof Mob mobController) {
-            // The NPC's serverAiStep (goals/navigation/MoveControl) has already
-            // produced movement axes on its Mob host. Copy only those intent
-            // values onto the physical Player, then let the Player's own
-            // aiStep/travel resolve yaw, collision, acceleration and movement.
-            // This avoids running Mob travel against a Player and keeps the
-            // actual physical Player rotation authoritative for travel.
-            player.xxa = mobController.xxa;
-            player.yya = mobController.yya;
-            player.zza = mobController.zza;
+            // This Mob host is also the player's physical Mob body. Its axes
+            // may still contain the player's previous WASD input. Isolate those
+            // axes while the NPC mind runs its native goal/navigation phase.
+            // PlayerInputBridge keeps the player-mind controls separately and
+            // reapplies them when the Mob physical body receives its own tick.
+            float playerMindXxa = mobController.xxa;
+            float playerMindYya = mobController.yya;
+            float playerMindZza = mobController.zza;
+            float npcMindXxa;
+            float npcMindYya;
+            float npcMindZza;
+            mobController.xxa = 0.0F;
+            mobController.yya = 0.0F;
+            mobController.zza = 0.0F;
+            try {
+                // Run the donor Mob's real base AI phase: goals, sensing,
+                // navigation, MoveControl, LookControl and custom AI.
+                // A separate travel wrapper below suppresses only Mob travel
+                // when this controller is inhabiting a ServerPlayer.
+                ((MobAiStepInvoker) (Object) mobController).freakyfriday$invokeMobAiStep();
+            } finally {
+                npcMindXxa = mobController.xxa;
+                npcMindYya = mobController.yya;
+                npcMindZza = mobController.zza;
+                // Restore the axes reserved for the player's mind controlling
+                // the physical Mob. Never let the NPC mind overwrite them.
+                mobController.xxa = playerMindXxa;
+                mobController.yya = playerMindYya;
+                mobController.zza = playerMindZza;
+            }
+
+            // Transfer the NPC mind's movement output to the original Player
+            // body, then let Player.aiStep/travel apply the correct Player
+            // yaw, gravity, acceleration and collision handling.
+            player.xxa = npcMindXxa;
+            player.yya = npcMindYya;
+            player.zza = npcMindZza;
             original.call(physicalBody);
             return;
         }
