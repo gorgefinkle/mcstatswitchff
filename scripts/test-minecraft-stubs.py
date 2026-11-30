@@ -144,9 +144,10 @@ public Entity getEntity(UUID id){return entities.get(id);} }''',
 import java.util.UUID;import net.minecraft.server.level.ServerLevel;import net.minecraft.network.chat.Component;
 public class Entity {private final UUID uuid=UUID.randomUUID();private final ServerLevel level;public final String name;
 public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO,xRot;
-private float yaw;
+private float yaw;private double x,y,z;
 public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}
 public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}
+public double getX(){return x;}public double getY(){return y;}public double getZ(){return z;}public void setPos(double a,double b,double c){x=a;y=b;z=c;}
 public Component getDisplayName(){return Component.literal(name);} }''',
 'net/minecraft/world/entity/LivingEntity.java':'''package net.minecraft.world.entity;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.ai.attributes.*;import net.minecraft.core.registries.BuiltInRegistries;
@@ -610,8 +611,14 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
 ''',
 'net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class FlyingPathNavigation extends PathNavigation {}
 ''',
-'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control; public class MoveControl { public void tick(){} public void setWantedPosition(double x,double y,double z,double speed){} }
-''',
+'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control;
+public class MoveControl {
+ public double wantedX,wantedY,wantedZ,wantedSpeed;
+ public void tick(){}
+ public void setWantedPosition(double x,double y,double z,double speed){
+  wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;
+ }
+}''',
 'net/minecraft/world/entity/FlyingMob.java':'''package net.minecraft.world.entity; import net.minecraft.server.level.ServerLevel; public abstract class FlyingMob extends Mob { public FlyingMob(ServerLevel level){super("flying",level);} }
 ''',
 'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control; public class LookControl { public void tick(){} }
@@ -1183,6 +1190,60 @@ public final class PlayerPossessionHarness {
   eq(npc.getZza(),1.0,"cardinal forward input is not attenuated");
   eq(npc.getXxa(),0.0,"cardinal forward input clears previous strafe");
   eq(npc.getSpeed(),0.27,"cardinal input keeps native movement speed");
+
+  // Exercise the production world-space target calculation for special
+  // locomotion bodies at all four cardinal yaw angles. This is the movement
+  // direction regression that a +Z-only test could miss.
+  ServerPlayer compassPlayer=new ServerPlayer("CompassAccount",world);
+  Mob compassBody=new Mob("SpecialMover",world);
+  compassBody.setPos(10.0,20.0,30.0);
+  compassBody.setNoGravity(true); // capability path uses MoveControl waypoints
+  PlayerPossessionState.begin(compassPlayer,compassBody);
+
+  PlayerInputBridge.capture(compassPlayer,new Input(true,false,false,false,false,false,false));
+  PlayerInputBridge.captureLook(compassPlayer,0.0F,0.0F);
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,10.0,"yaw 0 forward keeps X unchanged");
+  eq(compassBody.getMoveControl().wantedZ,36.0,"yaw 0 forward targets +Z");
+
+  PlayerInputBridge.captureLook(compassPlayer,90.0F,0.0F);
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,4.0,"yaw +90 forward targets -X");
+  eq(compassBody.getMoveControl().wantedZ,30.0,"yaw +90 forward keeps Z unchanged");
+
+  PlayerInputBridge.captureLook(compassPlayer,180.0F,0.0F);
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,10.0,"yaw 180 forward keeps X unchanged");
+  eq(compassBody.getMoveControl().wantedZ,24.0,"yaw 180 forward targets -Z");
+
+  PlayerInputBridge.captureLook(compassPlayer,-90.0F,0.0F);
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,16.0,"yaw -90 forward targets +X");
+  eq(compassBody.getMoveControl().wantedZ,30.0,"yaw -90 forward keeps Z unchanged");
+
+  PlayerInputBridge.captureLook(compassPlayer,0.0F,0.0F);
+  PlayerInputBridge.capture(compassPlayer,new Input(false,true,false,false,false,false,false));
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedZ,24.0,"backward at yaw 0 targets -Z");
+
+  PlayerInputBridge.capture(compassPlayer,new Input(false,false,true,false,false,false,false));
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,16.0,"left at yaw 0 targets +X");
+
+  PlayerInputBridge.capture(compassPlayer,new Input(false,false,false,true,false,false,false));
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedX,4.0,"right at yaw 0 targets -X");
+
+  PlayerInputBridge.captureLook(compassPlayer,90.0F,0.0F);
+  PlayerInputBridge.capture(compassPlayer,new Input(false,false,true,false,false,false,false));
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedZ,36.0,"left at yaw +90 targets +Z");
+
+  PlayerInputBridge.capture(compassPlayer,new Input(false,false,false,true,false,false,false));
+  PlayerInputBridge.applyMovementInput(compassBody);
+  eq(compassBody.getMoveControl().wantedZ,24.0,"right at yaw +90 targets -Z");
+
+  ok(PlayerPossessionState.end(compassPlayer),"compass movement possession cleans up");
 
   // A vanilla camera reset must stop new controls from being captured until
   // session validation restores the possessed camera. This prevents stale
