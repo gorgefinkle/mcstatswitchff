@@ -63,6 +63,7 @@ public final class DebugPlayerPossession {
   return "HARNESS ONLY: live ServerPlayer fixture is not executed by synthetic tests";
  }
  public static void recordControllerMovement(Object controller) {}
+ public static void refreshControllerMovementProbe(Object controller) {}
 }''',
 'net/minecraft/resources/Identifier.java':'''package net.minecraft.resources;
 public record Identifier(String id) { public static Identifier parse(String id){if(id==null||!id.contains(":"))throw new IllegalArgumentException("bad id");return new Identifier(id);} public static Identifier withDefaultNamespace(String path){return new Identifier("minecraft:"+path);} public static Identifier tryParse(String id){return parse(id);} public String toString(){return id;} }''',
