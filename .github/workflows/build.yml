@@ -49,6 +49,12 @@ jobs:
         run: bash ./gradlew build --no-daemon --stacktrace
       - name: Launch 26.2 dedicated server and prove AI observer mixin applies
         run: bash scripts/test-server-mixin.sh
+      - name: Install virtual display for graphical client smoke test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+      - name: Launch 26.2 graphical client and prove camera/HUD mixins apply
+        run: bash scripts/test-client-mixins.sh
       - name: Verify JAR integrity and create SHA256 manifest
         run: python3 scripts/verify-build-artifact.py --minecraft 26.2 --runtime-smoke-test
       - name: Upload 26.2 JAR and build reports
