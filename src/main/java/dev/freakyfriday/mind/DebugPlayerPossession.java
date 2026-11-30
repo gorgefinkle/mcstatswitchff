@@ -733,12 +733,21 @@ public final class DebugPlayerPossession {
                 // context. If this moves the Chicken, physical path execution
                 // works and the defect is in Zombie goal selection/dispatch.
                 // We still fail the fixture until native goals do it unaided.
-                boolean directPathAccepted;
+                boolean navigationIdentityMatches;
+                boolean directEntityPathAccepted;
+                boolean directCoordinatePathAccepted = false;
+                Vec3 directPathStart = chickenMind.position();
                 try (MindBodyContext.Scope ignored =
                         MindBodyContext.bind(zombieBody, chickenMind)) {
-                    directPathAccepted = zombieBody.getNavigation().moveTo(zombieTarget, 1.0);
+                    var controllerNavigation = zombieBody.getNavigation();
+                    var physicalNavigation = chickenMind.getNavigation();
+                    navigationIdentityMatches = controllerNavigation == physicalNavigation;
+                    directEntityPathAccepted = controllerNavigation.moveTo(zombieTarget, 1.0);
+                    if (!directEntityPathAccepted) {
+                        directCoordinatePathAccepted =
+                            physicalNavigation.moveTo(108.5, 64.0, 4.5, 1.0);
+                    }
                 }
-                Vec3 directPathStart = chickenMind.position();
                 for (int tick = 0; tick < 30; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
@@ -758,7 +767,9 @@ public final class DebugPlayerPossession {
                         + ", bodyMoveHasWanted=" + chickenMind.getMoveControl().hasWanted()
                         + ", bodyMoveWanted=(" + chickenMind.getMoveControl().getWantedX()
                             + "," + chickenMind.getMoveControl().getWantedZ() + ")"
-                        + ", directPathAccepted=" + directPathAccepted
+                        + ", navigationIdentityMatches=" + navigationIdentityMatches
+                        + ", directEntityPathAccepted=" + directEntityPathAccepted
+                        + ", directCoordinatePathAccepted=" + directCoordinatePathAccepted
                         + ", directPathDisplacement=" + directPathDisplacement);
             }
 
