@@ -203,7 +203,13 @@ public final class DebugPlayerPossession {
                 player.yHeadRot - playerHeadBefore));
             if (headDelta < 1.0F) {
                 throw new IllegalStateException(
-                    "Native head-turn phase did not rotate the physical Player body's head; delta=" + headDelta);
+                    "Native head-turn phase did not rotate the physical Player body's head; delta=" + headDelta +
+                    ", playerHead=" + playerHeadBefore + "->" + player.yHeadRot +
+                    ", playerBodyYaw=" + player.getYRot() +
+                    ", playerBodyRot=" + player.yBodyRot +
+                    ", controllerHead=" + controllerHeadBefore + "->" + npcBody.yHeadRot +
+                    ", controllerYaw=" + npcBody.getYRot() +
+                    ", target=" + vector(new Vec3(lookX, player.getEyeY(), lookZ)));
             }
             float controllerHeadDelta = net.minecraft.util.Mth.wrapDegrees(
                 npcBody.yHeadRot - controllerHeadBefore);
