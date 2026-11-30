@@ -39,7 +39,7 @@ neoForge {
     version = profile.getProperty('neo_version')
     validateAccessTransformers = true
     runs {
-        client { client() }
+        client { client(); gameDirectory = project.file('runs/client') }
         server { server(); gameDirectory = project.file('runs/server'); programArgument '--nogui' }
     }
     mods { freakyfriday { sourceSet(sourceSets.main) } }
