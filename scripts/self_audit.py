@@ -183,7 +183,9 @@ assert 'playerMindXxa' in ai_bridge and 'npcMindXxa' in ai_bridge
 assert 'freakyfriday$invokeMobAiStep' in ai_bridge
 assert 'skipMobTravelForPlayerRecipient' in ai_bridge
 assert 'keepNpcAxesOnServerPlayer' in ai_bridge
-assert 'player.xxa = npcMindXxa' in ai_bridge
+assert 'player.xxa = (float) (npcMindXxa / npcIntentLength)' in ai_bridge
+assert 'player.yya = (float) (npcMindYya / npcIntentLength)' in ai_bridge
+assert 'player.zza = (float) (npcMindZza / npcIntentLength)' in ai_bridge
 assert 'original.call(physicalBody)' in ai_bridge
 
 assert 'originalNpcNoGravity' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
