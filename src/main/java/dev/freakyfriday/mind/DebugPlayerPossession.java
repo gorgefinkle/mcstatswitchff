@@ -616,6 +616,14 @@ public final class DebugPlayerPossession {
                 // normal paired world-tick dispatch.
                 player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
 
+                // Seed the same native Zombie target field selected by its
+                // TargetGoal. This keeps the reciprocal phase focused on
+                // controller navigation/physical-body MoveControl, while the
+                // earlier Chicken phase independently proves its native
+                // TemptGoal can acquire the Player surrogate.
+                chickenMind.getNavigation().stop();
+                zombieBody.setTarget(zombieTarget);
+
                 for (int tick = 0; tick < 60; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
@@ -644,7 +652,11 @@ public final class DebugPlayerPossession {
                         + ", displacement=" + chickenDisplacement
                         + ", controllerTarget=" + (zombieBody.getTargetUnchecked() == null
                             ? "none" : zombieBody.getTargetUnchecked().getType())
-                        + ", navigationDone=" + zombieBody.getNavigation().isDone());
+                        + ", controllerCanAttackTarget=" + zombieBody.canAttack(zombieTarget)
+                        + ", bodyNavigationDone=" + chickenMind.getNavigation().isDone()
+                        + ", bodyMoveHasWanted=" + chickenMind.getMoveControl().hasWanted()
+                        + ", bodyMoveWanted=(" + chickenMind.getMoveControl().getWantedX()
+                            + "," + chickenMind.getMoveControl().getWantedZ() + ")");
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
