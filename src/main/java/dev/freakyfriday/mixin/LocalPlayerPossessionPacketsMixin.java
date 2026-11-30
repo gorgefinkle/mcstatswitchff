@@ -8,14 +8,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 /**
- * Re-enables LocalPlayer's normal movement and key-input packet production
- * while the rendered camera is the possessed Mob. Server-side handlers still
- * discard account-body coordinates and route only controls to the Mob.
+ * Allows the LocalPlayer look/position packet to be emitted while the rendered
+ * camera is the possessed Mob. Vanilla tick() already sends the digital input
+ * packet independently; applyInput() stays camera-gated so the off-camera
+ * account body is not locally moved. Server handlers discard account-body
+ * coordinates and route only controls to the Mob.
  */
 @Mixin(LocalPlayer.class)
 abstract class LocalPlayerPossessionPacketsMixin {
     @WrapOperation(
-        method = {"sendChanges", "sendPosition"},
+        method = "sendPosition",
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/player/LocalPlayer;isControlledCamera()Z"

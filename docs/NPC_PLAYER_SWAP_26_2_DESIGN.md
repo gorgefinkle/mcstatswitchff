@@ -12,7 +12,7 @@ The current branch has source-level NPC ↔ Player possession wiring:
 - the NPC body is switched to player-input-driven ticking, with the native goal scheduler suppressed for that body;
 - ServerboundPlayerInputPacket captures the seven digital inputs, while ServerboundMovePlayerPacket contributes validated rotation only and its position coordinates are ignored;
 - camera routing keeps the client viewing the NPC while the ServerPlayer's physical position is not teleported to or continuously snapped onto that NPC;
-- a client-only LocalPlayer packet-sender hook restores the vanilla sendChanges/sendPosition path while the account camera is a possessed Mob, so vanilla's controlled-camera gate does not silently suppress WASD/look packets;
+- a client-only LocalPlayer packet-sender hook restores the `sendPosition()` look/position packet path while the account camera is a possessed Mob; 26.2's `tick()` sends digital input packets separately, and `applyInput()` remains camera-gated so the account body is not locally moved;
 - attack, entity-interaction, player-action, item-use, player-command, and swing handlers are wrapped in an NPC physical-body context;
 - PlayerPossessionState.validateOrEnd reverses the session when either endpoint is no longer valid; logout cleanup is wired;
 - /freakyfriday end is the explicit player escape/reversal command.

@@ -23,10 +23,12 @@ echo "HUD bytecode inspection saved to $HUD_DUMP"
 PLAYER_DUMP="build/reports/freakyfriday/LocalPlayer-26.2-javap.txt"
 javap -classpath "$HUD_JAR" -p -c net.minecraft.client.player.LocalPlayer > "$PLAYER_DUMP"
 echo "LocalPlayer bytecode inspection saved to $PLAYER_DUMP"
-if ! grep -Fq "sendChanges" "$PLAYER_DUMP" \
+if ! grep -Fq "tick();" "$PLAYER_DUMP" \
     || ! grep -Fq "sendPosition" "$PLAYER_DUMP" \
-    || ! grep -Fq "isControlledCamera" "$PLAYER_DUMP"; then
-  echo "The mapped 26.2 LocalPlayer bytecode did not contain the expected packet-sender methods/guard."
+    || ! grep -Fq "isControlledCamera" "$PLAYER_DUMP" \
+    || ! grep -Fq "ServerboundPlayerInputPacket" "$PLAYER_DUMP" \
+    || ! grep -Fq "ServerboundMovePlayerPacket" "$PLAYER_DUMP"; then
+  echo "The mapped 26.2 LocalPlayer bytecode did not contain the expected input packet, movement packet, and camera-guard paths."
   grep -n -E "sendChanges|sendPosition|isControlledCamera|ServerboundPlayerInputPacket|ServerboundMovePlayerPacket" "$PLAYER_DUMP" || true
   exit 1
 fi
@@ -92,4 +94,4 @@ if ! grep -E "Setting user:|Reloading ResourceManager|Minecraft main menu|OpenAL
 fi
 
 rm -f "$COMBINED_LOG"
-echo "PASS 26.2 graphical client initialized and applied camera-look and health-HUD mixins without Mixin errors."
+echo "PASS 26.2 graphical client initialized and applied possession packet-sender, camera-look, and health-HUD mixins without Mixin errors."

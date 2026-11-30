@@ -84,7 +84,8 @@ assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text
 assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert 'shouldForwardPossessionPackets' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
-assert '@WrapOperation' in packet_sender and 'sendPosition' in packet_sender and 'sendChanges' in packet_sender
+assert '@WrapOperation' in packet_sender and 'method = "sendPosition"' in packet_sender
+assert 'ServerboundPlayerInputPacket' in client_smoke and 'ServerboundMovePlayerPacket' in client_smoke
 assert 'LocalPlayerPossessionPacketsMixin' in mixin_config['client']
 assert 'LocalPlayerPossessionPacketsMixin' in client_smoke
 assert 'LocalPlayer-26.2-javap.txt' in client_smoke
@@ -124,7 +125,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.10-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.11-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
