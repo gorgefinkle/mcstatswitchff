@@ -68,7 +68,7 @@ fi
 COMBINED_LOG="$(mktemp)"
 cat "$CONSOLE_LOG" "$LOG_FILE" > "$COMBINED_LOG"
 
-for mixin in LocalPlayerPossessionPacketsMixin ClientEntityTurnCameraMixin HudPossessionHealthMixin; do
+for mixin in LocalPlayerPossessionPacketsMixin ClientEntityTurnCameraMixin HudPossessionHealthMixin InventoryScreenPossessionPreviewMixin; do
   if ! grep -F "Mixing $mixin" "$COMBINED_LOG" >/dev/null 2>&1; then
     echo "The running client did not report applying $mixin."
     tail -n 180 "$CONSOLE_LOG" || true

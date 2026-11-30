@@ -1,164 +1,368 @@
 package dev.freakyfriday.mind;
 
+import com.mojang.authlib.GameProfile;
+import com.mojang.logging.LogUtils;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import org.slf4j.Logger;
 
 /**
- * Server-thread ownership/session state for one NPC ↔ authenticated Player
- * possession pair. Account identity never changes: only controller/body
- * ownership is exchanged.
+ * Owns the account-endpoint / physical-body exchange.
+ *
+ * The authenticated ServerPlayer remains in PlayerList and remains the packet
+ * listener's player, but is removed from ServerLevel. A second ServerPlayer
+ * with its own UUID and entity ID is spawned as the NPC mind's physical body.
+ * The selected Mob is controlled by the real account's captured input.
  */
 public final class PlayerPossessionState {
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    private record Session(
+            ServerPlayer account,
+            SurrogatePlayerBody surrogate,
+            Mob npcBody,
+            UUID accountId,
+            UUID surrogateId,
+            UUID npcBodyId,
+            ServerLevel level,
+            int accountEntityId,
+            ServerGamePacketListenerImpl connection) {}
+
     private static final Map<UUID, Session> BY_PLAYER = new HashMap<>();
+    private static final Map<UUID, Session> BY_SURROGATE = new HashMap<>();
     private static final Map<UUID, UUID> PLAYER_BY_NPC_BODY = new HashMap<>();
 
     private PlayerPossessionState() {}
 
-    private record Session(ServerPlayer player, Mob npcBody, UUID playerId, UUID npcBodyId) {}
+    public static void begin(ServerPlayer account, Mob npcBody) {
+        if (account == null || npcBody == null)
+            throw new IllegalArgumentException("A connected player and a Mob body are required.");
+        if (!(account.level() instanceof ServerLevel level)
+                || !(npcBody.level() instanceof ServerLevel)
+                || account.level() != npcBody.level()) {
+            throw new IllegalArgumentException("Both bodies must be in the same server dimension.");
+        }
+        if (!account.isAlive() || account.isRemoved() || !npcBody.isAlive() || npcBody.isRemoved())
+            throw new IllegalArgumentException("Both physical bodies must be alive and present.");
+        if (account.connection == null)
+            throw new IllegalStateException("The authenticated player has no active packet connection.");
+        if (BY_PLAYER.containsKey(account.getUUID()))
+            throw new IllegalStateException("This account already has an active body exchange.");
 
-    public static void begin(ServerPlayer player, Mob npcBody) {
-        if (player == null || npcBody == null) throw new IllegalArgumentException("A player and NPC body are required");
-        if (!player.isAlive() || !npcBody.isAlive()) throw new IllegalArgumentException("Both bodies must be alive");
-        if (player.level() != npcBody.level()) throw new IllegalArgumentException("Both bodies must be in the same dimension");
-        if (player.isSpectator()) throw new IllegalArgumentException("Spectator accounts cannot enter possession");
-        if (BY_PLAYER.containsKey(player.getUUID()) || PLAYER_BY_NPC_BODY.containsKey(npcBody.getUUID()))
-            throw new IllegalArgumentException("One of these bodies is already in a possession session");
+        ServerGamePacketListenerImpl connection = account.connection;
+        if (connection.player != account)
+            throw new IllegalStateException("The authenticated connection is not bound to its account player.");
+        if (account.getServer().getPlayerList().getPlayer(account.getUUID()) != account)
+            throw new IllegalStateException("PlayerList does not currently own the authenticated player entity.");
 
-        UUID playerId = player.getUUID();
-        UUID npcId = npcBody.getUUID();
         MindHostRegistry.registerNativeHost(npcBody);
-        MindBodyBindings.ensureOriginalBinding(playerId);
-        MindBodyBindings.ensureOriginalBinding(npcId);
 
-        // Exchange mappings first, then publish session state before routing the
-        // camera. The camera Mixin suppresses vanilla relocation during possession.
-        MindBodyBindings.exchangeBodies(playerId, npcId);
-        Session session = new Session(player, npcBody, playerId, npcId);
-        BY_PLAYER.put(playerId, session);
-        PLAYER_BY_NPC_BODY.put(npcId, playerId);
+        UUID surrogateId = UUID.randomUUID();
+        GameProfile bodyProfile = new GameProfile(surrogateId, account.getGameProfile().getName());
+        SurrogatePlayerBody surrogate = new SurrogatePlayerBody(
+            account.getServer(), level, bodyProfile, account.clientInformation());
+
+        // The displaced Player body gets a new entity object, UUID and entity
+        // ID. restoreFrom copies physical state and its own original inventory.
+        surrogate.restoreFrom(account, true);
+        surrogate.snapTo(account.getX(), account.getY(), account.getZ(),
+            account.getYRot(), account.getXRot());
+        surrogate.setDeltaMovement(account.getDeltaMovement());
+        surrogate.setOnGround(account.onGround());
+        surrogate.setNoGravity(account.isNoGravity());
+        surrogate.gameMode.changeGameModeForPlayer(account.gameMode.getGameModeForPlayer());
+        // The surrogate shares the connection's outbound packet channel for
+        // entity/chunk replication, but it is NOT the connection's packet actor.
+        surrogate.connection = connection;
+
+        Session session = new Session(account, surrogate, npcBody,
+            account.getUUID(), surrogateId, npcBody.getUUID(), level,
+            account.getId(), connection);
+
+        boolean ledgerExchanged = false;
+        boolean accountRemoved = false;
+        boolean surrogateAdded = false;
+        boolean inputStarted = false;
+
         try {
-            PlayerInputBridge.begin(player, npcBody);
-            player.setCamera(npcBody);
+            MindBodyBindings.ensureOriginalBinding(surrogateId);
+            MindBodyBindings.ensureOriginalBinding(session.npcBodyId());
+            // This maps the displaced NPC mind to the surrogate body and the
+            // player-input mind token to the selected Mob body. The account
+            // shell itself is not a physical body and never enters this ledger.
+            MindBodyBindings.exchangeBodies(surrogateId, session.npcBodyId());
+            ledgerExchanged = true;
+
+            BY_PLAYER.put(session.accountId(), session);
+            BY_SURROGATE.put(session.surrogateId(), session);
+            PLAYER_BY_NPC_BODY.put(session.npcBodyId(), session.accountId());
+
+            // Remove the authenticated player entity from the active world.
+            // PlayerList and connection.player remain bound to the account.
+            level.removePlayerImmediately(account, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+            accountRemoved = true;
+
+            // Add an independent player-shaped physical body with a fresh
+            // identity. Other entities and clients can target it as a normal
+            // world entity; it is not the client's LocalPlayer entity.
+            level.addNewPlayer(surrogate);
+            surrogateAdded = true;
+
+            PlayerInputBridge.begin(account, npcBody);
+            inputStarted = true;
+            BodyInventoryRegistry.initialize(npcBody);
+            BodyInventoryRegistry.syncToAccount(npcBody, account);
+            account.setCamera(npcBody);
+
+            account.inventoryMenu.broadcastFullState();
+            connection.resetPosition();
+
+            if (!account.isRemoved()
+                    || level.getEntity(session.accountId()) == account
+                    || level.getEntity(session.surrogateId()) != surrogate
+                    || !surrogate.isAddedToLevel()
+                    || account.getId() == surrogate.getId()
+                    || account.getUUID().equals(surrogate.getUUID())
+                    || connection.player != account
+                    || account.getServer().getPlayerList().getPlayer(session.accountId()) != account
+                    || account.getCamera() != npcBody) {
+                throw new IllegalStateException(
+                    "Independent surrogate activation invariant failed: account body was not removed or the surrogate/connection identities were conflated.");
+            }
+
+            LOGGER.info(
+                "Freaky Friday 0.14 independent surrogate active: account={} accountEntityId={} surrogate={} surrogateEntityId={} npcBody={}",
+                session.accountId(), account.getId(), session.surrogateId(), surrogate.getId(), npcBody.getUUID());
         } catch (RuntimeException failure) {
-            BY_PLAYER.remove(playerId);
-            PLAYER_BY_NPC_BODY.remove(npcId);
-            PlayerInputBridge.clear(playerId);
-            MindBodyBindings.exchangeBodies(playerId, npcId);
+            if (inputStarted) PlayerInputBridge.clear(session.accountId());
+            BY_PLAYER.remove(session.accountId());
+            BY_SURROGATE.remove(session.surrogateId());
+            PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
+
+            try {
+                if (surrogateAdded && surrogate.isAddedToLevel())
+                    level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+
+                account.restoreFrom(surrogate, true);
+                account.setId(session.accountEntityId());
+                account.setUUID(session.accountId());
+                account.connection = connection;
+                if (accountRemoved || account.isRemoved()) {
+                    account.unsetRemoved();
+                    level.addNewPlayer(account);
+                }
+                if (ledgerExchanged)
+                    MindBodyBindings.exchangeBodies(session.surrogateId(), session.npcBodyId());
+                account.setCamera(account);
+                account.inventoryMenu.broadcastFullState();
+                connection.resetPosition();
+            } catch (RuntimeException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+                LOGGER.error("Freaky Friday independent surrogate rollback failed for {}", session.accountId(),
+                    rollbackFailure);
+            }
             throw failure;
         }
     }
 
-    /**
-     * Called before every possessed Player tick. Any invalid endpoint ends the
-     * session and reverses controller ownership instead of leaving stale maps.
-     */
-    public static void validateOrEnd(ServerPlayer player) {
-        if (player == null) return;
-        Session session = BY_PLAYER.get(player.getUUID());
-        if (session == null) return;
-        Mob npcBody = session.npcBody();
-        boolean valid = player.isAlive()
-            && npcBody.isAlive()
-            && !npcBody.isRemoved()
-            && player.level() == npcBody.level();
-        if (!valid) {
-            endSession(session, player.isAlive());
-            return;
-        }
-
-        // Game-mode changes and other vanilla camera transitions can reset
-        // ServerPlayer.camera to the account body without ending the mind swap.
-        // Keep the active possession camera aligned with its physical body.
-        if (player.getCamera() != npcBody) {
-            player.setCamera(npcBody);
-        }
+    public static boolean isActive(ServerPlayer player) {
+        if (player == null) return false;
+        Session accountSession = BY_PLAYER.get(player.getUUID());
+        if (accountSession != null && accountSession.account() == player) return true;
+        Session surrogateSession = BY_SURROGATE.get(player.getUUID());
+        return surrogateSession != null && surrogateSession.surrogate() == player;
     }
 
-    /** The physical NPC body currently controlled by this authenticated account. */
+    public static boolean isSurrogate(ServerPlayer player) {
+        if (player == null) return false;
+        Session session = BY_SURROGATE.get(player.getUUID());
+        return session != null && session.surrogate() == player;
+    }
+
+    public static SurrogatePlayerBody bodyForPlayer(UUID accountId) {
+        Session session = BY_PLAYER.get(accountId);
+        return session == null ? null : session.surrogate();
+    }
+
     public static Mob npcBodyForPlayer(ServerPlayer player) {
         if (player == null) return null;
         Session session = BY_PLAYER.get(player.getUUID());
-        if (session == null) return null;
-        Mob body = session.npcBody();
-        if (!body.isAlive() || body.isRemoved() || player.level() != body.level()) {
-            validateOrEnd(player);
-            return null;
-        }
-        return body;
+        if (session != null && session.account() == player) return session.npcBody();
+        session = BY_SURROGATE.get(player.getUUID());
+        return session != null && session.surrogate() == player ? session.npcBody() : null;
+    }
+
+    public static Mob npcBodyForPlayer(UUID accountId) {
+        Session session = BY_PLAYER.get(accountId);
+        return session == null ? null : session.npcBody();
+    }
+
+    /** Returns the authenticated input endpoint, never the surrogate body. */
+    public static ServerPlayer playerForNpcBody(Mob npcBody) {
+        if (npcBody == null) return null;
+        UUID accountId = PLAYER_BY_NPC_BODY.get(npcBody.getUUID());
+        Session session = accountId == null ? null : BY_PLAYER.get(accountId);
+        return session == null || session.npcBody() != npcBody ? null : session.account();
+    }
+
+    /** Resolves the NPC controller that physically inhabits a surrogate body. */
+    public static Mob controllerForPlayerBody(ServerPlayer physicalPlayerBody) {
+        if (physicalPlayerBody == null || !isSurrogate(physicalPlayerBody)) return null;
+        UUID controllerId = MindBodyBindings.controllerForBody(physicalPlayerBody.getUUID());
+        return MindHostRegistry.resolve(controllerId);
+    }
+
+    public static boolean isPlayerControlledBody(Mob body) {
+        ServerPlayer account = playerForNpcBody(body);
+        return account != null && account.getCamera() == body;
     }
 
     /**
-     * Refresh the connected account's streamed chunk/entity view around the
-     * possessed NPC while keeping the ServerPlayer's physical coordinates
-     * unchanged. ChunkMap reads player position during this scoped call, so
-     * EntityBodyContextMixin supplies the NPC position only for view tracking.
+     * Keep chunk tracking centered on the camera Mob while the surrogate body
+     * remains at the displaced Player body's independent physical position.
      */
-    public static void refreshCameraChunkTracking(ServerPlayer player) {
-        Mob npcBody = npcBodyForPlayer(player);
-        if (npcBody == null || !(player.level() instanceof ServerLevel level)) return;
-        try (MindBodyContext.Scope ignored = MindBodyContext.bind(player, npcBody)) {
-            level.getChunkSource().move(player);
+    public static void refreshCameraChunkTracking(ServerPlayer surrogate) {
+        if (surrogate == null || !isSurrogate(surrogate)) return;
+        Session session = BY_SURROGATE.get(surrogate.getUUID());
+        if (session == null || session.npcBody().level() != surrogate.level()) return;
+        try (MindBodyContext.Scope ignored = MindBodyContext.bind(surrogate, session.npcBody())) {
+            session.level().getChunkSource().move(surrogate);
         }
     }
 
-    /** Reverse the exact same pair and restore the account body's camera. */
+    public static void validateOrEnd(ServerPlayer physicalPlayerBody) {
+        if (physicalPlayerBody == null || !isSurrogate(physicalPlayerBody)) return;
+        Session session = BY_SURROGATE.get(physicalPlayerBody.getUUID());
+        if (session == null) return;
+
+        ServerPlayer account = session.account();
+        boolean valid = session.surrogate().isAlive()
+            && !session.surrogate().isRemoved()
+            && session.npcBody().isAlive()
+            && !session.npcBody().isRemoved()
+            && account.isRemoved()
+            && account.connection == session.connection()
+            && session.connection().player == account
+            && account.getServer().getPlayerList().getPlayer(session.accountId()) == account
+            && session.surrogate().level() == session.level()
+            && session.npcBody().level() == session.level();
+
+        if (!valid) {
+            LOGGER.warn("Freaky Friday ending independent surrogate session after a body or endpoint became unavailable: {}",
+                session.accountId());
+            endSession(session, true);
+            return;
+        }
+
+        if (account.getCamera() != session.npcBody())
+            account.setCamera(session.npcBody());
+    }
+
     public static boolean end(ServerPlayer player) {
         if (player == null) return false;
         Session session = BY_PLAYER.get(player.getUUID());
-        if (session == null) return false;
+        if (session == null || session.account() != player) {
+            session = BY_SURROGATE.get(player.getUUID());
+            if (session == null || session.surrogate() != player) return false;
+        }
         endSession(session, true);
         return true;
     }
 
-    /** Disconnect cleanup must not try to send another camera packet. */
-    public static void endOnLogout(UUID playerId) {
-        Session session = BY_PLAYER.get(playerId);
+    public static void endOnLogout(UUID accountId) {
+        Session session = BY_PLAYER.get(accountId);
         if (session != null) endSession(session, false);
     }
 
-    private static void endSession(Session session, boolean restoreCamera) {
-        BY_PLAYER.remove(session.playerId());
-        PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
-        PlayerInputBridge.clear(session.playerId());
-
-        // The same bijective pair is reversed. No entity class/type check is
-        // involved, and controller objects themselves remain untouched.
-        MindBodyBindings.exchangeBodies(session.playerId(), session.npcBodyId());
-
-        if (restoreCamera && session.player().isAlive()) {
-            session.player().setCamera(session.player());
-            session.player().setLastClientInput(net.minecraft.world.entity.player.Input.EMPTY);
+    /**
+     * PlayerList removal/respawn is always performed against the authenticated
+     * account. If vanilla reaches this hook with the surrogate, translate it
+     * back after reversing the physical exchange.
+     */
+    public static ServerPlayer preparePlayerListRemoval(ServerPlayer player) {
+        if (player == null) return null;
+        Session session = BY_PLAYER.get(player.getUUID());
+        if (session != null && session.account() == player) {
+            endSession(session, false);
+            return session.account();
         }
+        session = BY_SURROGATE.get(player.getUUID());
+        if (session != null && session.surrogate() == player) {
+            endSession(session, false);
+            return session.account();
+        }
+        return player;
     }
 
-    public static boolean isActive(ServerPlayer player) {
-        return player != null && BY_PLAYER.containsKey(player.getUUID());
+    /** Body inventory is projected into the connected account's inventory menu. */
+    public static void syncInventoryFromAccount(ServerPlayer player) {
+        Session session = sessionFor(player);
+        if (session != null) BodyInventoryRegistry.syncFromAccount(session.npcBody(), session.account());
     }
 
-    public static Mob controllerForPlayerBody(ServerPlayer player) {
-        if (!isActive(player)) return null;
-        UUID controllerId = MindBodyBindings.controllerForBody(player.getUUID());
-        return MindHostRegistry.resolve(controllerId);
+    public static void syncInventoryToAccount(ServerPlayer player) {
+        Session session = sessionFor(player);
+        if (session != null) BodyInventoryRegistry.syncToAccount(session.npcBody(), session.account());
     }
 
-    public static ServerPlayer playerForNpcBody(Mob body) {
-        if (body == null) return null;
-        UUID playerId = PLAYER_BY_NPC_BODY.get(body.getUUID());
-        Session session = playerId == null ? null : BY_PLAYER.get(playerId);
-        return session == null ? null : session.player();
+    private static Session sessionFor(ServerPlayer player) {
+        if (player == null) return null;
+        Session session = BY_PLAYER.get(player.getUUID());
+        if (session != null && session.account() == player) return session;
+        session = BY_SURROGATE.get(player.getUUID());
+        return session != null && session.surrogate() == player ? session : null;
     }
 
-    public static boolean isPlayerControlledBody(Mob body) {
-        ServerPlayer player = playerForNpcBody(body);
-        return player != null && player.getCamera() == body;
-    }
+    private static void endSession(Session session, boolean restoreCamera) {
+        if (BY_PLAYER.get(session.accountId()) != session) return;
 
-    public static UUID npcBodyForPlayer(UUID playerId) {
-        Session session = BY_PLAYER.get(playerId);
-        return session == null ? null : session.npcBodyId();
+        ServerPlayer account = session.account();
+        SurrogatePlayerBody surrogate = session.surrogate();
+        // Commit any inventory edits made through the Mob-facing inventory menu.
+        BodyInventoryRegistry.syncFromAccount(session.npcBody(), account);
+
+        // The surrogate carries the displaced Player body's original items and
+        // physical state. Copy them back to the authenticated account entity.
+        account.restoreFrom(surrogate, true);
+        account.setId(session.accountEntityId());
+        account.setUUID(session.accountId());
+        account.snapTo(surrogate.getX(), surrogate.getY(), surrogate.getZ(),
+            surrogate.getYRot(), surrogate.getXRot());
+        account.setDeltaMovement(surrogate.getDeltaMovement());
+        account.setOnGround(surrogate.onGround());
+        account.setNoGravity(surrogate.isNoGravity());
+        account.gameMode.changeGameModeForPlayer(surrogate.gameMode.getGameModeForPlayer());
+
+        // Surrogate death must not strand the authenticated connection. The
+        // account endpoint is restored alive; the dead Mob body remains dead.
+        if (!account.isAlive() || account.getHealth() <= 0.0F)
+            account.setHealth(Math.max(1.0F, Math.min(account.getMaxHealth(), 1.0F)));
+
+        PlayerInputBridge.clear(session.accountId());
+        BY_PLAYER.remove(session.accountId());
+        BY_SURROGATE.remove(session.surrogateId());
+        PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
+        MindBodyBindings.exchangeBodies(session.surrogateId(), session.npcBodyId());
+
+        if (surrogate.isAddedToLevel())
+            session.level().removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+
+        if (account.isRemoved()) account.unsetRemoved();
+        session.level().addNewPlayer(account);
+
+        if (restoreCamera) {
+            account.setCamera(account);
+            account.inventoryMenu.broadcastFullState();
+        }
+        session.connection().resetPosition();
+
+        LOGGER.info("Freaky Friday independent surrogate exchange ended: account={} restoredAccountEntityId={} removedSurrogate={} removedSurrogateEntityId={}",
+            session.accountId(), account.getId(), session.surrogateId(), surrogate.getId());
     }
 }

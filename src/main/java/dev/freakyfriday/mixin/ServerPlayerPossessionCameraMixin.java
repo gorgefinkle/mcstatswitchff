@@ -11,10 +11,13 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
- * Keep camera view and physical player body independent during possession.
- * setCamera still stores/sends the NPC camera entity, but its teleport is
- * suppressed. Only ServerPlayer.tick's follow query is overridden, so other
- * callers of getCamera retain the actual camera identity.
+ * Keep camera placement separate from physical surrogate-body placement.
+ *
+ * setCamera is allowed to update the actual camera identity and notify the
+ * client, but its default teleport of the player entity to the camera Mob is
+ * suppressed. The tick redirect returns the surrogate (not the camera Mob) to
+ * vanilla's player-body position bookkeeping while explicitly moving the
+ * connection's chunk view center to the possessed Mob.
  */
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerPossessionCameraMixin {
@@ -37,13 +40,11 @@ abstract class ServerPlayerPossessionCameraMixin {
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/server/level/ServerPlayer;getCamera()Lnet/minecraft/world/entity/Entity;")
     )
-    private Entity freakyfriday$keepPhysicalAccountBody(ServerPlayer player) {
-        if (PlayerPossessionState.isActive(player)) {
-            // Recenter streamed chunks/entities around the NPC without moving
-            // the ServerPlayer account body away from its own world position.
-            PlayerPossessionState.refreshCameraChunkTracking(player);
-            return player;
+    private Entity freakyfriday$keepSurrogateAsPhysicalBody(ServerPlayer surrogate) {
+        if (PlayerPossessionState.isSurrogate(surrogate)) {
+            PlayerPossessionState.refreshCameraChunkTracking(surrogate);
+            return surrogate;
         }
-        return player.getCamera();
+        return surrogate.getCamera();
     }
 }

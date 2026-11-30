@@ -144,6 +144,10 @@ public final class PlayerInputBridge {
             return;
         }
 
+        // Commit client inventory-menu changes to the Mob's body-owned slots
+        // once before this Mob tick. Do not repeat this in each AI sub-phase.
+        PlayerPossessionState.syncInventoryFromAccount(player);
+
         Controls controls = CONTROLS.getOrDefault(player.getUUID(),
             new Controls(Input.EMPTY, body.getYRot(), body.getXRot()));
         Input input = controls.input();
@@ -163,6 +167,7 @@ public final class PlayerInputBridge {
         if (locomotion != null && locomotion.body() == body) {
             applyRestingFlightInput(body, controls, locomotion);
         }
+        PlayerPossessionState.syncInventoryToAccount(player);
     }
 
     /** True when the physical body has a native non-ground locomotion controller. */

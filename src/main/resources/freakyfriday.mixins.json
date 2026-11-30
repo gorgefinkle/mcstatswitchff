@@ -13,6 +13,7 @@
     "LivingEntityBodyContextMixin",
     "PlayerPossessionTickMixin",
     "ServerPlayerPossessionCameraMixin",
+    "PlayerListPossessionMixin",
     "ServerPlayerPossessionPacketMixin",
     "LivingEntityPhysicalAiStepMixin",
     "MobAiStepBodyOwnershipMixin",
@@ -26,6 +27,7 @@
   "client": [
     "HudPossessionHealthMixin",
     "ClientEntityTurnCameraMixin",
-    "LocalPlayerPossessionPacketsMixin"
+    "LocalPlayerPossessionPacketsMixin",
+    "InventoryScreenPossessionPreviewMixin"
   ]
 }

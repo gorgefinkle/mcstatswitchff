@@ -109,6 +109,13 @@ public final class MindHostRegistry {
             // capabilities by LivingEntityAiStepBodyBridgeMixin.
             ((LivingEntityTickInvoker) (Object) physicalBody)
                 .freakyfriday$invokeLivingEntityTick();
+
+            // The donor mind may choose a world-space path while its own host
+            // retains its previous yaw. Finalize the physical body's heading
+            // from its resolved horizontal motion so cross-species bodies do
+            // not visibly slide or run backwards. Capability-independent.
+            net.minecraft.world.phys.Vec3 resolvedMotion = physicalBody.getDeltaMovement();
+            alignBodyFacing(physicalBody, resolvedMotion.x, resolvedMotion.z);
         }
     }
 
@@ -129,6 +136,26 @@ public final class MindHostRegistry {
         controller.zOld = physicalBody.zOld;
         controller.yRotO = physicalBody.yRotO;
         controller.xRotO = physicalBody.xRotO;
+    }
+
+    /**
+     * Orient a physical Mob along its resolved horizontal movement vector.
+     * Uses vanilla yaw convention (0 faces +Z) and intentionally applies
+     * equally to every vanilla or modded Mob body.
+     *
+     * @return true when a non-trivial movement vector was available
+     */
+    public static boolean alignBodyFacing(Mob physicalBody, double xMotion, double zMotion) {
+        if (physicalBody == null || !Double.isFinite(xMotion) || !Double.isFinite(zMotion))
+            return false;
+        double horizontalSquared = xMotion * xMotion + zMotion * zMotion;
+        if (horizontalSquared < 1.0E-6) return false;
+
+        float yaw = (float) (Math.toDegrees(Math.atan2(zMotion, xMotion)) - 90.0);
+        physicalBody.setYRot(yaw);
+        physicalBody.setYBodyRot(yaw);
+        physicalBody.setYHeadRot(yaw);
+        return true;
     }
 
     /**

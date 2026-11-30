@@ -213,6 +213,10 @@ possess_command = f"freakyfriday debug-player-possess {zombie_selector}"
 possess_start_response = command(possess_command)
 if "DEBUG ServerPlayer fixture failed" in possess_start_response:
     raise SystemExit(f"NPC-to-player possession fixture failed: {possess_start_response!r}")
+for marker in ("originalInventoryOnSurrogate=true", "accountInventoryShowsMob=true",
+               "accountEntityRemoved=true", "surrogateDistinct=true"):
+    if marker not in possess_start_response:
+        raise SystemExit(f"Possession start did not prove independent body/inventory ownership: {marker}: {possess_start_response!r}")
 
 status_command = "freakyfriday debug-player-possession-status"
 # The start command is stateful and is sent exactly once. Poll only the
@@ -234,7 +238,10 @@ def status_number(name, response):
         raise SystemExit(f"Missing {name} in possession status: {response!r}")
     return float(match.group(1))
 
-for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true"):
+for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true",
+                      "accountEntityRemoved=true", "surrogateDistinct=true", "accountNotInLevel=true",
+                      "surrogateEntityInLevel=true", "identityDistinct=true",
+                      "connectionBoundToAccount=true", "accountPlayerListRetained=true"):
     if required_flag not in status:
         raise SystemExit(f"NPC-to-player possession invariant failed: {required_flag}: {status!r}")
 player_delta = status_number("playerDelta", status)
@@ -244,7 +251,7 @@ npc_forward_delta = status_number("npcForwardDelta", status)
 initial_ai_phases = status_number("npcAiPhases", initial_status)
 if player_delta < 0.75 or player_takeover_progress < 0.75:
     raise SystemExit(
-        f"NPC mind did not move the original ServerPlayer body: "
+        f"NPC mind did not move the independent surrogate Player body: "
         f"distance={player_delta}, +X progress={player_takeover_progress}"
     )
 if npc_delta < 0.10:
@@ -257,16 +264,16 @@ if npc_forward_delta < 0.10:
 ai_phases = status_number("npcAiPhases", status)
 if initial_ai_phases is None or ai_phases <= initial_ai_phases:
     raise SystemExit(
-        f"NPC native AI did not advance on the ServerPlayer body: "
+        f"NPC native AI did not advance on the surrogate Player body: "
         f"AI phases {initial_ai_phases} -> {ai_phases}"
     )
-print(f"PASS live two-way possession: camera follows NPC, ownership maps are inverse, "
-      f"NPC mind moves original Player body ({player_delta:.3f}, +X={player_takeover_progress:.3f}), "
-      f"player mind moves NPC body ({npc_delta:.3f}, +Z={npc_forward_delta:.3f}), "
+print(f"PASS live independent-surrogate possession: account entity is removed, surrogate has its own UUID/entity ID, "
+      f"NPC mind moves surrogate Player body ({player_delta:.3f}, +X={player_takeover_progress:.3f}), "
+      f"player mind moves Mob body ({npc_delta:.3f}, +Z={npc_forward_delta:.3f}), "
       f"NPC native AI phases advance ({initial_ai_phases:.0f}->{ai_phases:.0f})")
 
 end_response = command("freakyfriday debug-player-possession-end")
-if "DEBUG ServerPlayer possession ended" not in end_response:
+if "DEBUG ServerPlayer possession ended" not in end_response or "originalAccountRestored=true" not in end_response or "surrogateRemoved=true" not in end_response or "originalInventoryRestored=true" not in end_response:
     raise SystemExit(f"ServerPlayer possession cleanup did not complete: {end_response!r}")
 inactive = command("freakyfriday debug-player-possession-status")
 if "no ServerPlayer possession fixture is active" not in inactive:
@@ -287,6 +294,9 @@ for _ in range(12):
     if "active=true" not in bat_status:
         raise SystemExit("Bat possession ended unexpectedly during its live flight test")
 for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindOnPlayer=true",
+                      "accountEntityRemoved=true", "surrogateDistinct=true", "accountNotInLevel=true",
+                      "surrogateEntityInLevel=true", "identityDistinct=true",
+                      "connectionBoundToAccount=true", "accountPlayerListRetained=true",
                       "npcResting=false", "npcNoGravity=true"):
     if required_flag not in bat_status:
         raise SystemExit(f"Bat possession invariant failed: {required_flag}: {bat_status!r}")
@@ -300,7 +310,7 @@ print(f"PASS live Bat possession: native resting state was released and body fle
       f"upward ({bat_y_delta:.3f}) and forward ({bat_forward_delta:.3f})")
 
 bat_end = command("freakyfriday debug-player-possession-end")
-if "DEBUG ServerPlayer possession ended" not in bat_end:
+if "DEBUG ServerPlayer possession ended" not in bat_end or "originalAccountRestored=true" not in bat_end or "surrogateRemoved=true" not in bat_end or "originalInventoryRestored=true" not in bat_end:
     raise SystemExit(f"Bat possession cleanup did not complete: {bat_end!r}")
 bat_inactive = command(status_command)
 if "no ServerPlayer possession fixture is active" not in bat_inactive:

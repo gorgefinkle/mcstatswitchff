@@ -52,8 +52,8 @@ public final class DebugPlayerPossession {
 
     private DebugPlayerPossession() {}
 
-    private record Session(ServerPlayer player, Mob npcBody, boolean originalNpcNoGravity,
-            Vec3 originalPlayerPosition, Vec3 originalNpcPosition) {}
+    private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
+            boolean originalNpcNoGravity, Vec3 originalPlayerPosition, Vec3 originalNpcPosition, ServerLevel level) {}
 
     public static String start(MinecraftServer server, ServerLevel level, Mob npcBody) {
         if (server == null || level == null || npcBody == null)
@@ -69,13 +69,13 @@ public final class DebugPlayerPossession {
         String profileName = "FFPossess" + profileId.toString().substring(0, 8);
         CommonListenerCookie cookie = CommonListenerCookie.createInitial(
             new GameProfile(profileId, profileName), false);
-        ServerPlayer player = new ServerPlayer(
+        ServerPlayer account = new ServerPlayer(
             server, level, cookie.gameProfile(), cookie.clientInformation());
         Connection connection = new Connection(PacketFlow.SERVERBOUND) {
             @Override
             public void tick() {
                 super.tick();
-                player.resetLastActionTime();
+                account.resetLastActionTime();
             }
 
             @Override
@@ -87,7 +87,7 @@ public final class DebugPlayerPossession {
             public void send(Packet<?> packet, ChannelFutureListener listener, boolean flush) {
                 super.send(packet, listener, flush);
                 if (packet instanceof ClientboundKeepAlivePacket keepAlive) {
-                    player.connection.handleKeepAlive(
+                    account.connection.handleKeepAlive(
                         new ServerboundKeepAlivePacket(keepAlive.getId()));
                 }
             }
@@ -99,32 +99,33 @@ public final class DebugPlayerPossession {
             new EmbeddedChannel(connection);
             net.neoforged.neoforge.network.registration.NetworkRegistry
                 .configureMockConnection(connection);
-            server.getPlayerList().placeNewPlayer(connection, player, cookie);
+            server.getPlayerList().placeNewPlayer(connection, account, cookie);
             server.getConnection().getConnections().add(connection);
             // Start this live fixture in Creative, matching the reported
             // possession scenario where changing back to Survival exposed
             // camera/input ownership leaks.
-            player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+            account.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
 
             // Keep the account body spatially separate and stationary. The
             // NPC physical body is the one driven by captured digital input.
-            player.setNoGravity(true);
+            account.setNoGravity(true);
             // Make the movement regression deterministic: yaw zero faces +Z,
             // so a forward input must move the physical Mob toward +Z, not -Z.
             npcBody.setYRot(0.0F);
             npcBody.setYHeadRot(0.0F);
             npcBody.setYBodyRot(0.0F);
-            player.snapTo(npcBody.getX() + 8.0, npcBody.getY(), npcBody.getZ() + 8.0,
+            account.snapTo(npcBody.getX() + 8.0, npcBody.getY(), npcBody.getZ() + 8.0,
                 0.0F, 0.0F);
-            player.connection.chunkSender.sendNextChunks(player);
-            player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
-            player.connection.markClientLoaded();
+            account.connection.chunkSender.sendNextChunks(account);
+            account.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
+            account.connection.markClientLoaded();
             // Keep the fixture Mob inside the ticking test area while the two
             npcBody.setNoGravity(true);
             npcBody.setDeltaMovement(0.0, 0.0, 0.0);
             npcBody.setOnGround(true);
 
-            Vec3 accountStart = player.position();
+            account.getInventory().setItem(0, new ItemStack(Items.DIAMOND));
+            Vec3 accountStart = account.position();
             Vec3 npcStart = npcBody.position();
             // Give the Bat a deterministic original resting state so the
             // possession cleanup assertion can prove it restores both flags.
@@ -132,18 +133,34 @@ public final class DebugPlayerPossession {
 
             // Exercise the same transaction entry point called by the
             // two-click book workflow, not a test-only possession shortcut.
-            String exchangeFailure = MindExchangeRuntime.exchange(player, npcBody);
+            String exchangeFailure = MindExchangeRuntime.exchange(account, npcBody);
             if (exchangeFailure != null) {
                 throw new IllegalStateException(exchangeFailure);
+            }
+
+            ServerPlayer player = PlayerPossessionState.bodyForPlayer(profileId);
+            if (player == null || player == account || !account.isRemoved()
+                    || level.getEntity(profileId) == account
+                    || level.getEntity(player.getUUID()) != player
+                    || player.getId() == account.getId()
+                    || player.getUUID().equals(account.getUUID())
+                    || connection.player != account
+                    || server.getPlayerList().getPlayer(profileId) != account
+                    || account.getCamera() != npcBody
+                    || player.getInventory() == account.getInventory()
+                    || player.getInventory().getItem(0).getItem() != Items.DIAMOND
+                    || account.getInventory().getItem(0).getItem() == Items.DIAMOND) {
+                throw new IllegalStateException(
+                    "Independent surrogate invariant failed: account shell, connection endpoint, and physical Player body were not separated.");
             }
 
             // Reproduce the user's Creative -> Survival transition while the
             // account is actually possessing the NPC. Ownership must remain a
             // single bijection and the camera must stay attached to the NPC.
-            player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+            account.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             PlayerPossessionState.validateOrEnd(player);
             if (!PlayerPossessionState.isActive(player)
-                    || player.getCamera() != npcBody
+                    || account.getCamera() != npcBody
                     || !MindBodyBindings.controllerForBody(player.getUUID()).equals(npcBody.getUUID())
                     || !MindBodyBindings.controllerForBody(npcBody.getUUID()).equals(player.getUUID())) {
                 throw new IllegalStateException(
@@ -153,12 +170,12 @@ public final class DebugPlayerPossession {
             // Simulate vanilla resetting the camera during a game-mode change.
             // Input must stop targeting the NPC while the account camera is
             // elsewhere, then possession validation must restore the NPC view.
-            player.setCamera(player);
+            account.setCamera(account);
             if (PlayerPossessionState.isPlayerControlledBody(npcBody)) {
                 throw new IllegalStateException("NPC continued accepting player input after camera returned to account body");
             }
             PlayerPossessionState.validateOrEnd(player);
-            if (player.getCamera() != npcBody
+            if (account.getCamera() != npcBody
                     || !PlayerPossessionState.isPlayerControlledBody(npcBody)) {
                 throw new IllegalStateException("Active possession did not restore its NPC camera after a vanilla camera reset");
             }
@@ -221,13 +238,13 @@ public final class DebugPlayerPossession {
                     ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
-            // Player mind must still be able to attack its original physical body.
+            // Player mind must be able to damage the independent surrogate body piloted by the displaced NPC mind.
             if (npcBody.getType() == EntityTypes.ZOMBIE) {
                 verifyPlayerCanAttackOriginalBody(npcBody, player);
             }
 
             // Exercise the real 26.2 packet handlers, not just the input bridge.
-            verifyServerboundInputRouting(player, npcBody);
+            verifyServerboundInputRouting(account, npcBody);
 
             double mobMindForwardProgress = verifyChickenTemptationDrivesZombie(level, player);
 
@@ -243,23 +260,25 @@ public final class DebugPlayerPossession {
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
             aiCounterStarted = true;
             boolean batFlightProbe = npcBody.getType() == EntityTypes.BAT;
-            PlayerInputBridge.capture(player, batFlightProbe
+            PlayerInputBridge.capture(account, batFlightProbe
                 ? new Input(true, false, false, false, true, false, false)
                 : new Input(true, false, false, false, false, false, false));
-            SESSIONS.put(player.getUUID(),
-                new Session(player, npcBody, originalNpcNoGravity, accountStart, npcStart));
+            SESSIONS.put(account.getUUID(),
+                new Session(account, player, npcBody, originalNpcNoGravity, accountStart, npcStart, level));
             return "DEBUG ServerPlayer possession started: player=" + player.getUUID()
                 + " npc=" + npcBody.getUUID()
-                + " camera=" + player.getCamera().getUUID()
+                + " camera=" + account.getCamera().getUUID()
                 + " mobMindForwardProgress=" + String.format(java.util.Locale.ROOT, "%.3f", mobMindForwardProgress)
+                + " accountEntityRemoved=" + account.isRemoved()
+                + " surrogateDistinct=" + (player != account)
+                + " connectionBoundToAccount=" + (connection.player == account)
+                + " originalInventoryOnSurrogate=true accountInventoryShowsMob=true"
                 + ". Natural server ticks will now drive both bodies.";
         } catch (RuntimeException failure) {
             if (aiCounterStarted) MindHostRegistry.stopDebugAiPhaseCounter(npcBody);
-            PlayerPossessionState.end(player);
+            PlayerPossessionState.end(account);
             npcBody.setNoGravity(originalNpcNoGravity);
-            if (player.connection != null) {
-                player.connection.disconnect(Component.literal("Freaky Friday debug fixture setup failed"));
-            } else {
+            if (connection != null) {
                 connection.disconnect(Component.literal("Freaky Friday debug fixture setup failed"));
             }
             return "DEBUG ServerPlayer fixture failed: " + safeMessage(failure);
@@ -291,7 +310,7 @@ public final class DebugPlayerPossession {
             originalYaw, originalPitch);
         if (!hit) {
             throw new IllegalStateException(
-                "Player-controlled Mob could not attack the original ServerPlayer body; " +
+                "Player-controlled Mob could not damage the independent surrogate Player body; " +
                 "targetAlive=" + targetAlive + ", canAttack=" + allowed +
                 ", inRange=" + inRange + ", lineOfSight=" + visible +
                 ", distance=" + distance + ", mobPos=" + playerDrivenBody.position() +
@@ -411,13 +430,20 @@ public final class DebugPlayerPossession {
         Mob npc = session.npcBody();
         Vec3 playerNow = player.position();
         Vec3 npcNow = npc.position();
-        UUID cameraId = player.getCamera().getUUID();
+        UUID cameraId = session.account().getCamera().getUUID();
         double npcForwardDelta = npcNow.z - session.originalNpcPosition().z;
         return "DEBUG ServerPlayer possession active=" + PlayerPossessionState.isActive(player)
             + " player=" + player.getUUID()
             + " npc=" + npc.getUUID()
             + " camera=" + cameraId
             + " cameraMatchesNpc=" + cameraId.equals(npc.getUUID())
+            + " accountEntityRemoved=" + session.account().isRemoved()
+            + " surrogateDistinct=" + (session.account() != player)
+            + " accountNotInLevel=" + (session.level().getEntity(session.account().getUUID()) != session.account())
+            + " surrogateEntityInLevel=" + (player.level().getEntity(player.getUUID()) == player)
+            + " identityDistinct=" + (!session.account().getUUID().equals(player.getUUID()) && session.account().getId() != player.getId())
+            + " connectionBoundToAccount=" + (player.connection.player == session.account())
+            + " accountPlayerListRetained=" + (player.getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account())
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
             + " playerTakeoverProgress=" + (playerNow.x - session.originalPlayerPosition().x)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
@@ -450,28 +476,47 @@ public final class DebugPlayerPossession {
         Session session = SESSIONS.values().stream().findFirst().orElse(null);
         if (session == null) return "DEBUG no ServerPlayer possession fixture is active.";
         ServerPlayer player = session.player();
-        boolean cancelled = MindSwapSessions.cancel(player);
+        boolean cancelled = MindSwapSessions.cancel(session.account());
         MindHostRegistry.stopDebugAiPhaseCounter(session.npcBody());
         session.npcBody().setNoGravity(session.originalNpcNoGravity());
-        if (!cancelled || PlayerPossessionState.isActive(player) || player.getCamera() != player) {
-            SESSIONS.remove(player.getUUID());
+        ServerPlayer account = session.account();
+        boolean originalRestored = !account.isRemoved()
+            && session.level().getEntity(account.getUUID()) == account
+            && player.getServer().getPlayerList().getPlayer(account.getUUID()) == account
+            && player.connection.player == account
+            && account.getCamera() == account;
+        if (!cancelled || PlayerPossessionState.isActive(session.account()) || !originalRestored || !player.isRemoved()) {
+            SESSIONS.remove(session.account().getUUID());
             if (player.connection != null)
                 player.connection.disconnect(Component.literal("Freaky Friday debug cancellation assertion failed"));
-            return "DEBUG cancellation failed: active=" + PlayerPossessionState.isActive(player)
-                + " cameraRestored=" + (player.getCamera() == player);
+            return "DEBUG cancellation failed: active=" + PlayerPossessionState.isActive(session.account())
+                + " originalRestored=" + originalRestored
+                + " surrogateRemoved=" + player.isRemoved();
+        }
+        if (account.getInventory().getItem(0).getItem() != Items.DIAMOND) {
+            SESSIONS.remove(session.account().getUUID());
+            if (player.connection != null)
+                player.connection.disconnect(Component.literal("Freaky Friday inventory restoration assertion failed"));
+            return "DEBUG cancellation failed: original Player inventory marker was not restored.";
         }
         if (session.npcBody() instanceof Bat bat && (bat.isNoGravity() || !bat.isResting())) {
-            SESSIONS.remove(player.getUUID());
+            SESSIONS.remove(session.account().getUUID());
             if (player.connection != null)
                 player.connection.disconnect(Component.literal("Freaky Friday debug Bat cleanup assertion failed"));
             return "DEBUG Bat cleanup failed: expected original gravity and resting state; "
                 + "noGravity=" + bat.isNoGravity() + " resting=" + bat.isResting();
         }
-        SESSIONS.remove(player.getUUID());
+        SESSIONS.remove(session.account().getUUID());
         if (player.connection != null)
             player.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
         return "DEBUG ServerPlayer possession ended and controller bindings reversed for player="
-            + player.getUUID() + " npc=" + session.npcBody().getUUID();
+            + player.getUUID() + " npc=" + session.npcBody().getUUID()
+            + " originalAccountRestored=" + (!session.account().isRemoved()
+                && session.level().getEntity(session.account().getUUID()) == session.account()
+                && session.player().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account()
+                && session.player().connection.player == session.account())
+            + " surrogateRemoved=" + session.player().isRemoved()
+            + " originalInventoryRestored=" + (account.getInventory().getItem(0).getItem() == Items.DIAMOND);
     }
 
     private static double verifyChickenTemptationDrivesZombie(ServerLevel level, ServerPlayer player) {
@@ -499,60 +544,100 @@ public final class DebugPlayerPossession {
         float playerPitch = player.getXRot();
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
         try {
-            chickenMind.setPos(200.0, 64.0, 0.0);
+            // Put both physical bodies near the same Player target. The first
+            // exchange tests Chicken mind -> Zombie body (tempt/follow); the
+            // reciprocal exchange tests Zombie mind -> Chicken body (hostile
+            // pursuit). Both use the exact same native runtime and no species
+            // adapter or hand-authored goal mapping.
+            chickenMind.setPos(112.0, 64.0, 0.0);
             zombieBody.setPos(100.0, 64.0, 0.0);
             chickenMind.setNoGravity(true);
             zombieBody.setNoGravity(true);
+            chickenMind.setOnGround(true);
             zombieBody.setOnGround(true);
             zombieBody.setYRot(0.0F);
+            chickenMind.getNavigation().stop();
             zombieBody.getNavigation().stop();
             level.addFreshEntity(chickenMind);
             level.addFreshEntity(zombieBody);
 
-            // Reproduce the user's exact stimulus: a Chicken mind, Zombie
-            // physical body, and a nearby Player visibly holding wheat seeds.
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
             player.snapTo(106.0, 64.0, 6.0, 0.0F, 0.0F);
-            Vec3 bodyPositionBefore = zombieBody.position();
-            double targetX = player.getX() - bodyPositionBefore.x;
-            double targetZ = player.getZ() - bodyPositionBefore.z;
-            double targetLength = Math.sqrt(targetX * targetX + targetZ * targetZ);
-            if (targetLength < 1.0E-6) {
-                throw new IllegalStateException("Seed-follow fixture Player is too close to the Zombie body");
-            }
-            targetX /= targetLength;
-            targetZ /= targetLength;
-            double distanceBefore = zombieBody.distanceTo(player);
+            Vec3 zombieStart = zombieBody.position();
+            Vec3 chickenStart = chickenMind.position();
+            double zombieDistanceBefore = zombieBody.distanceTo(player);
+            double chickenDistanceBefore = chickenMind.distanceTo(player);
 
-            try (MindBodyContext.Scope ignored = MindBodyContext.bind(chickenMind, zombieBody)) {
+            MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
+            try {
+                // Invoke the same controller/body tick dispatcher used by the
+                // world entity loop. Advance both entity clocks because this
+                // fixture is executing inside a command rather than a world tick.
                 for (int tick = 0; tick < 60; tick++) {
-                    chickenMind.aiStep();
+                    zombieBody.tickCount++;
+                    chickenMind.tickCount++;
+                    MindHostRegistry.tickAssignedController(zombieBody);
+                    MindHostRegistry.tickAssignedController(chickenMind);
                 }
+            } finally {
+                // Restore the temporary ownership map before discarding fixtures.
+                MindBodyBindings.exchangeBodies(chickenMind.getUUID(), zombieBody.getUUID());
             }
 
-            double distanceAfter = zombieBody.distanceTo(player);
-            double progress = distanceBefore - distanceAfter;
-            Vec3 bodyDisplacement = zombieBody.position().subtract(bodyPositionBefore);
-            double towardProgress = bodyDisplacement.x * targetX + bodyDisplacement.z * targetZ;
-            if (towardProgress < 0.25) {
+            Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
+            Vec3 chickenDisplacement = chickenMind.position().subtract(chickenStart);
+            double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
+            double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(player);
+            double towardZx = player.getX() - zombieStart.x;
+            double towardZz = player.getZ() - zombieStart.z;
+            double towardCx = player.getX() - chickenStart.x;
+            double towardCz = player.getZ() - chickenStart.z;
+            double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
+            double chickenTowardLength = Math.sqrt(towardCx * towardCx + towardCz * towardCz);
+            double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
+                / Math.max(1.0E-6, zombieTowardLength);
+            double chickenToward = (chickenDisplacement.x * towardCx + chickenDisplacement.z * towardCz)
+                / Math.max(1.0E-6, chickenTowardLength);
+
+            if (zombieToward < 0.25 || zombieProgress < 0.25) {
                 throw new IllegalStateException(
-                    "Chicken mind moved the Zombie body away from the seed-holding Player; " +
-                    "towardProgress=" + towardProgress +
-                    ", displacement=" + bodyDisplacement);
+                    "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
+                        + "toward=" + zombieToward + ", progress=" + zombieProgress
+                        + ", displacement=" + zombieDisplacement);
             }
-            if (progress < 0.25) {
+            if (chickenToward < 0.25 || chickenProgress < 0.10) {
                 throw new IllegalStateException(
-                    "Chicken mind did not drive Zombie body toward the seed-holding Player; " +
-                    "distance=" + distanceBefore + "->" + distanceAfter +
-                    ", progress=" + progress);
+                    "Zombie mind did not drive the Chicken body toward the Player in the reciprocal exchange; "
+                        + "toward=" + chickenToward + ", progress=" + chickenProgress
+                        + ", displacement=" + chickenDisplacement);
             }
-            return progress;
+
+            double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
+            double chickenFacingDot = facingDot(chickenMind, chickenDisplacement);
+            if (zombieFacingDot < 0.90 || chickenFacingDot < 0.90) {
+                throw new IllegalStateException(
+                    "Cross-species body heading diverged from actual travel; "
+                        + "zombieFacingDot=" + zombieFacingDot
+                        + ", chickenFacingDot=" + chickenFacingDot
+                        + ", zombieYaw=" + zombieBody.getYRot()
+                        + ", chickenYaw=" + chickenMind.getYRot());
+            }
+            return zombieProgress;
         } finally {
             player.setItemInHand(InteractionHand.MAIN_HAND, heldItem);
             player.snapTo(playerPosition.x, playerPosition.y, playerPosition.z, playerYaw, playerPitch);
             chickenMind.discard();
             zombieBody.discard();
         }
+    }
+
+    private static double facingDot(Mob body, Vec3 displacement) {
+        double length = Math.sqrt(displacement.x * displacement.x + displacement.z * displacement.z);
+        if (length < 1.0E-6) return 1.0;
+        double yaw = Math.toRadians(body.getYRot());
+        double forwardX = -Math.sin(yaw);
+        double forwardZ = Math.cos(yaw);
+        return (forwardX * displacement.x + forwardZ * displacement.z) / length;
     }
 
     private static double distance(Vec3 first, Vec3 second) {

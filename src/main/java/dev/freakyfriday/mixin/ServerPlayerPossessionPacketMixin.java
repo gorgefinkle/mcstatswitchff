@@ -9,6 +9,7 @@ import dev.freakyfriday.mind.PlayerBodyActions;
 import net.minecraft.network.protocol.PacketUtils;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
@@ -40,8 +41,12 @@ abstract class ServerPlayerPossessionPacketMixin {
             original.call(packet);
             return;
         }
+        PlayerPossessionState.syncInventoryToAccount(this.player);
         try (MindBodyContext.Scope ignored = MindBodyContext.bind(this.player, physicalNpcBody)) {
             original.call(packet);
+        } finally {
+            PlayerPossessionState.syncInventoryFromAccount(this.player);
+            PlayerPossessionState.syncInventoryToAccount(this.player);
         }
     }
 
@@ -62,7 +67,16 @@ abstract class ServerPlayerPossessionPacketMixin {
             ((ServerLevel) body.level()).getEntityOrPart(packet.entityId());
         if (target == null || !((ServerLevel) body.level()).getWorldBorder()
                 .isWithinBounds(target.blockPosition())) return;
+        PlayerPossessionState.syncInventoryFromAccount(this.player);
         PlayerBodyActions.attack(body, target);
+        PlayerPossessionState.syncInventoryToAccount(this.player);
+    }
+
+    @WrapMethod(method = "handleContainerClick")
+    private void freakyfriday$containerClickAtMobBody(
+            ServerboundContainerClickPacket packet, Operation<Void> original) {
+        if (!PlayerPossessionState.isActive(this.player)) { original.call(packet); return; }
+        freakyfriday$runActionAtNpcBody(packet, original);
     }
 
     @WrapMethod(method = "handleInteract")
@@ -83,8 +97,10 @@ abstract class ServerPlayerPossessionPacketMixin {
         if (action == ServerboundPlayerActionPacket.Action.DROP_ITEM
                 || action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS) {
             this.player.resetLastActionTime();
+            PlayerPossessionState.syncInventoryFromAccount(this.player);
             PlayerBodyActions.dropMainHand(body,
                 action == ServerboundPlayerActionPacket.Action.DROP_ALL_ITEMS);
+            PlayerPossessionState.syncInventoryToAccount(this.player);
             return;
         }
 
