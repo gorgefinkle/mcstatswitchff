@@ -30,6 +30,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkStatus;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
@@ -617,6 +618,16 @@ public final class DebugPlayerPossession {
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
         Map<BlockPos, BlockState> priorBlocks = new LinkedHashMap<>();
         try {
+            // Explicitly create/load the full chunks under and around the
+            // fixture. setBlockAndUpdate does not make an absent remote chunk
+            // a reliable pathfinding region in a GameTest's otherwise tiny
+            // loaded area.
+            for (int chunkX = 5; chunkX <= 8; chunkX++) {
+                for (int chunkZ = -1; chunkZ <= 1; chunkZ++) {
+                    level.getChunk(chunkX, chunkZ, ChunkStatus.FULL, true);
+                }
+            }
+
             // Build a small temporary, cleared stone pad so vanilla ground
             // navigation has a deterministic walkable surface at this remote
             // fixture coordinate. Preserve every previous block for cleanup.
@@ -631,6 +642,15 @@ public final class DebugPlayerPossession {
                         level.setBlockAndUpdate(clearance, Blocks.AIR.defaultBlockState());
                     }
                 }
+            }
+            BlockPos chickenFloorCheck = new BlockPos(112, 63, 0);
+            BlockPos villagerFloorCheck = new BlockPos(106, 63, 6);
+            if (!level.getBlockState(chickenFloorCheck).is(Blocks.STONE)
+                    || !level.getBlockState(villagerFloorCheck).is(Blocks.STONE)) {
+                throw new IllegalStateException(
+                    "Cross-species pathfinding arena floor was not actually present after chunk load: "
+                        + "chickenFloor=" + level.getBlockState(chickenFloorCheck)
+                        + ", villagerFloor=" + level.getBlockState(villagerFloorCheck));
             }
 
             // Put both physical bodies near their native AI stimuli. The
