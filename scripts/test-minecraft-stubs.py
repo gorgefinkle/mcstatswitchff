@@ -1196,7 +1196,7 @@ public final class PlayerPossessionHarness {
   // direction regression that a +Z-only test could miss.
   ServerPlayer compassPlayer=new ServerPlayer("CompassAccount",world);
   Mob compassBody=new Mob("SpecialMover",world);
-  compassBody.setPos(10.0,20.0,30.0);
+  compassBody.absSnapTo(10.0,20.0,30.0,0.0F,0.0F);
   compassBody.setNoGravity(true); // capability path uses MoveControl waypoints
   PlayerPossessionState.begin(compassPlayer,compassBody);
 
