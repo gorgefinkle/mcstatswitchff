@@ -263,8 +263,13 @@ public final class DebugPlayerPossession {
         float originalYaw = originalBody.getYRot();
         float originalPitch = originalBody.getXRot();
         float originalHealth = originalBody.getHealth();
-        originalBody.snapTo(playerDrivenBody.getX() + 1.25, playerDrivenBody.getY(),
+        originalBody.snapTo(playerDrivenBody.getX() + 1.0, playerDrivenBody.getY(),
             playerDrivenBody.getZ(), playerDrivenBody.getYRot(), 0.0F);
+        boolean targetAlive = originalBody.isAlive();
+        boolean allowed = playerDrivenBody.canAttack(originalBody);
+        boolean inRange = playerDrivenBody.isWithinMeleeAttackRange(originalBody);
+        boolean visible = playerDrivenBody.hasLineOfSight(originalBody);
+        double distance = playerDrivenBody.distanceTo(originalBody);
         boolean hit = PlayerBodyActions.attack(playerDrivenBody, originalBody);
         originalBody.setHealth(originalHealth);
         originalBody.setDeltaMovement(Vec3.ZERO);
@@ -272,7 +277,11 @@ public final class DebugPlayerPossession {
             originalYaw, originalPitch);
         if (!hit) {
             throw new IllegalStateException(
-                "Player-controlled Mob could not attack the original ServerPlayer body");
+                "Player-controlled Mob could not attack the original ServerPlayer body; " +
+                "targetAlive=" + targetAlive + ", canAttack=" + allowed +
+                ", inRange=" + inRange + ", lineOfSight=" + visible +
+                ", distance=" + distance + ", mobPos=" + playerDrivenBody.position() +
+                ", playerPos=" + originalPosition);
         }
     }
     private static void verifyServerboundInputRouting(ServerPlayer player, Mob npcBody) {
