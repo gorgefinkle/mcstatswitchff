@@ -120,6 +120,7 @@ public final class DebugPlayerPossession {
             player.connection.chunkSender.onChunkBatchReceivedByClient(64.0f);
             player.connection.markClientLoaded();
             // Keep the fixture Mob inside the ticking test area while the two
+            npcBody.setNoGravity(true);
             npcBody.setDeltaMovement(0.0, 0.0, 0.0);
             npcBody.setOnGround(true);
 
