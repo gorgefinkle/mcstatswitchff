@@ -4,6 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.minecraft.network.Connection;
@@ -26,6 +27,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.entity.player.Input;
 import net.minecraft.world.phys.Vec3;
 
@@ -551,7 +555,24 @@ public final class DebugPlayerPossession {
         float playerYaw = player.getYRot();
         float playerPitch = player.getXRot();
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
+        Map<BlockPos, BlockState> priorBlocks = new LinkedHashMap<>();
         try {
+            // Build a small temporary, cleared stone pad so vanilla ground
+            // navigation has a deterministic walkable surface at this remote
+            // fixture coordinate. Preserve every previous block for cleanup.
+            for (int x = 98; x <= 114; x++) {
+                for (int z = -2; z <= 8; z++) {
+                    BlockPos floor = new BlockPos(x, 63, z);
+                    priorBlocks.putIfAbsent(floor, level.getBlockState(floor));
+                    level.setBlockAndUpdate(floor, Blocks.STONE.defaultBlockState());
+                    for (int y = 64; y <= 65; y++) {
+                        BlockPos clearance = new BlockPos(x, y, z);
+                        priorBlocks.putIfAbsent(clearance, level.getBlockState(clearance));
+                        level.setBlockAndUpdate(clearance, Blocks.AIR.defaultBlockState());
+                    }
+                }
+            }
+
             // Put both physical bodies near their native AI stimuli. The
             // Chicken mind follows a Player holding seeds; the Zombie mind
             // attacks a Villager. Separate targets avoid confusing the
@@ -676,6 +697,9 @@ public final class DebugPlayerPossession {
             chickenMind.discard();
             zombieBody.discard();
             zombieTarget.discard();
+            for (Map.Entry<BlockPos, BlockState> entry : priorBlocks.entrySet()) {
+                level.setBlockAndUpdate(entry.getKey(), entry.getValue());
+            }
         }
     }
 
