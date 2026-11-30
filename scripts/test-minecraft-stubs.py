@@ -816,8 +816,8 @@ public final class ClientPossessionLookHarness {
   eq(bat.getXRot(),-0.9,"negative vertical mouse delta retains vanilla pitch direction");
   eq(bat.yHeadRot,1.5,"camera head yaw follows mouse look immediately");
   eq(bat.yBodyRot,1.5,"camera body yaw follows mouse look immediately");
-  eq(account.getYRot(),bat.getYRot(),"account yaw mirrors possessed camera for movement packets");
-  eq(account.getXRot(),bat.getXRot(),"account pitch mirrors possessed camera for movement packets");
+  eq(account.getYRot(),0.0,"account yaw remains independent from possessed camera");
+  eq(account.getXRot(),0.0,"account pitch remains independent from possessed camera");
   ok(!ClientPossessionLookRouter.route(bat,20.0,20.0),
     "camera Mob turn falls through without recursive routing");
 
@@ -825,14 +825,14 @@ public final class ClientPossessionLookHarness {
     "subsequent mouse deltas continue routing to the same Mob camera");
   eq(bat.getYRot(),0.9,"negative horizontal mouse delta decreases yaw from its prior value");
   eq(bat.getXRot(),-0.3,"positive vertical mouse delta increases pitch from its prior value");
-  eq(account.getYRot(),bat.getYRot(),"updated yaw remains mirrored to account movement packet state");
-  eq(account.getXRot(),bat.getXRot(),"updated pitch remains mirrored to account movement packet state");
+  eq(account.getYRot(),0.0,"updated camera yaw still does not rotate account");
+  eq(account.getXRot(),0.0,"updated camera pitch still does not rotate account");
 
   bat.setXRot(89.0f);
   ok(ClientPossessionLookRouter.route(account,0.0,20.0),
     "vertical-only mouse input routes to the Mob camera");
   eq(bat.getXRot(),90.0,"camera pitch is clamped to the vanilla upper limit");
-  eq(account.getXRot(),90.0,"clamped camera pitch is mirrored to the account");
+  eq(account.getXRot(),0.0,"clamped camera pitch still does not rotate the account");
 
   minecraft.setCameraEntity(new net.minecraft.world.entity.player.Player(
     "PlayerCamera",new ServerLevel("minecraft:overworld")));
@@ -852,7 +852,7 @@ public final class ClientPossessionLookHarness {
   ok(!ClientPossessionLookRouter.route(account,20.0,20.0),
     "router safely declines when no local account exists");
   System.out.println("PASS ClientPossessionLookHarness: "+checks
-    +" checks; mouse yaw/pitch, camera head/body alignment, movement-packet look sync and normal-camera fallback");
+    +" checks; mouse yaw/pitch, camera head/body alignment, independent account rotation and normal-camera fallback");
 }
 }''',
 'net/minecraft/client/Minecraft.java':'''package net.minecraft.client;
