@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+RUN_DIR="runs/client"
+LOG_FILE="$RUN_DIR/logs/latest.log"
+CONSOLE_LOG="build/reports/freakyfriday/client-mixin-smoke-console.log"
+mkdir -p "$RUN_DIR" "$(dirname "$CONSOLE_LOG")"
+rm -f "$LOG_FILE" "$CONSOLE_LOG"
+
+if ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "xvfb-run is required for the graphical-client smoke test."
+  exit 1
+fi
+
+# Launch the real 26.2 client under a virtual X server. The process is expected
+# to remain open at the title screen, so timeout is the normal exit mechanism.
+# Verbose Mixin logging proves the client-only camera and health HUD mixins are
+# applied to the real Minecraft classes, rather than merely present in the JAR.
+set +e
+timeout --signal=INT --kill-after=20s 150s \
+  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
+  JAVA_TOOL_OPTIONS="-Dmixin.debug.verbose=true" \
+  ./gradlew runClient --no-daemon --console=plain >"$CONSOLE_LOG" 2>&1
+CLIENT_STATUS=$?
+set -e
+
+if [[ "$CLIENT_STATUS" -ne 124 && "$CLIENT_STATUS" -ne 130 ]]; then
+  echo "The 26.2 graphical client exited before the smoke-test timeout (status=$CLIENT_STATUS)."
+  tail -n 180 "$CONSOLE_LOG" || true
+  tail -n 180 "$LOG_FILE" || true
+  exit 1
+fi
+
+if [[ ! -f "$LOG_FILE" ]]; then
+  echo "The 26.2 client did not create its game log."
+  tail -n 180 "$CONSOLE_LOG" || true
+  exit 1
+fi
+
+COMBINED_LOG="$(mktemp)"
+cat "$CONSOLE_LOG" "$LOG_FILE" > "$COMBINED_LOG"
+
+for mixin in ClientEntityTurnCameraMixin HudPossessionHealthMixin; do
+  if ! grep -F "Mixing $mixin" "$COMBINED_LOG" >/dev/null 2>&1; then
+    echo "The running client did not report applying $mixin."
+    tail -n 180 "$CONSOLE_LOG" || true
+    tail -n 180 "$LOG_FILE" || true
+    rm -f "$COMBINED_LOG"
+    exit 1
+  fi
+  echo "PASS graphical client applied $mixin to the Minecraft 26.2 client."
+done
+
+if grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" >/dev/null 2>&1; then
+  echo "The client log contains a Mixin application or class-loading failure."
+  grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+
+if ! grep -E "Setting user:|Reloading ResourceManager|Minecraft main menu|OpenAL initialized" "$LOG_FILE" >/dev/null 2>&1; then
+  echo "The client loaded mixins but did not reach a recognizable game initialization milestone."
+  tail -n 180 "$LOG_FILE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+
+rm -f "$COMBINED_LOG"
+echo "PASS 26.2 graphical client initialized and applied camera-look and health-HUD mixins without Mixin errors."
