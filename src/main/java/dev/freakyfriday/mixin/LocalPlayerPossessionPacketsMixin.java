@@ -1,7 +1,7 @@
 package dev.freakyfriday.mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
-import com.llamalad7.mixinextras.injector.wrapmethod.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.freakyfriday.mind.ClientPossessionLookRouter;
 import net.minecraft.client.player.LocalPlayer;
