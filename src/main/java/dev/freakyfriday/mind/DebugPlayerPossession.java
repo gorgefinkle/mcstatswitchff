@@ -727,17 +727,39 @@ public final class DebugPlayerPossession {
                 / Math.max(1.0E-6, chickenTowardLength);
 
             if (chickenToward < 0.25 || chickenProgress < 0.10) {
+                // Diagnostic only: after recording the untouched native-goal
+                // result, explicitly request a path through the controller's
+                // normal Mob service accessor under the same controller/body
+                // context. If this moves the Chicken, physical path execution
+                // works and the defect is in Zombie goal selection/dispatch.
+                // We still fail the fixture until native goals do it unaided.
+                boolean directPathAccepted;
+                try (MindBodyContext.Scope ignored =
+                        MindBodyContext.bind(zombieBody, chickenMind)) {
+                    directPathAccepted = zombieBody.getNavigation().moveTo(zombieTarget, 1.0);
+                }
+                Vec3 directPathStart = chickenMind.position();
+                for (int tick = 0; tick < 30; tick++) {
+                    zombieBody.tickCount++;
+                    chickenMind.tickCount++;
+                    MindHostRegistry.tickAssignedController(chickenMind);
+                    MindHostRegistry.tickAssignedController(zombieBody);
+                }
+                Vec3 directPathDisplacement = chickenMind.position().subtract(directPathStart);
+
                 throw new IllegalStateException(
                     "Zombie mind did not drive the Chicken body toward the Villager target in the reciprocal exchange; "
-                        + "toward=" + chickenToward + ", progress=" + chickenProgress
-                        + ", displacement=" + chickenDisplacement
+                        + "nativeToward=" + chickenToward + ", nativeProgress=" + chickenProgress
+                        + ", nativeDisplacement=" + chickenDisplacement
                         + ", controllerTarget=" + (zombieBody.getTargetUnchecked() == null
                             ? "none" : zombieBody.getTargetUnchecked().getType())
                         + ", controllerCanAttackTarget=" + zombieBody.canAttack(zombieTarget)
                         + ", bodyNavigationDone=" + chickenMind.getNavigation().isDone()
                         + ", bodyMoveHasWanted=" + chickenMind.getMoveControl().hasWanted()
                         + ", bodyMoveWanted=(" + chickenMind.getMoveControl().getWantedX()
-                            + "," + chickenMind.getMoveControl().getWantedZ() + ")");
+                            + "," + chickenMind.getMoveControl().getWantedZ() + ")"
+                        + ", directPathAccepted=" + directPathAccepted
+                        + ", directPathDisplacement=" + directPathDisplacement);
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
