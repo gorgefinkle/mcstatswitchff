@@ -83,7 +83,9 @@ assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text
 
 assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert 'PlayerInputBridge.captureLook(player, expectedNpcLookYaw, expectedNpcLookPitch)' in debug_possession
+assert 'verifyServerboundInputRouting(player, npcBody)' in debug_possession
+assert 'ServerboundMovePlayerPacket.PosRot' in debug_possession
+assert 'new ServerboundPlayerInputPacket(input)' in debug_possession
 assert 'accountHeadLeak > 1.0F' in debug_possession
 assert 'PlayerPossessionState.end(p)' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
 assert 'MindSwapSessions.cancel(ctx.getSource().getPlayerOrException()) ? 1 : 0' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
