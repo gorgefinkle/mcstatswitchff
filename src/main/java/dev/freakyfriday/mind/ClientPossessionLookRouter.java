@@ -18,13 +18,30 @@ public final class ClientPossessionLookRouter {
     private ClientPossessionLookRouter() {}
 
     /** @return true when the local-player turn was consumed by a possessed Mob camera. */
+    /**
+     * Vanilla LocalPlayer suppresses movement and key-input packets while its
+     * camera is another entity. During Freaky Friday possession that camera
+     * must be a Mob, while the authenticated account itself remains a
+     * non-spectator LocalPlayer. This predicate is used only by the packet
+     * sender mixin and mouse-look router.
+     */
+    public static boolean shouldForwardPossessionPackets(LocalPlayer account) {
+        if (account == null || account.isSpectator()) return false;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player != account) return false;
+        Entity camera = minecraft.getCameraEntity();
+        return camera instanceof Mob && camera != account;
+    }
+
+    /** @return true when the local-player turn was consumed by a possessed Mob camera. */
     public static boolean route(Entity turningEntity, double mouseX, double mouseY) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer account = minecraft.player;
-        if (account == null || turningEntity != account || account.isSpectator()) return false;
+        if (account == null || turningEntity != account
+                || !shouldForwardPossessionPackets(account)) return false;
 
         Entity camera = minecraft.getCameraEntity();
-        if (!(camera instanceof Mob body) || camera == account) return false;
+        if (!(camera instanceof Mob body)) return false;
 
         // Invoke the Mob's inherited vanilla turn implementation. The client
         // Mixin re-enters for this Mob but immediately falls through because
@@ -33,8 +50,7 @@ public final class ClientPossessionLookRouter {
         body.setYHeadRot(body.getYRot());
         body.setYBodyRot(body.getYRot());
 
-        // Keep WASD movement and the existing ServerboundMovePlayerPacket look
-        // payload relative to the same direction shown by the camera.
+        // Keep the LocalPlayer packet's view angles aligned with the camera.
         account.setYRot(body.getYRot());
         account.setXRot(body.getXRot());
         return true;

@@ -25,6 +25,7 @@
   },
   "client": [
     "HudPossessionHealthMixin",
-    "ClientEntityTurnCameraMixin"
+    "ClientEntityTurnCameraMixin",
+    "LocalPlayerPossessionPacketsMixin"
   ]
 }

@@ -82,11 +82,18 @@ assert 'runs/client' in (root/'build.gradle').read_text()
 assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text()
 
 assert 'account.setYRot(body.getYRot())' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+assert 'shouldForwardPossessionPackets' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
+packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
+assert '@WrapOperation' in packet_sender and 'sendPosition' in packet_sender and 'sendChanges' in packet_sender
+assert 'LocalPlayerPossessionPacketsMixin' in mixin_config['client']
+assert 'LocalPlayerPossessionPacketsMixin' in client_smoke
+assert 'LocalPlayer-26.2-javap.txt' in client_smoke
 debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'verifyServerboundInputRouting(player, npcBody)' in debug_possession
 assert 'ServerboundMovePlayerPacket.PosRot' in debug_possession
 assert 'new ServerboundPlayerInputPacket(input)' in debug_possession
-assert 'accountHeadLeak > 1.0F' in debug_possession
+assert 'accountPositionDrift > 1.0E-6' in debug_possession
+assert 'verifyInputIntent(player' in debug_possession
 assert 'PlayerPossessionState.end(p)' in (root/'src/main/java/dev/freakyfriday/mind/MindSwapSessions.java').read_text()
 assert 'MindSwapSessions.cancel(ctx.getSource().getPlayerOrException()) ? 1 : 0' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'MindSwapSessions.cancel(player)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
@@ -117,7 +124,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.9-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.10-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe

@@ -19,6 +19,18 @@ if [[ -z "$HUD_JAR" || ! -f "$HUD_JAR" ]]; then
 fi
 javap -classpath "$HUD_JAR" -p -c net.minecraft.client.gui.Hud > "$HUD_DUMP"
 echo "HUD bytecode inspection saved to $HUD_DUMP"
+
+PLAYER_DUMP="build/reports/freakyfriday/LocalPlayer-26.2-javap.txt"
+javap -classpath "$HUD_JAR" -p -c net.minecraft.client.player.LocalPlayer > "$PLAYER_DUMP"
+echo "LocalPlayer bytecode inspection saved to $PLAYER_DUMP"
+if ! grep -Fq "sendChanges" "$PLAYER_DUMP" \
+    || ! grep -Fq "sendPosition" "$PLAYER_DUMP" \
+    || ! grep -Fq "isControlledCamera" "$PLAYER_DUMP"; then
+  echo "The mapped 26.2 LocalPlayer bytecode did not contain the expected packet-sender methods/guard."
+  grep -n -E "sendChanges|sendPosition|isControlledCamera|ServerboundPlayerInputPacket|ServerboundMovePlayerPacket" "$PLAYER_DUMP" || true
+  exit 1
+fi
+grep -n -E "sendChanges|sendPosition|isControlledCamera|ServerboundPlayerInputPacket|ServerboundMovePlayerPacket" "$PLAYER_DUMP" | head -n 100 || true
 grep -n -E 'extract(PlayerHealth|HealthLevel|ArmorLevel|FoodLevel|AirLevel|Hearts|Armor)|getCameraPlayer|getHealth|getAttributeValue|getAbsorptionAmount' "$HUD_DUMP" | head -n 100 || true
 
 if ! command -v xvfb-run >/dev/null 2>&1; then
@@ -54,7 +66,7 @@ fi
 COMBINED_LOG="$(mktemp)"
 cat "$CONSOLE_LOG" "$LOG_FILE" > "$COMBINED_LOG"
 
-for mixin in ClientEntityTurnCameraMixin HudPossessionHealthMixin; do
+for mixin in LocalPlayerPossessionPacketsMixin ClientEntityTurnCameraMixin HudPossessionHealthMixin; do
   if ! grep -F "Mixing $mixin" "$COMBINED_LOG" >/dev/null 2>&1; then
     echo "The running client did not report applying $mixin."
     tail -n 180 "$CONSOLE_LOG" || true

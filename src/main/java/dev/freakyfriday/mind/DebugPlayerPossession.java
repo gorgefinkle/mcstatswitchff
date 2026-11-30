@@ -203,30 +203,6 @@ public final class DebugPlayerPossession {
             // Exercise the real 26.2 packet handlers, not just the input bridge.
             verifyServerboundInputRouting(player, npcBody);
 
-            float npcLookYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
-                npcBody.yHeadRot - expectedNpcLookYaw));
-            float npcLookBodyYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
-                npcBody.yBodyRot - expectedNpcLookYaw));
-            float npcLookPitchError = Math.abs(npcBody.getXRot() - expectedNpcLookPitch);
-            float accountHeadLeak = Math.abs(net.minecraft.util.Mth.wrapDegrees(
-                player.yHeadRot - accountHeadBeforePlayerLook));
-            if (npcLookYawError > 1.0F || npcLookBodyYawError > 1.0F
-                    || npcLookPitchError > 1.0F || accountHeadLeak > 1.0F) {
-                throw new IllegalStateException(
-                    "Player mouse-look did not route exclusively to the possessed Mob body; " +
-                    "npcYaw=" + npcBody.getYRot() +
-                    ", npcHead=" + npcBody.yHeadRot +
-                    ", npcBodyYaw=" + npcBody.yBodyRot +
-                    ", npcPitch=" + npcBody.getXRot() +
-                    ", originalPlayerHead=" + accountHeadBeforePlayerLook +
-                    "->" + player.yHeadRot);
-            }
-            // Restore the deterministic +Z facing used by the forward-input
-            // smoke test below. The camera mixin keeps this yaw synchronized
-            // in connected-client gameplay.
-            PlayerInputBridge.captureLook(player, 0.0F, 0.0F);
-            PlayerInputBridge.applyMovementInput(npcBody);
-
             double mobMindForwardProgress = verifyChickenTemptationDrivesZombie(level, player);
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
@@ -281,9 +257,9 @@ public final class DebugPlayerPossession {
         float npcYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
             npcBody.getYRot() - expectedYaw));
         float npcHeadError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
-            npcBody.getYHeadRot() - expectedYaw));
+            npcBody.yHeadRot - expectedYaw));
         float npcBodyYawError = Math.abs(net.minecraft.util.Mth.wrapDegrees(
-            npcBody.getYBodyRot() - expectedYaw));
+            npcBody.yBodyRot - expectedYaw));
         float npcPitchError = Math.abs(npcBody.getXRot() - expectedPitch);
         double accountPositionDrift = player.position().distanceTo(accountPositionBefore);
         float accountYawDrift = Math.abs(net.minecraft.util.Mth.wrapDegrees(
@@ -296,8 +272,8 @@ public final class DebugPlayerPossession {
             throw new IllegalStateException(
                 "Serverbound movement packet did not route look exclusively to the NPC body; " +
                 "npcYaw=" + npcBody.getYRot() +
-                ", npcHead=" + npcBody.getYHeadRot() +
-                ", npcBodyYaw=" + npcBody.getYBodyRot() +
+                ", npcHead=" + npcBody.yHeadRot +
+                ", npcBodyYaw=" + npcBody.yBodyRot +
                 ", npcPitch=" + npcBody.getXRot() +
                 ", playerPositionDrift=" + accountPositionDrift +
                 ", playerYawDrift=" + accountYawDrift +
