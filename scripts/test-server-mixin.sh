@@ -81,8 +81,12 @@ def send_packet(sock, request_id, packet_type, body):
     payload = struct.pack("<ii", request_id, packet_type) + encoded
     sock.sendall(struct.pack("<i", len(payload)) + payload)
 
-sock = socket.create_connection((HOST, PORT), timeout=4)
-sock.settimeout(4)
+# The command channel runs alongside a full modded dedicated server. Give
+# synchronous command handling enough room for occasional slow CI scheduling;
+# a four-second socket timeout caused false negatives even when the same
+# possession smoke passed on immediate rerun.
+sock = socket.create_connection((HOST, PORT), timeout=10)
+sock.settimeout(15)
 send_packet(sock, 41, 3, PASSWORD)
 auth_id, _, _ = read_packet(sock)
 if auth_id != 41:
@@ -164,17 +168,36 @@ def assert_one_concrete_mob_tick_per_world_tick(before, after, label):
     if after[0] <= before[0]:
         raise SystemExit(f"{label}: Creeper fuse did not continue progressing")
 
-initial = sample(command_until(progress_command, lambda response: "DEBUG creeper progress=" in response))
+def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
+    """Poll until the server itself has advanced; do not assume wall-clock sleeps
+    correspond to a fixed number of entity ticks on a loaded CI runner."""
+    last = before
+    for _ in range(attempts):
+        last = sample(command(progress_command))
+        if last[4] - before[4] >= minimum_ticks:
+            return last
+        time.sleep(0.25)
+    raise SystemExit(
+        f"{label}: timed out waiting for {minimum_ticks} server ticks; "
+        f"before={before!r}, after={last!r}"
+    )
+
+# Establish a live, unswapped baseline first. This guards against comparing two
+# samples that were both taken before the newly summoned entity entered its
+# entity-ticking state, which previously produced a misleading 0-vs-0 result.
+baseline_before = sample(command_until(
+    progress_command, lambda response: "DEBUG creeper progress=" in response))
+baseline = sample_after_world_ticks(baseline_before, "Unswapped Creeper baseline")
+assert_one_concrete_mob_tick_per_world_tick(
+    baseline_before, baseline, "Unswapped Creeper baseline")
 
 exchange_command = f"freakyfriday debug-exchange {zombie_selector} {creeper_selector}"
 command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
-time.sleep(0.4)
-during_swap = sample(command_until(progress_command, lambda response: "DEBUG creeper progress=" in response))
-assert_one_concrete_mob_tick_per_world_tick(initial, during_swap, "Creeper mind on Zombie body")
+during_swap = sample_after_world_ticks(baseline, "Creeper mind on Zombie body")
+assert_one_concrete_mob_tick_per_world_tick(baseline, during_swap, "Creeper mind on Zombie body")
 
 command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
-time.sleep(0.4)
-after_reverse = sample(command_until(progress_command, lambda response: "DEBUG creeper progress=" in response))
+after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after reversal")
 assert_one_concrete_mob_tick_per_world_tick(during_swap, after_reverse, "Creeper mind after reversal")
 
 print("PASS Creeper concrete Mob.tick ran exactly once per world tick while on Zombie body and after reversal: "
