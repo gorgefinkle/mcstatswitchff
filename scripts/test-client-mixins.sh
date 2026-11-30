@@ -8,6 +8,19 @@ CONSOLE_LOG="build/reports/freakyfriday/client-mixin-smoke-console.log"
 mkdir -p "$RUN_DIR" "$(dirname "$CONSOLE_LOG")"
 rm -f "$LOG_FILE" "$CONSOLE_LOG"
 
+# Save the exact Mojang-mapped 26.2 HUD bytecode used by this NeoForge build.
+# This keeps Mixin redirects pinned to the method owners/call sites that ship.
+HUD_JAR="$(find build/moddev/artifacts -name 'minecraft-patched-26.2.0.95.jar' -print -quit)"
+HUD_DUMP="build/reports/freakyfriday/Hud-26.2-javap.txt"
+if [[ -z "$HUD_JAR" || ! -f "$HUD_JAR" ]]; then
+  echo "Could not locate the patched Minecraft 26.2 client jar for HUD inspection."
+  find build/moddev/artifacts -maxdepth 1 -type f -name '*.jar' -print || true
+  exit 1
+fi
+javap -classpath "$HUD_JAR" -p -c net.minecraft.client.gui.Hud > "$HUD_DUMP"
+echo "HUD bytecode inspection saved to $HUD_DUMP"
+grep -n -E 'extract(PlayerHealth|HealthLevel|ArmorLevel|FoodLevel|AirLevel|Hearts|Armor)|getCameraPlayer|getHealth|getAttributeValue|getAbsorptionAmount' "$HUD_DUMP" | head -n 100 || true
+
 if ! command -v xvfb-run >/dev/null 2>&1; then
   echo "xvfb-run is required for the graphical-client smoke test."
   exit 1
