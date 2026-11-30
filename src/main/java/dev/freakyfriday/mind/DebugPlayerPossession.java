@@ -200,10 +200,24 @@ public final class DebugPlayerPossession {
                     ", headDelta=" + headDelta + ", controllerDelta=" + controllerHeadDelta);
             }
 
+            // Player mind must still be able to attack its original physical body.
+            if (npcBody.getType() == EntityTypes.ZOMBIE) {
+                verifyPlayerCanAttackOriginalBody(npcBody, player);
+            }
+
             // Exercise the real 26.2 packet handlers, not just the input bridge.
             verifyServerboundInputRouting(player, npcBody);
 
             double mobMindForwardProgress = verifyChickenTemptationDrivesZombie(level, player);
+
+            // Player mind -> NPC body and NPC mind -> Player body must both move.
+            // Give the NPC controller a native MoveControl target for the
+            // ServerPlayer body; natural ticks must move the Player body.
+            if (!(npcBody instanceof Bat)) {
+                npcBody.getNavigation().stop();
+                npcBody.getMoveControl().setWantedPosition(
+                    player.getX() + 6.0, player.getY(), player.getZ(), 1.0);
+            }
 
             MindHostRegistry.startDebugAiPhaseCounter(npcBody);
             aiCounterStarted = true;
@@ -236,6 +250,23 @@ public final class DebugPlayerPossession {
      * ignored; only the rotation and seven digital input values are routed to
      * the possessed NPC body.
      */
+    private static void verifyPlayerCanAttackOriginalBody(Mob playerDrivenBody, ServerPlayer originalBody) {
+        Vec3 originalPosition = originalBody.position();
+        float originalYaw = originalBody.getYRot();
+        float originalPitch = originalBody.getXRot();
+        float originalHealth = originalBody.getHealth();
+        originalBody.snapTo(playerDrivenBody.getX() + 1.25, playerDrivenBody.getY(),
+            playerDrivenBody.getZ(), playerDrivenBody.getYRot(), 0.0F);
+        boolean hit = PlayerBodyActions.attack(playerDrivenBody, originalBody);
+        originalBody.setHealth(originalHealth);
+        originalBody.setDeltaMovement(Vec3.ZERO);
+        originalBody.snapTo(originalPosition.x, originalPosition.y, originalPosition.z,
+            originalYaw, originalPitch);
+        if (!hit) {
+            throw new IllegalStateException(
+                "Player-controlled Mob could not attack the original ServerPlayer body");
+        }
+    }
     private static void verifyServerboundInputRouting(ServerPlayer player, Mob npcBody) {
         Vec3 accountPositionBefore = player.position();
         float accountYawBefore = player.getYRot();
@@ -330,6 +361,7 @@ public final class DebugPlayerPossession {
             + " camera=" + cameraId
             + " cameraMatchesNpc=" + cameraId.equals(npc.getUUID())
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
+            + " playerTakeoverProgress=" + (playerNow.x - session.originalPlayerPosition().x)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
             + " npcForwardDelta=" + npcForwardDelta
             + " npcYDelta=" + (npcNow.y - session.originalNpcPosition().y)

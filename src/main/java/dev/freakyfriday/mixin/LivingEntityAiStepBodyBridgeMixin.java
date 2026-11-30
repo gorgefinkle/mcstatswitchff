@@ -1,7 +1,10 @@
 package dev.freakyfriday.mixin;
 
 import dev.freakyfriday.mind.MindBodyContext;
+import dev.freakyfriday.mind.MobAiStepInvoker;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -38,11 +41,19 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             controller.zza = physicalBody.zza;
         }
 
-        controller.aiStep();
+        // Invoke Mob.aiStep directly rather than a concrete subclass override.
+        // The base Mob pipeline still runs controller AI, while subclass-local
+        // effects remain attached to the physical body's separate body phase.
+        if (controller instanceof Mob mobController) {
+            ((MobAiStepInvoker) (Object) mobController).freakyfriday$invokeMobAiStep();
+        } else {
+            controller.aiStep();
+        }
 
-        // Do not copy the controller's post-travel axes back over the
-        // physical body's freshly queued MoveControl intent. The controller
-        // axes were refreshed from the body at serverAiStep RETURN above.
+        // The controller's redirected travel/move calls have already moved
+        // the ServerPlayer body. A second Player.aiStep would consume the same
+        // physical velocity again and cause damping/rubber-banding.
+        if (physicalBody instanceof ServerPlayer) return;
 
         try (MindBodyContext.BodyAiStepScope ignored =
                 MindBodyContext.physicalBodyAiStep(physicalBody)) {

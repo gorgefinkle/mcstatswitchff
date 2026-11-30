@@ -219,9 +219,8 @@ status_command = "freakyfriday debug-player-possession-status"
 # read-only status command because RCON can return a delayed start response.
 initial_status = command_until(status_command,
                                lambda response: "DEBUG ServerPlayer possession active=true" in response)
-# Allow several natural player/entity ticks so the seeded forward input can
-# move the NPC physical body while the separate account body stays put, and
-# the NPC's own native AI phase must execute on the ServerPlayer body.
+# Allow natural ticks so player input moves the NPC body while the NPC mind's
+# native MoveControl independently moves the original ServerPlayer body.
 for _ in range(12):
     time.sleep(0.2)
     status = command(status_command)
@@ -239,11 +238,15 @@ for required_flag in ("cameraMatchesNpc=true", "playerMindOnNpc=true", "npcMindO
     if required_flag not in status:
         raise SystemExit(f"NPC-to-player possession invariant failed: {required_flag}: {status!r}")
 player_delta = status_number("playerDelta", status)
+player_takeover_progress = status_number("playerTakeoverProgress", status)
 npc_delta = status_number("npcDelta", status)
 npc_forward_delta = status_number("npcForwardDelta", status)
 initial_ai_phases = status_number("npcAiPhases", initial_status)
-if player_delta > 0.10:
-    raise SystemExit(f"Possessed account body moved instead of staying independent: delta={player_delta}")
+if player_delta < 0.10 or player_takeover_progress < 0.10:
+    raise SystemExit(
+        f"NPC mind did not move the original ServerPlayer body: "
+        f"distance={player_delta}, +X progress={player_takeover_progress}"
+    )
 if npc_delta < 0.10:
     raise SystemExit(f"NPC physical body did not respond to captured player input: delta={npc_delta}")
 if npc_forward_delta < 0.10:
@@ -257,9 +260,9 @@ if initial_ai_phases is None or ai_phases <= initial_ai_phases:
         f"NPC native AI did not advance on the ServerPlayer body: "
         f"AI phases {initial_ai_phases} -> {ai_phases}"
     )
-print(f"PASS live ServerPlayer possession: camera follows NPC, ownership maps are inverse, "
-      f"account body remains still ({player_delta:.3f}), NPC body moves ({npc_delta:.3f}) "
-      f"and follows +Z look direction ({npc_forward_delta:.3f}), "
+print(f"PASS live two-way possession: camera follows NPC, ownership maps are inverse, "
+      f"NPC mind moves original Player body ({player_delta:.3f}, +X={player_takeover_progress:.3f}), "
+      f"player mind moves NPC body ({npc_delta:.3f}, +Z={npc_forward_delta:.3f}), "
       f"NPC native AI phases advance ({initial_ai_phases:.0f}->{ai_phases:.0f})")
 
 end_response = command("freakyfriday debug-player-possession-end")

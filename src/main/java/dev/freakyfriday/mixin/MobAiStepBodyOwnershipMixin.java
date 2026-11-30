@@ -8,6 +8,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.gen.Invoker;
+import dev.freakyfriday.mind.MobAiStepInvoker;
 
 /**
  * During a mind-controller aiStep, retain the base LivingEntity AI/physics
@@ -19,14 +21,22 @@ import org.spongepowered.asm.mixin.Mixin;
  * in the separate body phase.
  */
 @Mixin(Mob.class)
-abstract class MobAiStepBodyOwnershipMixin extends LivingEntity {
+abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAiStepInvoker {
     protected MobAiStepBodyOwnershipMixin(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
     }
 
+    @Invoker("aiStep")
+    @Override
+    public abstract void freakyfriday$invokeMobAiStep();
     @WrapMethod(method = "aiStep")
     private void freakyfriday$controllerRunsSharedAiButNotMobBodyUpkeep(Operation<Void> original) {
         Mob controller = (Mob) (Object) this;
+        if (MindBodyContext.isExecutingPhysicalBodyAiStep(controller)) {
+            // Shared movement/physics already ran through the controller.
+            // Concrete subclass code around super.aiStep() still executes.
+            return;
+        }
         if (MindBodyContext.isExecutingController(controller)) {
             // serverAiStep is invoked by LivingEntity.aiStep and remains intact:
             // goals, sensing, navigation, controls and customServerAiStep survive.

@@ -50,9 +50,6 @@ public final class ClientPossessionLookRouter {
         body.setYHeadRot(body.getYRot());
         body.setYBodyRot(body.getYRot());
 
-        // Keep the LocalPlayer packet's view angles aligned with the camera.
-        account.setYRot(body.getYRot());
-        account.setXRot(body.getXRot());
         return true;
     }
 }
