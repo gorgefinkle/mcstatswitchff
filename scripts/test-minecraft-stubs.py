@@ -177,6 +177,9 @@ public float getYHeadRot(){return yHeadRot;}public void setYHeadRot(float value)
 public float getMaxHealth(){var h=attrs.getInstance(BuiltInRegistries.ATTRIBUTE.register("minecraft:max_health"));return h==null?20:(float)h.getValue()-maxHealthPenalty;}
 public float getAbsorptionAmount(){return absorption;}public void setAbsorptionAmount(float value){absorption=value;}
 }''',
+'net/minecraft/world/entity/Mob.java':'''package net.minecraft.world.entity;
+import net.minecraft.server.level.ServerLevel;
+public class Mob extends LivingEntity {public Mob(String name,ServerLevel l){super(name,l);}}''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;
 public class Player extends LivingEntity {private ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
