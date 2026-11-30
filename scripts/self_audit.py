@@ -76,6 +76,12 @@ assert 'cancel ends the active possession and removes the pending selection' in 
 assert 'pending-only selection can be cancelled' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'mouse look is ignored while the server camera is not the possessed body' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'yaw +90 forward targets -X' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'left at yaw +90 targets +Z' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'right at yaw +90 targets -Z' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'sample_after_world_ticks' in (root/'scripts/test-server-mixin.sh').read_text()
+assert 'sock.settimeout(15)' in (root/'scripts/test-server-mixin.sh').read_text()
+
 
 
 
