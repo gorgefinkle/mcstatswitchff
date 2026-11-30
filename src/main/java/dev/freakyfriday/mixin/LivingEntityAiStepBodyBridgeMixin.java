@@ -1,7 +1,8 @@
 package dev.freakyfriday.mixin;
 
 import dev.freakyfriday.mind.MindBodyContext;
-import dev.freakyfriday.mind.MobAiStepInvoker;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -9,25 +10,39 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
+
 /**
  * Runs controller AI and recipient-specific AI in separate phases:
- * - controller.aiStep() keeps the donor's full native decision behavior;
- * - physicalBody.aiStep() keeps species-specific recipient behavior;
- * - shared LivingEntity movement/physics executes only in the controller phase.
+ * - Mob.serverAiStep() runs through the native controller tick before this hook;
+ * - a ServerPlayer recipient uses its own Player.aiStep/travel with controller axes;
+ * - Mob recipients retain the split controller/body aiStep phases.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityAiStepBodyBridgeMixin {
-    @Redirect(
+    @WrapOperation(
         method = "tick",
         at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;aiStep()V")
     )
-    private void freakyfriday$runControllerAndBodyAiSteps(LivingEntity physicalBody) {
+    private void freakyfriday$runControllerAndBodyAiSteps(LivingEntity physicalBody, Operation<Void> original) {
         LivingEntity controller = (LivingEntity) MindBodyContext.controllerFor(physicalBody);
         if (controller == physicalBody) {
             controller.aiStep();
             return;
         }
 
+        if (physicalBody instanceof ServerPlayer player && controller instanceof Mob mobController) {
+            // The NPC's serverAiStep (goals/navigation/MoveControl) has already
+            // produced movement axes on its Mob host. Copy only those intent
+            // values onto the physical Player, then let the Player's own
+            // aiStep/travel resolve yaw, collision, acceleration and movement.
+            // This avoids running Mob travel against a Player and keeps the
+            // actual physical Player rotation authoritative for travel.
+            player.xxa = mobController.xxa;
+            player.yya = mobController.yya;
+            player.zza = mobController.zza;
+            original.call(physicalBody);
+            return;
+        }
         // Mob MoveControl writes movement axes onto the recipient Mob,
         // while the donor's LivingEntity.aiStep reads its own xxa/yya/zza
         // fields directly. Feed those recipient axes into the controller for

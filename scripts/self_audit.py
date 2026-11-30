@@ -130,7 +130,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.13.13-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.13.14-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -177,5 +177,7 @@ print('PASS: resources, metadata, 26.2 mixin registration, and AI host hook sour
 print('NOT TESTED HERE: real NeoForge build/integrated/dedicated server runtime. Run scripts/build_doctor.py separately.')
 
 ai_bridge = (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
-assert 'mobController.xxa = 0.0F' not in ai_bridge and 'mobController.zza = 0.0F' not in ai_bridge
-assert 'Do not zero them' in ai_bridge
+assert '@WrapOperation' in ai_bridge
+assert 'physicalBody instanceof ServerPlayer' in ai_bridge
+assert 'player.xxa = mobController.xxa' in ai_bridge
+assert 'original.call(physicalBody)' in ai_bridge
