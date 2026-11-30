@@ -271,7 +271,7 @@ public final class DebugPlayerPossession {
                 + " mobMindForwardProgress=" + String.format(java.util.Locale.ROOT, "%.3f", mobMindForwardProgress)
                 + " accountEntityRemoved=" + account.isRemoved()
                 + " surrogateDistinct=" + (player != account)
-                + " connectionBoundToAccount=" + (connection.player == account)
+                + " connectionBoundToAccount=" + (account.connection.player == account)
                 + " originalInventoryOnSurrogate=true accountInventoryShowsMob=true"
                 + ". Natural server ticks will now drive both bodies.";
         } catch (RuntimeException failure) {
