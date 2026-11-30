@@ -201,10 +201,10 @@ after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after revers
 assert_one_concrete_mob_tick_per_world_tick(during_swap, after_reverse, "Creeper mind after reversal")
 
 print("PASS Creeper concrete Mob.tick ran exactly once per world tick while on Zombie body and after reversal: "
-      f"fuse={initial[0]:.3f}->{during_swap[0]:.3f}->{after_reverse[0]:.3f}; "
-      f"entityTicks={initial[2]}->{during_swap[2]}->{after_reverse[2]}, "
-      f"nativeTicks={initial[3]}->{during_swap[3]}->{after_reverse[3]}, "
-      f"worldTicks={initial[4]}->{during_swap[4]}->{after_reverse[4]}")
+      f"fuse={baseline_before[0]:.3f}->{baseline[0]:.3f}->{during_swap[0]:.3f}->{after_reverse[0]:.3f}; "
+      f"entityTicks={baseline_before[2]}->{baseline[2]}->{during_swap[2]}->{after_reverse[2]}, "
+      f"nativeTicks={baseline_before[3]}->{baseline[3]}->{during_swap[3]}->{after_reverse[3]}, "
+      f"worldTicks={baseline_before[4]}->{baseline[4]}->{during_swap[4]}->{after_reverse[4]}")
 
 # Exercise the same possession transaction used by the book's NPC-to-player
 # route, with a real ServerPlayer registered on the live dedicated server.
