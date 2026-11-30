@@ -585,40 +585,41 @@ public final class DebugPlayerPossession {
 
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
-                // Run each reciprocal direction as its own controlled phase.
-                // Chicken TemptGoal should follow the nearby seed-holding
-                // Player surrogate first.
+                // Both physical bodies are ticked every simulated world step,
+                // matching ServerLevel's real entity dispatch. First prove the
+                // Chicken mind follows the seed-holding Player surrogate.
                 for (int tick = 0; tick < 60; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
+                    MindHostRegistry.tickAssignedController(chickenMind);
                 }
 
-                Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
-                double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
+                Vec3 zombieFirstPhaseDisplacement = zombieBody.position().subtract(zombieStart);
+                double zombieFirstPhaseProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
                 double towardZx = player.getX() - zombieStart.x;
                 double towardZz = player.getZ() - zombieStart.z;
                 double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
-                double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
-                    / Math.max(1.0E-6, zombieTowardLength);
-
-                if (zombieToward < 0.25 || zombieProgress < 0.25) {
+                double zombieToward = (zombieFirstPhaseDisplacement.x * towardZx
+                    + zombieFirstPhaseDisplacement.z * towardZz) / Math.max(1.0E-6, zombieTowardLength);
+                if (zombieToward < 0.25 || zombieFirstPhaseProgress < 0.25) {
                     throw new IllegalStateException(
                         "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
-                            + "toward=" + zombieToward + ", progress=" + zombieProgress
-                            + ", displacement=" + zombieDisplacement);
+                            + "toward=" + zombieToward + ", progress=" + zombieFirstPhaseProgress
+                            + ", displacement=" + zombieFirstPhaseDisplacement);
                 }
 
-                // The Zombie brain's nearest-target goal naturally prioritizes
-                // a nearby Player above a Villager. Move the surrogate away
-                // only after the Chicken/Player stimulus has passed, ensuring
-                // the reciprocal phase selects the Villager as its nearest
-                // hostile target rather than chasing the Player again.
+                // The Zombie brain naturally prefers a nearby Player over a
+                // Villager. Move the Player surrogate outside its follow range
+                // only after the Chicken stimulus passes, then keep ticking
+                // both exchanged bodies together so this still models the
+                // normal paired world-tick dispatch.
                 player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
 
                 for (int tick = 0; tick < 60; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
+                    MindHostRegistry.tickAssignedController(zombieBody);
                     MindHostRegistry.tickAssignedController(chickenMind);
                 }
             } finally {
