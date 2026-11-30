@@ -159,6 +159,10 @@ public final class DebugPlayerPossession {
             // single bijection and the camera must stay attached to the NPC.
             account.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
             PlayerPossessionState.validateOrEnd(player);
+            if (player.gameMode.getGameModeForPlayer() != GameType.SURVIVAL) {
+                throw new IllegalStateException(
+                    "Surrogate Player body did not inherit the account's Creative -> Survival transition");
+            }
             if (!PlayerPossessionState.isActive(player)
                     || account.getCamera() != npcBody
                     || !MindBodyBindings.controllerForBody(player.getUUID()).equals(npcBody.getUUID())

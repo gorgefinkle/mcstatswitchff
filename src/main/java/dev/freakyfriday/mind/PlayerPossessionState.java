@@ -256,6 +256,16 @@ public final class PlayerPossessionState {
             return;
         }
 
+        // The authenticated player may change gamemode while controlling the
+        // Mob body (for example Creative -> Survival). The displaced Player
+        // body is still a real ServerPlayer and must inherit those live rules:
+        // otherwise Mob.canAttack correctly treats a Creative surrogate as
+        // invulnerable and cancellation would restore the stale old mode.
+        net.minecraft.world.level.GameType accountMode = account.gameMode.getGameModeForPlayer();
+        if (session.surrogate().gameMode.getGameModeForPlayer() != accountMode) {
+            session.surrogate().gameMode.changeGameModeForPlayer(accountMode);
+        }
+
         if (account.getCamera() != session.npcBody())
             account.setCamera(session.npcBody());
     }
