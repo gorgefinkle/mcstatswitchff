@@ -40,9 +40,6 @@ abstract class MobServerAiStepMixin {
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void freakyfriday$observeOrSuppressPhysicalBodyAi(CallbackInfo callback) {
         Mob mob = (Mob) (Object) this;
-        if (MindBodyContext.isExecutingController(mob)) {
-            DebugPlayerPossession.refreshControllerMovementProbe(mob);
-        }
         // The physical recipient's separate subclass phase must not run its
         // autonomous server AI a second time. A player-driven body is handled
         // more selectively below so customServerAiStep and jump physics live.
@@ -146,7 +143,16 @@ abstract class MobServerAiStepMixin {
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/ai/navigation/PathNavigation;tick()V"))
     private void freakyfriday$suppressPlayerNavigation(PathNavigation navigation) {
-        if (!freakyfriday$isPlayerDrivenBody((Mob) (Object) this)) navigation.tick();
+        Mob controller = (Mob) (Object) this;
+        if (!freakyfriday$isPlayerDrivenBody(controller)) {
+            navigation.tick();
+            // The test probe is issued after PathNavigation.tick() so its
+            // MoveControl request survives until the following MoveControl.tick().
+            // Normal gameplay is unaffected unless the operator-only fixture
+            // has explicitly installed a movement probe.
+            if (MindBodyContext.isExecutingController(controller))
+                DebugPlayerPossession.refreshControllerMovementProbe(controller);
+        }
     }
 
     @Redirect(method = "serverAiStep",

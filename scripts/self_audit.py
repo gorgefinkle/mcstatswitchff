@@ -176,6 +176,6 @@ subprocess.run([sys.executable, str(root/'scripts/test-version-profiles.py')], c
 print('PASS: resources, metadata, 26.2 mixin registration, and AI host hook source wiring')
 print('NOT TESTED HERE: real NeoForge build/integrated/dedicated server runtime. Run scripts/build_doctor.py separately.')
 
-const aiBridge=(root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
-assert 'mobController.xxa = 0.0F' not in aiBridge and 'mobController.zza = 0.0F' not in aiBridge
-assert 'Do not zero them' in aiBridge
+ai_bridge = (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
+assert 'mobController.xxa = 0.0F' not in ai_bridge and 'mobController.zza = 0.0F' not in ai_bridge
+assert 'Do not zero them' in ai_bridge
