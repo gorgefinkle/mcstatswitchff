@@ -144,7 +144,7 @@ public final class DebugPlayerPossession {
                     || level.getEntity(player.getUUID()) != player
                     || player.getId() == account.getId()
                     || player.getUUID().equals(account.getUUID())
-                    || connection.player != account
+                    || account.connection.player != account
                     || server.getPlayerList().getPlayer(profileId) != account
                     || account.getCamera() != npcBody
                     || player.getInventory() == account.getInventory()
@@ -443,7 +443,7 @@ public final class DebugPlayerPossession {
             + " surrogateEntityInLevel=" + (player.level().getEntity(player.getUUID()) == player)
             + " identityDistinct=" + (!session.account().getUUID().equals(player.getUUID()) && session.account().getId() != player.getId())
             + " connectionBoundToAccount=" + (player.connection.player == session.account())
-            + " accountPlayerListRetained=" + (player.getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account())
+            + " accountPlayerListRetained=" + (session.level().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account())
             + " surrogateRetainsOriginalDiamond=" + (player.getInventory().getItem(0).getItem() == Items.DIAMOND)
             + " accountInventoryShowsMob=" + session.account().getInventory().getItem(0).isEmpty()
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
@@ -484,7 +484,7 @@ public final class DebugPlayerPossession {
         ServerPlayer account = session.account();
         boolean originalRestored = !account.isRemoved()
             && session.level().getEntity(account.getUUID()) == account
-            && player.getServer().getPlayerList().getPlayer(account.getUUID()) == account
+            && session.level().getServer().getPlayerList().getPlayer(account.getUUID()) == account
             && player.connection.player == account
             && account.getCamera() == account;
         if (!cancelled || PlayerPossessionState.isActive(session.account()) || !originalRestored || !player.isRemoved()) {
@@ -515,7 +515,7 @@ public final class DebugPlayerPossession {
             + player.getUUID() + " npc=" + session.npcBody().getUUID()
             + " originalAccountRestored=" + (!session.account().isRemoved()
                 && session.level().getEntity(session.account().getUUID()) == session.account()
-                && session.player().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account()
+                && session.level().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account()
                 && session.player().connection.player == session.account())
             + " surrogateRemoved=" + session.player().isRemoved()
             + " originalInventoryRestored=" + (account.getInventory().getItem(0).getItem() == Items.DIAMOND);

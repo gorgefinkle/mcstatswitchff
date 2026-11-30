@@ -64,7 +64,7 @@ public final class PlayerPossessionState {
 
         UUID surrogateId = UUID.randomUUID();
         com.mojang.authlib.GameProfile bodyProfile =
-            new com.mojang.authlib.GameProfile(surrogateId, account.getGameProfile().getName());
+            new com.mojang.authlib.GameProfile(surrogateId, account.getGameProfile().name());
         ServerPlayer surrogate = new ServerPlayer(
             level.getServer(), level, bodyProfile, account.clientInformation());
 
