@@ -39,6 +39,13 @@ abstract class PlayerPossessionTickMixin {
             // Vanilla Player.tick still owns account-body lifecycle. Its
             // LivingEntity.aiStep is bridged to the NPC controller below.
             original.call();
+
+            // 26.2 runs ServerPlayer.doTick inside the connection's
+            // tickPlayer record/simulate/snap-back bracket. Mob AI movement
+            // above is real physical movement, but the bracket would roll its
+            // position back unless we refresh the accepted movement baseline
+            // after the possessed Player tick has completed.
+            serverPlayer.connection.resetPosition();
         }
     }
 }
