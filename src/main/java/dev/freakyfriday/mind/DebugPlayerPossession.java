@@ -758,7 +758,8 @@ public final class DebugPlayerPossession {
                 + " accountEntityRemoved=" + account.isRemoved()
                 + " surrogateDistinct=" + (player != account)
                 + " connectionBoundToAccount=" + (account.connection.player == account)
-                + " originalInventoryOnSurrogate=true accountInventoryShowsMob=true"
+                + " originalInventoryOnSurrogate=" + (player.getInventory().getItem(0).getItem() == Items.DIAMOND)
+                + " accountInventoryShowsMob=" + BodyInventoryRegistry.accountViewMatchesBody(npcBody, account)
                 + ". Natural server ticks will now drive both bodies.";
         } catch (RuntimeException failure) {
             if (aiCounterStarted) MindHostRegistry.stopDebugAiPhaseCounter(npcBody);
@@ -991,7 +992,11 @@ public final class DebugPlayerPossession {
             + " connectionBoundToAccount=" + (player.connection.player == session.account())
             + " accountPlayerListRetained=" + (session.level().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account())
             + " surrogateRetainsOriginalDiamond=" + (player.getInventory().getItem(0).getItem() == Items.DIAMOND)
-            + " accountInventoryShowsMob=" + session.account().getInventory().getItem(0).isEmpty()
+            + " accountInventoryShowsMob=" + BodyInventoryRegistry.accountViewMatchesBody(npc, session.account())
+            + " accountSlot0=" + session.account().getInventory().getItem(0).getItem()
+            + " accountSlot0Count=" + session.account().getInventory().getItem(0).getCount()
+            + " npcMainHand=" + npc.getItemBySlot(EquipmentSlot.MAINHAND).getItem()
+            + " npcMainHandCount=" + npc.getItemBySlot(EquipmentSlot.MAINHAND).getCount()
             + " playerDelta=" + distance(session.originalPlayerPosition(), playerNow)
             + " playerTakeoverProgress=" + (playerNow.x - session.originalPlayerPosition().x)
             + " npcDelta=" + distance(session.originalNpcPosition(), npcNow)
