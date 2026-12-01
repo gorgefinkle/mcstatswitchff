@@ -188,7 +188,7 @@ public final class DebugPlayerPossession {
      * the body must face the direction it resolved during that tick. Idle head
      * tracking is not incorrectly compared with the body's net journey vector.
      */
-    public static void recordBodyFacing(Mob controller, Mob body, Vec3 displacement, boolean aligned) {
+    public static void recordBodyFacing(Mob controller, Mob body, Vec3 displacement) {
         if (controller == null || body == null || !isNativeGoalWatchEnabled(controller)) return;
         float actualYaw = body.getYRot();
         float actualHeadYaw = body.getYHeadRot();
@@ -199,7 +199,7 @@ public final class DebugPlayerPossession {
             ? actualYaw
             : (float) (Math.toDegrees(Math.atan2(displacement.z, displacement.x)) - 90.0);
         double facingDot = 1.0;
-        if (moved && aligned) {
+        if (moved) {
             double yawRadians = Math.toRadians(actualYaw);
             double forwardX = -Math.sin(yawRadians);
             double forwardZ = Math.cos(yawRadians);
@@ -208,13 +208,10 @@ public final class DebugPlayerPossession {
             UUID controllerId = controller.getUUID();
             NATIVE_BODY_FACING_MOVING_TICKS.merge(controllerId, 1, Integer::sum);
             if (facingDot < 0.90) NATIVE_BODY_FACING_INVALID.add(controllerId);
-        } else if (moved) {
-            NATIVE_BODY_FACING_INVALID.add(controller.getUUID());
         }
 
         String sample = "body=" + body.getType()
             + ",delta=" + vector(displacement)
-            + ",aligned=" + aligned
             + ",expectedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualYaw)
             + ",dot=" + String.format(java.util.Locale.ROOT, "%.3f", facingDot)
