@@ -21,6 +21,7 @@
     "MobAiStepBodyOwnershipMixin",
     "MobHeadRotationBodyMixin",
     "LookControlBodyContextMixin",
+    "MoveControlBodyContextMixin",
     "EntityRotationAccessor",
     "EntityRemovalInvoker"
   ],
