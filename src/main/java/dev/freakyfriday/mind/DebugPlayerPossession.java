@@ -1060,6 +1060,8 @@ public final class DebugPlayerPossession {
             String chickenMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(chickenMind);
             String zombieBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(zombieBody);
             String chickenBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(chickenMind);
+            String zombieLookControlTrace = DebugPlayerPossession.nativeLookControlState(zombieBody);
+            String chickenLookControlTrace = DebugPlayerPossession.nativeLookControlState(chickenMind);
             boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
             boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
@@ -1145,6 +1147,8 @@ public final class DebugPlayerPossession {
                         + ", chickenNativeAiPipeline=" + chickenNativeAiPipeline
                         + ", zombieMeleeGoalProbe=" + zombieMeleeGoalProbe
                         + ", chickenMeleeGoalProbe=" + chickenMeleeGoalProbe
+                        + ", zombieLookControlTrace=" + zombieLookControlTrace
+                        + ", chickenLookControlTrace=" + chickenLookControlTrace
                         + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
                         + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
                         + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()
@@ -1171,7 +1175,9 @@ public final class DebugPlayerPossession {
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
                         + ", zombieBodyFacingTrace=" + zombieBodyFacingTrace
-                        + ", chickenBodyFacingTrace=" + chickenBodyFacingTrace);
+                        + ", chickenBodyFacingTrace=" + chickenBodyFacingTrace
+                        + ", zombieLookControlTrace=" + zombieLookControlTrace
+                        + ", chickenLookControlTrace=" + chickenLookControlTrace);
             }
             return zombieProgress;
         } finally {
