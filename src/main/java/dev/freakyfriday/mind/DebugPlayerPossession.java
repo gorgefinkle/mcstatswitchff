@@ -684,6 +684,16 @@ public final class DebugPlayerPossession {
             double zombieDistanceBefore = zombieBody.distanceTo(player);
             double chickenDistanceBefore = chickenMind.distanceTo(zombieTarget);
 
+            // Baseline the physical Chicken navigator before any mind exchange.
+            // This distinguishes an unloaded/unwalkable test arena from a
+            // broken controller -> physical-body service redirect.
+            boolean baselineEntityPathAccepted =
+                chickenMind.getNavigation().moveTo(zombieTarget, 1.0);
+            chickenMind.getNavigation().stop();
+            boolean baselineCoordinatePathAccepted =
+                chickenMind.getNavigation().moveTo(108.5, 64.0, 4.5, 1.0);
+            chickenMind.getNavigation().stop();
+
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
                 // Both physical bodies are ticked every simulated world step,
@@ -791,6 +801,8 @@ public final class DebugPlayerPossession {
                         + ", directEntityPathAccepted=" + directEntityPathAccepted
                         + ", directCoordinatePathAccepted=" + directCoordinatePathAccepted
                         + ", directPathDisplacement=" + directPathDisplacement
+                        + ", baselineEntityPathAccepted=" + baselineEntityPathAccepted
+                        + ", baselineCoordinatePathAccepted=" + baselineCoordinatePathAccepted
                         + ", physicalOnGround=" + chickenMind.onGround()
                         + ", physicalNoGravity=" + chickenMind.isNoGravity()
                         + ", controllerOnGround=" + zombieBody.onGround()
