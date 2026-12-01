@@ -66,6 +66,8 @@ public final class CategoryPickerNetworking {
   }
 }''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
 /** Synthetic-harness stand-in only; real live-server fixture is compiled by Gradle. */
 public final class DebugPlayerPossession {
  public static String start(Object server, Object level, Object body) {
@@ -79,6 +81,11 @@ public final class DebugPlayerPossession {
  }
  public static void recordControllerMovement(Object controller) {}
  public static void refreshControllerMovementProbe(Object controller) {}
+ public static void watchNativeGoals(Mob controller) {}
+ public static boolean isNativeGoalWatchEnabled(Mob controller) { return false; }
+ public static void recordNativeGoalState(Mob controller,String kind,GoalSelector selector) {}
+ public static String nativeGoalState(Mob controller) { return "synthetic"; }
+ public static void stopNativeGoalsWatch(Mob controller) {}
 }''',
 'net/minecraft/resources/Identifier.java':'''package net.minecraft.resources;
 public record Identifier(String id) { public static Identifier parse(String id){if(id==null||!id.contains(":"))throw new IllegalArgumentException("bad id");return new Identifier(id);} public static Identifier withDefaultNamespace(String path){return new Identifier("minecraft:"+path);} public static Identifier tryParse(String id){return parse(id);} public String toString(){return id;} }''',
@@ -374,6 +381,11 @@ public @interface Mixin { Class<?>[] value() default {}; String[] targets() defa
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target({ElementType.FIELD,ElementType.METHOD})
 public @interface Shadow {}
+''',
+'org/spongepowered/asm/mixin/Final.java':'''package org.spongepowered.asm.mixin;
+import java.lang.annotation.*;
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD)
+public @interface Final {}
 ''',
 'org/spongepowered/asm/mixin/Unique.java':'''package org.spongepowered.asm.mixin;
 import java.lang.annotation.*;
