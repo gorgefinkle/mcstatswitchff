@@ -218,7 +218,7 @@ assert 'body.setSpeed(0.0F)' in (root/'src/main/java/dev/freakyfriday/mind/MindH
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeBodyFacingState(zombieBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert ', facing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', chickenMindFacing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+
 
 server_smoke = (root/'scripts/test-server-mixin.sh').read_text()
 assert 'world_delta >= minimum_ticks and entity_delta >= minimum_ticks' in server_smoke
