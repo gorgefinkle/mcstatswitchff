@@ -146,7 +146,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.36-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.37-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -228,6 +228,7 @@ assert 'Vec3 velocity = body.getDeltaMovement();' in (root/'src/main/java/dev/fr
 assert 'body.setDeltaMovement(0.0, velocity.y, 0.0);' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'chickenVelocityBeforeExchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'Outgoing horizontal momentum leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert '+ " originalAccountRestored=" + originalRestored' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'exchangeMobControllers(first, second);' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 inventory_source = (root/'src/main/java/dev/freakyfriday/mind/BodyInventoryRegistry.java').read_text()

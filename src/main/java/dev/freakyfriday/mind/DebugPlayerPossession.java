@@ -1066,10 +1066,10 @@ public final class DebugPlayerPossession {
             player.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
         return "DEBUG ServerPlayer possession ended and controller bindings reversed for player="
             + player.getUUID() + " npc=" + session.npcBody().getUUID()
-            + " originalAccountRestored=" + (!session.account().isRemoved()
-                && session.level().getEntity(session.account().getUUID()) == session.account()
-                && session.level().getServer().getPlayerList().getPlayer(session.account().getUUID()) == session.account()
-                && session.player().connection.player == session.account())
+            // Report the invariant captured before intentionally disconnecting
+            // the shared fake-player connection above. Recomputing it here
+            // would report false because that disconnect removes the account.
+            + " originalAccountRestored=" + originalRestored
             + " surrogateRemoved=" + session.player().isRemoved()
             + " originalInventoryRestored=" + (account.getInventory().getItem(0).getItem() == Items.DIAMOND);
     }
