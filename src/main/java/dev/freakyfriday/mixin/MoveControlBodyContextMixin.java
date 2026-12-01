@@ -23,14 +23,13 @@ abstract class MoveControlBodyContextMixin {
     @Shadow protected double speedModifier;
     @Shadow protected float strafeForwards;
     @Shadow protected float strafeRight;
-    @Shadow protected MoveControl.Operation operation;
 
     private void freakyfriday$record(String stage) {
         DebugPlayerPossession.recordMoveControlState(
             this.mob, stage,
             this.wantedX, this.wantedY, this.wantedZ, this.speedModifier,
             this.strafeForwards, this.strafeRight,
-            String.valueOf(this.operation),
+            ((MoveControl) (Object) this).hasWanted() ? "WANTED_POSITION" : "NO_WANTED_POSITION",
             ((MoveControl) (Object) this).hasWanted());
     }
 
