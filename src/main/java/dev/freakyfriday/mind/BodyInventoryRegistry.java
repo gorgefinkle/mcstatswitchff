@@ -97,6 +97,34 @@ public final class BodyInventoryRegistry {
             : ItemStack.EMPTY;
     }
 
+    /**
+     * Verifies that the authenticated account's vanilla inventory menu is a
+     * faithful projection of the Mob's virtual storage and equipped items.
+     * An occupied slot is not a failure: it must match the Mob's actual item.
+     */
+    public static boolean accountViewMatchesBody(Mob body, ServerPlayer account) {
+        if (body == null || account == null) return false;
+        BodyInventory state = INVENTORIES.get(body.getUUID());
+        if (state == null || !state.initialized) return false;
+
+        Inventory view = account.getInventory();
+        int selected = Math.max(0, Math.min(state.selectedSlot, 8));
+        if (view.getSelectedSlot() != selected) return false;
+
+        int mainSlots = Math.min(36, view.getContainerSize());
+        for (int slot = 0; slot < mainSlots; slot++) {
+            if (!ItemStack.matches(view.getItem(slot), state.storage.get(slot))) return false;
+        }
+        if (!ItemStack.matches(view.getItem(selected),
+                body.getItemBySlot(EquipmentSlot.MAINHAND))) return false;
+
+        return ItemStack.matches(getOrEmpty(view, 36), body.getItemBySlot(EquipmentSlot.FEET))
+            && ItemStack.matches(getOrEmpty(view, 37), body.getItemBySlot(EquipmentSlot.LEGS))
+            && ItemStack.matches(getOrEmpty(view, 38), body.getItemBySlot(EquipmentSlot.CHEST))
+            && ItemStack.matches(getOrEmpty(view, 39), body.getItemBySlot(EquipmentSlot.HEAD))
+            && ItemStack.matches(getOrEmpty(view, 40), body.getItemBySlot(EquipmentSlot.OFFHAND));
+    }
+
     public static int nonEmptySlots(Mob body) {
         if (body == null) return 0;
         BodyInventory state = INVENTORIES.get(body.getUUID());
