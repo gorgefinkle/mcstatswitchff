@@ -221,8 +221,10 @@ assert 'nativeMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/De
 assert 'recordMovementTranslation' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'serverAiStep:after-copy' in (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
 assert 'LivingEntity.travel:input' in (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
-assert ', moveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', travelTranslation=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', zombieMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', chickenMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', zombieMindTravel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', chickenMindTravel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
 
 
