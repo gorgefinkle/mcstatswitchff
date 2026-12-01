@@ -146,7 +146,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.33-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.34-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -225,6 +225,13 @@ assert 'clearOutgoingMovementIntent(second)' in (root/'src/main/java/dev/freakyf
 assert 'body.getNavigation().stop()' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'body.setSpeed(0.0F)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+inventory_source = (root/'src/main/java/dev/freakyfriday/mind/BodyInventoryRegistry.java').read_text()
+debug_possession = (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'accountViewMatchesBody' in inventory_source
+assert 'ItemStack.matches(view.getItem(selected)' in inventory_source
+assert 'BodyInventoryRegistry.accountViewMatchesBody(npc, session.account())' in debug_possession
+assert 'session.account().getInventory().getItem(0).isEmpty()' not in debug_possession
+
 assert 'nativeBodyFacingState(zombieBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert ', moveControlFacing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
