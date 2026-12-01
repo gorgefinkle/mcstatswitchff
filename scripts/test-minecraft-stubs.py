@@ -96,6 +96,8 @@ public final class DebugPlayerPossession {
  public static String nativeMoveControlState(Mob controller) { return "synthetic"; }
  public static void recordMovementTranslation(Mob controller,Mob body,String stage,Object travelInput) {}
  public static String nativeMovementTranslationState(Mob controller) { return "synthetic"; }
+ public static void recordEntityMoveTranslation(Mob controller,Mob body,String type,Object requested,Object before,Object after) {}
+ public static String nativeEntityMoveTranslationState(Mob controller) { return "synthetic"; }
  public static void logNativeMovementTranslation(String label,String moveTrace,String translationTrace) {}
  public static boolean nativeBodyFacingValid(Mob controller) { return true; }
  public static void recordMeleeGoalProbe(Mob controller,String goalName,boolean canUse,long lastCanUseCheck) {}
