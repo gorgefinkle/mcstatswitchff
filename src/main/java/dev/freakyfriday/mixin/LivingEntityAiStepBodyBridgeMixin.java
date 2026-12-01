@@ -1,6 +1,7 @@
 package dev.freakyfriday.mixin;
 
 import dev.freakyfriday.mind.MindBodyContext;
+import dev.freakyfriday.mind.DebugPlayerPossession;
 import dev.freakyfriday.mind.MobAiStepInvoker;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -32,6 +33,11 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
     )
     private void freakyfriday$skipMobTravelForPlayerRecipient(
             LivingEntity controller, net.minecraft.world.phys.Vec3 input, Operation<Void> original) {
+        if (controller instanceof Mob mob && MindBodyContext.isExecutingController(mob)
+                && MindBodyContext.bodyFor(mob) instanceof Mob bodyMob) {
+            DebugPlayerPossession.recordMovementTranslation(
+                mob, bodyMob, "LivingEntity.travel:input", input);
+        }
         if (controller instanceof Mob mob
                 && MindBodyContext.isExecutingController(mob)
                 && MindBodyContext.bodyFor(mob) instanceof ServerPlayer) {
