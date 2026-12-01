@@ -9,6 +9,7 @@
     "LivingEntityAiStepBodyBridgeMixin",
     "MobBodyServicesMixin",
     "MobServerAiStepMixin",
+    "MeleeAttackGoalProbeMixin",
     "EntityBodyContextMixin",
     "LivingEntityBodyContextMixin",
     "PlayerPossessionTickMixin",
