@@ -1268,15 +1268,19 @@ public final class DebugPlayerPossession {
                         + ", chickenPosition=" + chickenMind.position()
                         + ", zombiePosition=" + zombieBody.position());
             }
-            // Seed distinct outgoing movement commands on both physical bodies.
-            // The exchange transaction must discard these before either incoming
-            // mind is allowed to consume movement axes or a stale path.
+            // Seed distinct outgoing movement commands and horizontal momentum
+            // on both physical bodies. The exchange must discard axes, stale
+            // navigation, and horizontal drift while retaining vertical motion.
             chickenMind.xxa = 0.19F;
             chickenMind.yya = 0.03F;
             chickenMind.zza = 0.23F;
             zombieBody.xxa = -0.17F;
             zombieBody.yya = 0.02F;
             zombieBody.zza = -0.21F;
+            Vec3 chickenVelocityBeforeExchange = new Vec3(0.31, 0.07, -0.23);
+            Vec3 zombieVelocityBeforeExchange = new Vec3(-0.27, -0.04, 0.19);
+            chickenMind.setDeltaMovement(chickenVelocityBeforeExchange);
+            zombieBody.setDeltaMovement(zombieVelocityBeforeExchange);
 
             DebugPlayerPossession.watchNativeGoals(chickenMind);
             DebugPlayerPossession.watchNativeGoals(zombieBody);
@@ -1287,6 +1291,19 @@ public final class DebugPlayerPossession {
                     "Outgoing movement axes leaked across exchange; "
                         + "chickenAxes=" + chickenMind.xxa + "," + chickenMind.yya + "," + chickenMind.zza
                         + ", zombieAxes=" + zombieBody.xxa + "," + zombieBody.yya + "," + zombieBody.zza);
+            }
+            Vec3 chickenVelocityAfterExchange = chickenMind.getDeltaMovement();
+            Vec3 zombieVelocityAfterExchange = zombieBody.getDeltaMovement();
+            if (Math.abs(chickenVelocityAfterExchange.x) > 1.0E-7
+                    || Math.abs(chickenVelocityAfterExchange.z) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.x) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.z) > 1.0E-7
+                    || Math.abs(chickenVelocityAfterExchange.y - chickenVelocityBeforeExchange.y) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.y - zombieVelocityBeforeExchange.y) > 1.0E-7) {
+                throw new IllegalStateException(
+                    "Outgoing horizontal momentum leaked across exchange or vertical velocity was not preserved; "
+                        + "chickenVelocity=" + chickenVelocityBeforeExchange + "->" + chickenVelocityAfterExchange
+                        + ", zombieVelocity=" + zombieVelocityBeforeExchange + "->" + zombieVelocityAfterExchange);
             }
             try {
                 for (int tick = 0; tick < 100; tick++) {

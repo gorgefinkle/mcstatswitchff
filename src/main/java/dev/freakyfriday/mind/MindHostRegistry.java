@@ -157,9 +157,11 @@ public final class MindHostRegistry {
     }
 
     /**
-     * Navigation paths, MoveControl speed and LivingEntity movement axes are
-     * one-tick commands from the outgoing mind, not durable physical-body
-     * state. They must not be reinterpreted as input from the incoming mind.
+     * Navigation paths, MoveControl speed, movement axes, and horizontal
+     * momentum are transient commands from the outgoing mind. They must not
+     * be reinterpreted as input from the incoming mind. Preserve vertical
+     * velocity so gravity, falling, and an existing jump remain physical-body
+     * state rather than being silently cancelled by a mind exchange.
      */
     private static void clearOutgoingMovementIntent(Mob body) {
         body.getNavigation().stop();
@@ -167,6 +169,8 @@ public final class MindHostRegistry {
         body.xxa = 0.0F;
         body.yya = 0.0F;
         body.zza = 0.0F;
+        Vec3 velocity = body.getDeltaMovement();
+        body.setDeltaMovement(0.0, velocity.y, 0.0);
     }
 
     /**
@@ -176,14 +180,14 @@ public final class MindHostRegistry {
     public static void debugExchangeControllers(Mob first, Mob second) {
         if (first == null || second == null) throw new IllegalArgumentException("Two Mob bodies are required");
         if (first == second) throw new IllegalArgumentException("Choose two different Mob bodies");
-        registerHost(first);
-        registerHost(second);
-        MindBodyBindings.Exchange exchange = MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
-        UUID firstControllerNow = MindBodyBindings.controllerForBody(exchange.firstBody());
-        UUID secondControllerNow = MindBodyBindings.controllerForBody(exchange.secondBody());
+        UUID firstBody = first.getUUID();
+        UUID secondBody = second.getUUID();
+        exchangeMobControllers(first, second);
+        UUID firstControllerNow = MindBodyBindings.controllerForBody(firstBody);
+        UUID secondControllerNow = MindBodyBindings.controllerForBody(secondBody);
         LOGGER.info("Freaky Friday DEBUG exchange result: body {} ({}) now runs controller {} ({}); body {} ({}) now runs controller {} ({})",
-            exchange.firstBody(), first.getType(), firstControllerNow, typeOf(firstControllerNow),
-            exchange.secondBody(), second.getType(), secondControllerNow, typeOf(secondControllerNow));
+            firstBody, first.getType(), firstControllerNow, typeOf(firstControllerNow),
+            secondBody, second.getType(), secondControllerNow, typeOf(secondControllerNow));
     }
 
     private static String typeOf(UUID controllerId) {
