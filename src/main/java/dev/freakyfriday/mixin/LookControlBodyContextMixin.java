@@ -1,12 +1,17 @@
 package dev.freakyfriday.mixin;
 
 import dev.freakyfriday.mind.MindBodyContext;
+import dev.freakyfriday.mind.DebugPlayerPossession;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * LookControl writes rotation fields directly in 26.2. Those writes bypass
@@ -14,6 +19,33 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(targets = "net.minecraft.world.entity.ai.control.LookControl")
 abstract class LookControlBodyContextMixin {
+    @Shadow @Final protected Mob mob;
+    @Shadow protected double wantedX;
+    @Shadow protected double wantedY;
+    @Shadow protected double wantedZ;
+    @Shadow public abstract boolean isLookingAtTarget();
+
+    @Inject(method = "setLookAt(Lnet/minecraft/world/entity/Entity;FF)V", at = @At("TAIL"), require = 0)
+    private void freakyfriday$traceEntityLookRequest(
+            Entity target, float yawSpeed, float pitchSpeed, CallbackInfo callback) {
+        DebugPlayerPossession.recordLookControlState(
+            this.mob, "setLookAt(entity)", target, this.wantedX, this.wantedY, this.wantedZ, true);
+    }
+
+    @Inject(method = "setLookAt(DDDFF)V", at = @At("TAIL"), require = 0)
+    private void freakyfriday$traceCoordinateLookRequest(
+            double x, double y, double z, float yawSpeed, float pitchSpeed, CallbackInfo callback) {
+        DebugPlayerPossession.recordLookControlState(
+            this.mob, "setLookAt(coords)", null, this.wantedX, this.wantedY, this.wantedZ, true);
+    }
+
+    @Inject(method = "tick", at = @At("TAIL"), require = 0)
+    private void freakyfriday$traceLookControlTick(CallbackInfo callback) {
+        DebugPlayerPossession.recordLookControlState(
+            this.mob, "tick:return", null, this.wantedX, this.wantedY, this.wantedZ,
+            this.isLookingAtTarget());
+    }
+
     private LivingEntity freakyfriday$body(Entity controller) {
         return (LivingEntity) MindBodyContext.bodyFor(controller);
     }
