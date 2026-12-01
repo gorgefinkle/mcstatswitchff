@@ -136,7 +136,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.13-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.14-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -218,6 +218,8 @@ assert 'baselineChickenPlayerPath' in (root/'src/main/java/dev/freakyfriday/mind
 assert 'baselineZombiePlayerPath' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'recordNativeGoalState' in (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
 assert 'getAvailableGoals()' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'selector.disabledFlags' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'selector.lockedFlags.entrySet()' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 synthetic_harness = (root/'scripts/test-minecraft-stubs.py').read_text()
 assert "isNativeGoalWatchEnabled(Mob controller)" in synthetic_harness
 assert "recordNativeGoalState(Mob controller,String kind,GoalSelector selector)" in synthetic_harness

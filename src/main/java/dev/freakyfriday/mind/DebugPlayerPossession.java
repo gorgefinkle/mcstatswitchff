@@ -77,11 +77,17 @@ public final class DebugPlayerPossession {
 
     public static void recordNativeGoalState(Mob controller, String kind, GoalSelector selector) {
         UUID id = controller.getUUID();
-        String active = selector.getAvailableGoals().stream()
-            .filter(WrappedGoal::isRunning)
-            .map(goal -> goal.getPriority() + ":" + goal.getGoal().getClass().getSimpleName())
+        String goals = selector.getAvailableGoals().stream()
+            .map(goal -> goal.getPriority() + ":" + goal.getGoal().getClass().getSimpleName()
+                + ":flags=" + goal.getFlags() + ":running=" + goal.isRunning())
             .sorted()
             .collect(java.util.stream.Collectors.joining(","));
+        String locks = selector.lockedFlags.entrySet().stream()
+            .map(lock -> lock.getKey() + ":" + lock.getValue().getGoal().getClass().getSimpleName())
+            .sorted()
+            .collect(java.util.stream.Collectors.joining(","));
+        String active = "disabled=" + selector.disabledFlags
+            + ";locks=" + locks + ";goals=" + goals;
         if ("target".equals(kind)) NATIVE_TARGET_GOALS.put(id, active);
         else if ("goal".equals(kind)) NATIVE_GOALS.put(id, active);
     }
