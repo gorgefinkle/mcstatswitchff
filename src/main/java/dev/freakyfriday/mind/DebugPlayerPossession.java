@@ -22,6 +22,8 @@ import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
 import net.minecraft.world.entity.ambient.Bat;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
@@ -41,6 +43,9 @@ import net.minecraft.world.phys.Vec3;
  */
 public final class DebugPlayerPossession {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final Map<UUID, String> NATIVE_TARGET_GOALS = new HashMap<>();
+    private static final Map<UUID, String> NATIVE_GOALS = new HashMap<>();
+    private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
     private static volatile float LAST_CONTROLLER_ZZA;
@@ -56,6 +61,45 @@ public final class DebugPlayerPossession {
     private static volatile double LAST_PLAYER_MOVEMENT_ATTRIBUTE;
 
     private DebugPlayerPossession() {}
+
+    /** Diagnostic-only watch of native target/goal selector state for a chosen controller. */
+    public static void watchNativeGoals(Mob controller) {
+        if (controller == null) return;
+        UUID id = controller.getUUID();
+        NATIVE_GOAL_WATCH.add(id);
+        NATIVE_TARGET_GOALS.remove(id);
+        NATIVE_GOALS.remove(id);
+    }
+
+    public static boolean isNativeGoalWatchEnabled(Mob controller) {
+        return controller != null && NATIVE_GOAL_WATCH.contains(controller.getUUID());
+    }
+
+    public static void recordNativeGoalState(Mob controller, String kind, GoalSelector selector) {
+        UUID id = controller.getUUID();
+        String active = selector.getAvailableGoals().stream()
+            .filter(WrappedGoal::isRunning)
+            .map(goal -> goal.getPriority() + ":" + goal.getGoal().getClass().getSimpleName())
+            .sorted()
+            .collect(java.util.stream.Collectors.joining(","));
+        if ("target".equals(kind)) NATIVE_TARGET_GOALS.put(id, active);
+        else if ("goal".equals(kind)) NATIVE_GOALS.put(id, active);
+    }
+
+    public static String nativeGoalState(Mob controller) {
+        if (controller == null) return "no-controller";
+        UUID id = controller.getUUID();
+        return "target=[" + NATIVE_TARGET_GOALS.getOrDefault(id, "none")
+            + "],goal=[" + NATIVE_GOALS.getOrDefault(id, "none") + "]";
+    }
+
+    public static void stopNativeGoalsWatch(Mob controller) {
+        if (controller == null) return;
+        UUID id = controller.getUUID();
+        NATIVE_GOAL_WATCH.remove(id);
+        NATIVE_TARGET_GOALS.remove(id);
+        NATIVE_GOALS.remove(id);
+    }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
             boolean originalNpcNoGravity, Vec3 originalPlayerPosition, Vec3 originalNpcPosition, ServerLevel level) {}
@@ -777,6 +821,8 @@ public final class DebugPlayerPossession {
                         + ", chickenPosition=" + chickenMind.position()
                         + ", zombiePosition=" + zombieBody.position());
             }
+            DebugPlayerPossession.watchNativeGoals(chickenMind);
+            DebugPlayerPossession.watchNativeGoals(zombieBody);
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
                 for (int tick = 0; tick < 100; tick++) {
@@ -789,6 +835,11 @@ public final class DebugPlayerPossession {
                 // Restore the temporary ownership map before discarding fixtures.
                 MindBodyBindings.exchangeBodies(chickenMind.getUUID(), zombieBody.getUUID());
             }
+
+            String zombieNativeGoals = DebugPlayerPossession.nativeGoalState(zombieBody);
+            String chickenNativeGoals = DebugPlayerPossession.nativeGoalState(chickenMind);
+            DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
+            DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
             Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
             Vec3 chickenDisplacement = chickenMind.position().subtract(chickenStart);
@@ -863,6 +914,8 @@ public final class DebugPlayerPossession {
                         + ", pathFloor=" + level.getBlockState(new BlockPos(112, 63, 0))
                         + ", pathStart=" + chickenMind.position()
                         + ", targetPosition=" + player.position()
+                        + ", zombieNativeGoals=" + zombieNativeGoals
+                        + ", chickenNativeGoals=" + chickenNativeGoals
                         + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
                         + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
                         + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()

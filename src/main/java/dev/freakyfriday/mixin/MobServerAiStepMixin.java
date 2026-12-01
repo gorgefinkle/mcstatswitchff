@@ -14,6 +14,8 @@ import net.minecraft.world.entity.ai.goal.GoalSelector;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.ai.sensing.Sensing;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -27,6 +29,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(Mob.class)
 abstract class MobServerAiStepMixin {
+    @Shadow @Final private GoalSelector targetSelector;
+    @Shadow @Final private GoalSelector goalSelector;
     @Unique private float freakyfriday$headYawBefore;
     @Unique private float freakyfriday$bodyYawBefore;
     @Unique private float freakyfriday$pitchBefore;
@@ -140,7 +144,16 @@ abstract class MobServerAiStepMixin {
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/entity/ai/goal/GoalSelector;tick()V"))
     private void freakyfriday$suppressPlayerGoalSelectors(GoalSelector selector) {
-        if (!freakyfriday$isPlayerDrivenBody((Mob) (Object) this)) selector.tick();
+        Mob controller = (Mob) (Object) this;
+        if (!freakyfriday$isPlayerDrivenBody(controller)) {
+            selector.tick();
+            if (MindBodyContext.isExecutingController(controller)
+                    && DebugPlayerPossession.isNativeGoalWatchEnabled(controller)) {
+                String kind = selector == this.targetSelector ? "target"
+                    : selector == this.goalSelector ? "goal" : "unknown";
+                DebugPlayerPossession.recordNativeGoalState(controller, kind, selector);
+            }
+        }
     }
 
     @Redirect(method = "serverAiStep",
