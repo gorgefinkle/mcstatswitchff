@@ -1295,8 +1295,10 @@ public final class DebugPlayerPossession {
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
-                        + ", moveControl=" + zombieMoveControlTrace
-                        + ", travelTranslation=" + zombieMovementTranslation);
+                        + ", zombieMindMoveControl=" + zombieMoveControlTrace
+                        + ", zombieMindTravel=" + zombieMovementTranslation
+                        + ", chickenMindMoveControl=" + chickenMoveControlTrace
+                        + ", chickenMindTravel=" + chickenMovementTranslation);
             }
             return zombieProgress;
         } finally {
