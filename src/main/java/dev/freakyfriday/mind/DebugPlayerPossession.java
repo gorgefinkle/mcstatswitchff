@@ -743,7 +743,8 @@ public final class DebugPlayerPossession {
             + " playerSpeed=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_PLAYER_SPEED)
             + " playerMovementAttr=" + String.format(java.util.Locale.ROOT, "%.4f", LAST_PLAYER_MOVEMENT_ATTRIBUTE)
             + " playerMindOnNpc=" + MindBodyBindings.controllerForBody(npc.getUUID()).equals(player.getUUID())
-            + " npcMindOnPlayer=" + MindBodyBindings.controllerForBody(player.getUUID()).equals(npc.getUUID());
+            + " npcMindOnPlayer=" + MindBodyBindings.controllerForBody(player.getUUID()).equals(npc.getUUID())
+            + " sessionEndReason=" + PlayerPossessionState.lastEndReason(session.account().getUUID());
     }
 
     public static String stop() {
