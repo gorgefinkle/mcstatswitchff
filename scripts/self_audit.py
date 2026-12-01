@@ -217,7 +217,7 @@ assert 'body.getNavigation().stop()' in (root/'src/main/java/dev/freakyfriday/mi
 assert 'body.setSpeed(0.0F)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeBodyFacingState(zombieBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', facing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', moveControlFacing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
 
 server_smoke = (root/'scripts/test-server-mixin.sh').read_text()
@@ -240,7 +240,7 @@ assert 'LivingEntity.travel:input' in (root/'src/main/java/dev/freakyfriday/mixi
 assert 'recordEntityMoveTranslation' in (root/'src/main/java/dev/freakyfriday/mixin/EntityBodyContextMixin.java').read_text()
 assert 'nativeEntityMoveTranslationState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert ', entityMove=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', facing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+
 assert ', travel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
 
