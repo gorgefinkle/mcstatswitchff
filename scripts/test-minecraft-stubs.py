@@ -94,7 +94,7 @@ public final class DebugPlayerPossession {
  public static String nativeLookControlState(Mob controller) { return "synthetic"; }
  public static void recordMoveControlState(Mob owner,String stage,double x,double y,double z,double speed,float forwards,float right,String operation,boolean hasWanted) {}
  public static String nativeMoveControlState(Mob controller) { return "synthetic"; }
- public static void recordMovementTranslation(Mob controller,Mob body,String stage,net.minecraft.world.phys.Vec3 travelInput) {}
+ public static void recordMovementTranslation(Mob controller,Mob body,String stage,Object travelInput) {}
  public static String nativeMovementTranslationState(Mob controller) { return "synthetic"; }
  public static void logNativeMovementTranslation(String label,String moveTrace,String translationTrace) {}
  public static boolean nativeBodyFacingValid(Mob controller) { return true; }
