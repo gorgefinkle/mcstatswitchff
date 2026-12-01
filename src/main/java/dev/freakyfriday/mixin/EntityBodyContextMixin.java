@@ -3,6 +3,8 @@ package dev.freakyfriday.mixin;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import dev.freakyfriday.mind.MindBodyContext;
+import dev.freakyfriday.mind.DebugPlayerPossession;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.MoverType;
@@ -22,7 +24,14 @@ abstract class EntityBodyContextMixin {
     private void freakyfriday$movePhysicalBody(MoverType type, Vec3 movement, Operation<Void> original) {
         Entity physicalBody = freakyfriday$body();
         if (physicalBody != (Entity) (Object) this) {
+            Entity controller = (Entity) (Object) this;
+            Vec3 bodyPositionBefore = physicalBody.position();
             physicalBody.move(type, movement);
+            if (controller instanceof Mob controllerMob && physicalBody instanceof Mob bodyMob) {
+                DebugPlayerPossession.recordEntityMoveTranslation(
+                    controllerMob, bodyMob, String.valueOf(type),
+                    movement, bodyPositionBefore, physicalBody.position());
+            }
             return;
         }
         original.call(type, movement);
