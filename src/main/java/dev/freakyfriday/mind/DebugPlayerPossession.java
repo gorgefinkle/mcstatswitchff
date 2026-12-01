@@ -724,6 +724,34 @@ public final class DebugPlayerPossession {
             double zombieDistanceBefore = zombieBody.distanceTo(player);
             double chickenDistanceBefore = chickenMind.distanceTo(player);
             zombieBody.setTarget(null);
+
+            // Baseline ordinary, unpossessed navigation toward the actual
+            // surrogate ServerPlayer. A Villager-only path test is insufficient
+            // because both native goals in the real exchange target the Player.
+            player.setNoGravity(true);
+            player.setOnGround(true);
+            boolean baselineChickenPlayerPath =
+                chickenMind.getNavigation().moveTo(player, 1.0);
+            boolean baselineChickenPlayerActive = !chickenMind.getNavigation().isDone();
+            chickenMind.getNavigation().stop();
+            boolean baselineZombiePlayerPath =
+                zombieBody.getNavigation().moveTo(player, 1.0);
+            boolean baselineZombiePlayerActive = !zombieBody.getNavigation().isDone();
+            zombieBody.getNavigation().stop();
+            if (!baselineChickenPlayerPath || !baselineChickenPlayerActive
+                    || !baselineZombiePlayerPath || !baselineZombiePlayerActive) {
+                throw new IllegalStateException(
+                    "Vanilla navigation cannot path to the separate surrogate ServerPlayer before mind exchange; "
+                        + "chickenPath=" + baselineChickenPlayerPath
+                        + ", chickenActive=" + baselineChickenPlayerActive
+                        + ", zombiePath=" + baselineZombiePlayerPath
+                        + ", zombieActive=" + baselineZombiePlayerActive
+                        + ", playerOnGround=" + player.onGround()
+                        + ", playerNoGravity=" + player.isNoGravity()
+                        + ", playerPosition=" + player.position()
+                        + ", chickenPosition=" + chickenMind.position()
+                        + ", zombiePosition=" + zombieBody.position());
+            }
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
                 for (int tick = 0; tick < 100; tick++) {
@@ -793,6 +821,8 @@ public final class DebugPlayerPossession {
                             ? "none" : zombieBody.getTargetUnchecked().getType())
                         + ", controllerTargetIsSurrogatePlayer=" + (zombieBody.getTargetUnchecked() == player)
                         + ", controllerCanAttackPlayer=" + zombieBody.canAttack(player)
+                        + ", baselineChickenPlayerPath=" + baselineChickenPlayerPath
+                        + ", baselineZombiePlayerPath=" + baselineZombiePlayerPath
                         + ", bodyNavigationDone=" + chickenMind.getNavigation().isDone()
                         + ", bodyMoveHasWanted=" + chickenMind.getMoveControl().hasWanted()
                         + ", bodyMoveWanted=(" + chickenMind.getMoveControl().getWantedX()
