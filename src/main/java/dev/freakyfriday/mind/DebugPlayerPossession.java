@@ -17,6 +17,7 @@ import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.storage.ServerLevelData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.entity.EntityTypes;
@@ -135,7 +136,7 @@ public final class DebugPlayerPossession {
     }
 
     /** Records the real MeleeAttackGoal.canUse result and its recipient-side prerequisites. */
-    public static void recordMeleeGoalProbe(Mob controller, String goalName, boolean canUse) {
+    public static void recordMeleeGoalProbe(Mob controller, String goalName, boolean canUse, long lastCanUseCheck) {
         if (!isNativeGoalWatchEnabled(controller)) return;
         Object assignedBody = MindBodyContext.bodyFor(controller);
         if (!(assignedBody instanceof Mob body) || body == controller) return;
@@ -147,8 +148,12 @@ public final class DebugPlayerPossession {
         boolean visible = target != null && body.getSensing().hasLineOfSight(target);
         boolean pathAvailable = target != null && navigation.createPath(target, 0) != null;
         double distance = target == null ? -1.0 : body.distanceTo(target);
+        long currentGameTime = body.level().getGameTime();
+        long canUseCheckAge = currentGameTime - lastCanUseCheck;
         String sample = goalName + "{canUse=" + canUse
-            + ",worldTime=" + body.level().getGameTime()
+            + ",worldTime=" + currentGameTime
+            + ",lastCanUseCheck=" + lastCanUseCheck
+            + ",checkAge=" + canUseCheckAge
             + ",target=" + (target == null ? "none" : target.getType())
             + ",alive=" + targetAlive
             + ",canAttack=" + canAttack
@@ -748,6 +753,13 @@ public final class DebugPlayerPossession {
         float playerPitch = player.getXRot();
         ItemStack heldItem = player.getItemInHand(InteractionHand.MAIN_HAND).copy();
         Map<BlockPos, BlockState> priorBlocks = new LinkedHashMap<>();
+        // This fixture dispatches controller/body ticks manually instead of
+        // asking ServerLevel to tick the whole world. Native goals use the
+        // Level game clock (including MeleeAttackGoal's 20-tick canUse check
+        // cooldown), so advance that clock once per simulated world tick.
+        // Restore it in finally; these are diagnostic ticks, not elapsed world time.
+        long originalGameTime = level.getGameTime();
+        ServerLevelData levelData = (ServerLevelData) level.getLevelData();
         try {
             // Explicitly create/load the full chunks under and around the
             // fixture. setBlockAndUpdate does not make an absent remote chunk
@@ -913,6 +925,7 @@ public final class DebugPlayerPossession {
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
                 for (int tick = 0; tick < 100; tick++) {
+                    levelData.setGameTime(originalGameTime + tick + 1);
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
@@ -971,6 +984,7 @@ public final class DebugPlayerPossession {
                     }
                 }
                 for (int tick = 0; tick < 30; tick++) {
+                    levelData.setGameTime(originalGameTime + 101 + tick);
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(chickenMind);
@@ -1029,6 +1043,7 @@ public final class DebugPlayerPossession {
             }
             return zombieProgress;
         } finally {
+            levelData.setGameTime(originalGameTime);
             player.setItemInHand(InteractionHand.MAIN_HAND, heldItem);
             player.snapTo(playerPosition.x, playerPosition.y, playerPosition.z, playerYaw, playerPitch);
             chickenMind.discard();
