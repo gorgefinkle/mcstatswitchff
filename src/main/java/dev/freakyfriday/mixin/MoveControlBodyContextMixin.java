@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(targets = "net.minecraft.world.entity.ai.control.MoveControl")
 abstract class MoveControlBodyContextMixin {
+    @org.spongepowered.asm.mixin.Unique private boolean freakyfriday$waypointWasActiveAtTickStart;
     @Shadow @Final protected Mob mob;
     @Shadow protected double wantedX;
     @Shadow protected double wantedY;
@@ -47,11 +48,17 @@ abstract class MoveControlBodyContextMixin {
 
     @Inject(method = "tick", at = @At("HEAD"), require = 0)
     private void freakyfriday$traceTickHead(CallbackInfo callback) {
+        this.freakyfriday$waypointWasActiveAtTickStart =
+            ((MoveControl) (Object) this).hasWanted();
         this.freakyfriday$record("tick:head");
     }
 
     @Inject(method = "tick", at = @At("TAIL"), require = 0)
     private void freakyfriday$traceTickTail(CallbackInfo callback) {
         this.freakyfriday$record("tick:return");
+        DebugPlayerPossession.recordMoveControlFacing(
+            this.mob, this.wantedX, this.wantedZ,
+            this.freakyfriday$waypointWasActiveAtTickStart);
+        this.freakyfriday$waypointWasActiveAtTickStart = false;
     }
 }
