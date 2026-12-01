@@ -174,11 +174,13 @@ def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
     last = before
     for _ in range(attempts):
         last = sample(command(progress_command))
-        if last[4] - before[4] >= minimum_ticks:
+        world_delta = last[4] - before[4]
+        entity_delta = last[2] - before[2]
+        if world_delta >= minimum_ticks and entity_delta >= minimum_ticks:
             return last
         time.sleep(0.25)
     raise SystemExit(
-        f"{label}: timed out waiting for {minimum_ticks} server ticks; "
+        f"{label}: timed out waiting for {minimum_ticks} world and entity ticks; "
         f"before={before!r}, after={last!r}"
     )
 
