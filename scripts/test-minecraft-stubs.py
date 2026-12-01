@@ -431,7 +431,7 @@ public @interface At { String value(); String target() default ""; int opcode() 
 'org/spongepowered/asm/mixin/injection/Inject.java':'''package org.spongepowered.asm.mixin.injection;
 import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD)
-public @interface Inject { String[] method(); At at(); boolean cancellable() default false; }
+public @interface Inject { String[] method(); At at(); boolean cancellable() default false; int require() default -1; }
 ''',
 'org/spongepowered/asm/mixin/injection/Redirect.java':'''package org.spongepowered.asm.mixin.injection;
 import java.lang.annotation.*;
@@ -660,9 +660,11 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
 'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control;
 public class MoveControl {
  public double wantedX,wantedY,wantedZ,wantedSpeed;
+ public boolean wanted;
  public void tick(){}
+ public boolean hasWanted(){return wanted;}
  public void setWantedPosition(double x,double y,double z,double speed){
-  wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;
+  wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;wanted=true;
  }
 }''',
 'net/minecraft/world/entity/FlyingMob.java':'''package net.minecraft.world.entity; import net.minecraft.server.level.ServerLevel; public abstract class FlyingMob extends Mob { public FlyingMob(ServerLevel level){super("flying",level);} }
