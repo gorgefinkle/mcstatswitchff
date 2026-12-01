@@ -50,6 +50,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MELEE_GOAL_PROBES = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_BODY_FACING = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_LOOK_CONTROL = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
@@ -80,6 +81,7 @@ public final class DebugPlayerPossession {
         NATIVE_MELEE_GOAL_PROBES.remove(id);
         NATIVE_BODY_FACING.remove(id);
         NATIVE_LOOK_CONTROL.remove(id);
+        NATIVE_MOVE_CONTROL.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
@@ -285,6 +287,61 @@ public final class DebugPlayerPossession {
         return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
     }
 
+    /**
+     * Observe MoveControl's world-space request and its local-axis output.
+     * This identifies whether navigation coordinates are mistranslated before
+     * travel, or whether the physical body's local axes are interpreted using
+     * a different owner/yaw than the native MoveControl intended.
+     */
+    public static void recordMoveControlState(
+            Mob serviceOwner, String stage,
+            double wantedX, double wantedY, double wantedZ, double speedModifier,
+            float strafeForwards, float strafeRight, String operation, boolean hasWanted) {
+        if (serviceOwner == null || !MindBodyContext.isBound()) return;
+        Object activeController = MindBodyContext.controllerFor(serviceOwner);
+        if (!(activeController instanceof Mob controller)
+                || controller == serviceOwner
+                || !isNativeGoalWatchEnabled(controller)) return;
+
+        Object assignedBody = MindBodyContext.bodyFor(controller);
+        Vec3 ownerPosition = serviceOwner.position();
+        double dx = wantedX - ownerPosition.x;
+        double dz = wantedZ - ownerPosition.z;
+        double requestedYaw = dx * dx + dz * dz < 1.0E-8
+            ? Double.NaN : Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
+        String sample = stage
+            + "{controller=" + controller.getType()
+            + ",serviceOwner=" + serviceOwner.getType()
+            + ",ownerIsAssignedBody=" + (assignedBody == serviceOwner)
+            + ",ownerPos=" + vector(ownerPosition)
+            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+                wantedX, wantedY, wantedZ)
+            + ",requestedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", requestedYaw)
+            + ",speedModifier=" + String.format(java.util.Locale.ROOT, "%.3f", speedModifier)
+            + ",operation=" + operation
+            + ",hasWanted=" + hasWanted
+            + ",strafe=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f",
+                strafeForwards, strafeRight)
+            + ",axes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+                serviceOwner.xxa, serviceOwner.yya, serviceOwner.zza)
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYRot())
+            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYHeadRot())
+            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.yBodyRot)
+            + ",speed=" + String.format(java.util.Locale.ROOT, "%.3f", serviceOwner.getSpeed())
+            + ",velocity=" + vector(serviceOwner.getDeltaMovement())
+            + "}";
+        java.util.ArrayDeque<String> trace =
+            NATIVE_MOVE_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 48) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeMoveControlState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_MOVE_CONTROL.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
 
 
     public static String nativeGoalState(Mob controller) {
@@ -304,6 +361,7 @@ public final class DebugPlayerPossession {
         NATIVE_MELEE_GOAL_PROBES.remove(id);
         NATIVE_BODY_FACING.remove(id);
         NATIVE_LOOK_CONTROL.remove(id);
+        NATIVE_MOVE_CONTROL.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
@@ -1062,6 +1120,8 @@ public final class DebugPlayerPossession {
             String chickenBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(chickenMind);
             String zombieLookControlTrace = DebugPlayerPossession.nativeLookControlState(zombieBody);
             String chickenLookControlTrace = DebugPlayerPossession.nativeLookControlState(chickenMind);
+            String zombieMoveControlTrace = DebugPlayerPossession.nativeMoveControlState(zombieBody);
+            String chickenMoveControlTrace = DebugPlayerPossession.nativeMoveControlState(chickenMind);
             boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
             boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
@@ -1149,6 +1209,8 @@ public final class DebugPlayerPossession {
                         + ", chickenMeleeGoalProbe=" + chickenMeleeGoalProbe
                         + ", zombieLookControlTrace=" + zombieLookControlTrace
                         + ", chickenLookControlTrace=" + chickenLookControlTrace
+                        + ", zombieMoveControlTrace=" + zombieMoveControlTrace
+                        + ", chickenMoveControlTrace=" + chickenMoveControlTrace
                         + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
                         + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
                         + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()
@@ -1177,7 +1239,9 @@ public final class DebugPlayerPossession {
                         + ", zombieBodyFacingTrace=" + zombieBodyFacingTrace
                         + ", chickenBodyFacingTrace=" + chickenBodyFacingTrace
                         + ", zombieLookControlTrace=" + zombieLookControlTrace
-                        + ", chickenLookControlTrace=" + chickenLookControlTrace);
+                        + ", chickenLookControlTrace=" + chickenLookControlTrace
+                        + ", zombieMoveControlTrace=" + zombieMoveControlTrace
+                        + ", chickenMoveControlTrace=" + chickenMoveControlTrace);
             }
             return zombieProgress;
         } finally {
