@@ -112,17 +112,12 @@ public final class MindHostRegistry {
             ((LivingEntityTickInvoker) (Object) physicalBody)
                 .freakyfriday$invokeLivingEntityTick();
 
-            // The recipient's post-travel velocity can already be damped to
-            // zero, or can differ from the displacement that actually resolved.
-            // Use this tick's real physical displacement so cross-species bodies
-            // face the direction they moved. A stationary body keeps its native
-            // LookControl heading. Capability-independent.
+            // Observe the recipient's resolved movement without changing yaw.
+            // Facing must come from the native controller/LookControl translation.
             Vec3 resolvedDisplacement =
                 physicalBody.position().subtract(positionBeforeControllerTick);
-            boolean facingAligned = alignBodyFacing(
-                physicalBody, resolvedDisplacement.x, resolvedDisplacement.z);
             DebugPlayerPossession.recordBodyFacing(
-                controller, physicalBody, resolvedDisplacement, facingAligned);
+                controller, physicalBody, resolvedDisplacement);
         }
     }
 
@@ -143,26 +138,6 @@ public final class MindHostRegistry {
         controller.zOld = physicalBody.zOld;
         controller.yRotO = physicalBody.yRotO;
         controller.xRotO = physicalBody.xRotO;
-    }
-
-    /**
-     * Orient a physical Mob along its resolved horizontal displacement.
-     * Uses vanilla yaw convention (0 faces +Z) and intentionally applies
-     * equally to every vanilla or modded Mob body.
-     *
-     * @return true when a non-trivial movement vector was available
-     */
-    public static boolean alignBodyFacing(Mob physicalBody, double xMotion, double zMotion) {
-        if (physicalBody == null || !Double.isFinite(xMotion) || !Double.isFinite(zMotion))
-            return false;
-        double horizontalSquared = xMotion * xMotion + zMotion * zMotion;
-        if (horizontalSquared < 1.0E-6) return false;
-
-        float yaw = (float) (Math.toDegrees(Math.atan2(zMotion, xMotion)) - 90.0);
-        physicalBody.setYRot(yaw);
-        physicalBody.setYBodyRot(yaw);
-        physicalBody.setYHeadRot(yaw);
-        return true;
     }
 
     /**
