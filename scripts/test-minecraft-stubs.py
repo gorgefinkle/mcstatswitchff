@@ -89,7 +89,9 @@ public final class DebugPlayerPossession {
  public static void recordNativeGoalState(Mob controller,String kind,GoalSelector selector) {}
  public static void recordNativeAiPipeline(Mob controller,String stage) {}
  public static String nativeAiPipelineState(Mob controller) { return "synthetic"; }
- public static void recordBodyFacing(Mob controller,Mob body,Object displacement,boolean aligned) {}
+ public static void recordBodyFacing(Mob controller,Mob body,Object displacement) {}
+ public static void recordLookControlState(Mob owner,String stage,Entity target,double wantedX,double wantedY,double wantedZ,boolean looking) {}
+ public static String nativeLookControlState(Mob controller) { return "synthetic"; }
  public static boolean nativeBodyFacingValid(Mob controller) { return true; }
  public static void recordMeleeGoalProbe(Mob controller,String goalName,boolean canUse,long lastCanUseCheck) {}
  public static String nativeMeleeGoalProbe(Mob controller) { return "synthetic"; }
