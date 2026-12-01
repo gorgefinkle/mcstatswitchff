@@ -662,8 +662,8 @@ public final class DebugPlayerPossession {
             // species adapter or hand-authored goal mapping.
             chickenMind.setPos(112.0, 64.0, 0.0);
             zombieBody.setPos(100.0, 64.0, 0.0);
-            chickenMind.setNoGravity(false);
-            zombieBody.setNoGravity(false);
+            chickenMind.setNoGravity(true);
+            zombieBody.setNoGravity(true);
             chickenMind.setOnGround(true);
             zombieBody.setOnGround(true);
             zombieBody.setYRot(0.0F);
@@ -673,7 +673,7 @@ public final class DebugPlayerPossession {
             level.addFreshEntity(zombieBody);
 
             zombieTarget.setPos(106.0, 64.0, 6.0);
-            zombieTarget.setNoGravity(false);
+            zombieTarget.setNoGravity(true);
             zombieTarget.setOnGround(true);
             level.addFreshEntity(zombieTarget);
 
@@ -741,7 +741,16 @@ public final class DebugPlayerPossession {
                     throw new IllegalStateException(
                         "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
                             + "toward=" + zombieToward + ", progress=" + zombieFirstPhaseProgress
-                            + ", displacement=" + zombieFirstPhaseDisplacement);
+                            + ", displacement=" + zombieFirstPhaseDisplacement
+                            + ", physicalOnGround=" + zombieBody.onGround()
+                            + ", physicalNoGravity=" + zombieBody.isNoGravity()
+                            + ", physicalNavigationDone=" + zombieBody.getNavigation().isDone()
+                            + ", physicalMoveHasWanted=" + zombieBody.getMoveControl().hasWanted()
+                            + ", physicalMoveWanted=(" + zombieBody.getMoveControl().getWantedX()
+                                + "," + zombieBody.getMoveControl().getWantedZ() + ")"
+                            + ", controllerPosition=" + chickenMind.position()
+                            + ", physicalPosition=" + zombieBody.position()
+                            + ", playerPosition=" + player.position());
                 }
 
                 // The Zombie brain naturally prefers a nearby Player over a
