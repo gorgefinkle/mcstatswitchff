@@ -217,17 +217,24 @@ public final class DebugPlayerPossession {
             if (facingDot < 0.90) NATIVE_BODY_FACING_INVALID.add(controllerId);
         }
 
-        String sample = "body=" + body.getType()
+        // Retain only the actual misaligned movement ticks. These samples let
+        // the fixture pinpoint whether native LookControl/MoveControl heading
+        // is overwritten before or after the body's travel/collision phase.
+        if (!moved || facingDot >= 0.90) return;
+        float rawYaw = ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
+        String sample = "t=" + body.level().getGameTime()
+            + ",body=" + body.getType()
             + ",delta=" + vector(displacement)
+            + ",pos=" + vector(body.position())
             + ",expectedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
+            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.1f", rawYaw)
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualYaw)
             + ",dot=" + String.format(java.util.Locale.ROOT, "%.3f", facingDot)
             + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", actualHeadYaw)
             + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualBodyYaw);
         java.util.ArrayDeque<String> trace =
             NATIVE_BODY_FACING.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() >= 12) trace.removeFirst();
-        trace.addLast(sample);
+        if (trace.size() < 8) trace.addLast(sample);
     }
 
     public static boolean nativeBodyFacingValid(Mob controller) {
@@ -1312,6 +1319,8 @@ public final class DebugPlayerPossession {
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
+                        + ", zombieMindFacing=" + zombieBodyFacingTrace
+                        + ", chickenMindFacing=" + chickenBodyFacingTrace
                         + ", zombieMindMoveControl=" + zombieMoveControlTrace
                         + ", zombieMindTravel=" + zombieMovementTranslation
                         + ", chickenMindMoveControl=" + chickenMoveControlTrace
