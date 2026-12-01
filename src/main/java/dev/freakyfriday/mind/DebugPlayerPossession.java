@@ -225,18 +225,16 @@ public final class DebugPlayerPossession {
         if (!moved || facingDot >= 0.90) return;
         float rawYaw = ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
         String sample = "t=" + body.level().getGameTime()
-            + ",body=" + body.getType()
-            + ",delta=" + vector(displacement)
-            + ",pos=" + vector(body.position())
-            + ",expectedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
-            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.1f", rawYaw)
-            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualYaw)
-            + ",dot=" + String.format(java.util.Locale.ROOT, "%.3f", facingDot)
-            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", actualHeadYaw)
-            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualBodyYaw);
+            + ",d=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f", displacement.x, displacement.z)
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f/%.1f/%.1f",
+                rawYaw, actualYaw, actualHeadYaw)
+            + ",body=" + String.format(java.util.Locale.ROOT, "%.1f", actualBodyYaw)
+            + ",want=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
+            + ",dot=" + String.format(java.util.Locale.ROOT, "%.2f", facingDot);
         java.util.ArrayDeque<String> trace =
             NATIVE_BODY_FACING.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 8) trace.addLast(sample);
+        if (trace.size() >= 4) trace.removeFirst();
+        trace.addLast(sample);
     }
 
     public static boolean nativeBodyFacingValid(Mob controller) {
@@ -355,7 +353,7 @@ public final class DebugPlayerPossession {
         if (!actionable) return;
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVE_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() >= 8) trace.removeFirst();
+        if (trace.size() >= 4) trace.removeFirst();
         trace.addLast(sample);
     }
 
@@ -385,19 +383,19 @@ public final class DebugPlayerPossession {
         float bodyRawYaw =
             ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
         String sample = "t=" + body.level().getGameTime()
-            + ",type=" + moverType
-            + ",body=" + body.getType()
-            + ",bodyPos=" + vector(bodyPositionBefore)
-            + ",requested=" + vector(requested)
-            + ",resolved=" + vector(resolved)
-            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.1f/%.1f",
+            + "," + moverType
+            + ",p=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f",
+                bodyPositionBefore.x, bodyPositionBefore.z)
+            + ",req=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f",
+                requested.x, requested.z)
+            + ",got=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f",
+                resolved.x, resolved.z)
+            + ",raw=" + String.format(java.util.Locale.ROOT, "%.0f/%.0f",
                 controllerRawYaw, bodyRawYaw)
-            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", body.getYRot())
-            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", body.getYHeadRot())
-            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", body.yBodyRot);
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.0f", body.getYRot()); 
         java.util.ArrayDeque<String> trace =
             NATIVE_ENTITY_MOVE.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() >= 6) trace.removeFirst();
+        if (trace.size() >= 4) trace.removeFirst();
         trace.addLast(sample);
     }
 
@@ -414,18 +412,15 @@ public final class DebugPlayerPossession {
             ((EntityRotationAccessor) (Object) controller).freakyfriday$getRawYaw();
         float bodyRawYaw =
             ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
-        String sample = stage
-            + "{t=" + body.level().getGameTime()
-            + ",ctrl=" + controller.getType()
-            + ",body=" + body.getType()
-            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.0f/%.0f",
+        String sample = "t=" + body.level().getGameTime()
+            + "," + (stage.startsWith("LivingEntity.travel") ? "travel" : "copy")
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.0f/%.0f",
                 controllerRawYaw, bodyRawYaw)
             + ",axes=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f/%.2f,%.2f",
                 controller.xxa, controller.zza, body.xxa, body.zza)
-            + ",input=" + (travelInput == null ? "n/a"
-                : String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                    travelInput.x, travelInput.y, travelInput.z))
-            + "}";
+            + ",in=" + (travelInput == null ? "n/a"
+                : String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                    travelInput.x, travelInput.y, travelInput.z));
         boolean actionable = travelInput != null
             ? travelInput.lengthSqr() > 1.0E-8
                 || Math.abs(controller.xxa) > 1.0E-4F
@@ -1364,14 +1359,9 @@ public final class DebugPlayerPossession {
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
-                        + ", zombieMindFacing=" + zombieBodyFacingTrace
-                        + ", chickenMindFacing=" + chickenBodyFacingTrace
-                        + ", zombieMindMoveControl=" + zombieMoveControlTrace
-                        + ", zombieMindTravel=" + zombieMovementTranslation
-                        + ", zombieMindEntityMove=" + zombieEntityMoveTranslation
-                        + ", chickenMindMoveControl=" + chickenMoveControlTrace
-                        + ", chickenMindTravel=" + chickenMovementTranslation
-                        + ", chickenMindEntityMove=" + chickenEntityMoveTranslation);
+                        + ", facing=" + zombieBodyFacingTrace
+                        + ", travel=" + zombieMovementTranslation
+                        + ", entityMove=" + zombieEntityMoveTranslation);
             }
             return zombieProgress;
         } finally {
