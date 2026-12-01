@@ -1153,9 +1153,26 @@ public final class DebugPlayerPossession {
                         + ", chickenPosition=" + chickenMind.position()
                         + ", zombiePosition=" + zombieBody.position());
             }
+            // Seed distinct outgoing movement commands on both physical bodies.
+            // The exchange transaction must discard these before either incoming
+            // mind is allowed to consume movement axes or a stale path.
+            chickenMind.xxa = 0.19F;
+            chickenMind.yya = 0.03F;
+            chickenMind.zza = 0.23F;
+            zombieBody.xxa = -0.17F;
+            zombieBody.yya = 0.02F;
+            zombieBody.zza = -0.21F;
+
             DebugPlayerPossession.watchNativeGoals(chickenMind);
             DebugPlayerPossession.watchNativeGoals(zombieBody);
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
+            if (chickenMind.xxa != 0.0F || chickenMind.yya != 0.0F || chickenMind.zza != 0.0F
+                    || zombieBody.xxa != 0.0F || zombieBody.yya != 0.0F || zombieBody.zza != 0.0F) {
+                throw new IllegalStateException(
+                    "Outgoing movement axes leaked across exchange; "
+                        + "chickenAxes=" + chickenMind.xxa + "," + chickenMind.yya + "," + chickenMind.zza
+                        + ", zombieAxes=" + zombieBody.xxa + "," + zombieBody.yya + "," + zombieBody.zza);
+            }
             try {
                 for (int tick = 0; tick < 100; tick++) {
                     levelData.setGameTime(originalGameTime + tick + 1);
