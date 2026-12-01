@@ -718,67 +718,14 @@ public final class DebugPlayerPossession {
             double zombieDistanceBefore = zombieBody.distanceTo(player);
             double chickenDistanceBefore = chickenMind.distanceTo(zombieTarget);
 
+            // Give the Zombie its native Villager target before either body
+            // starts ticking. The Chicken's native TemptGoal independently sees
+            // the seed-holding Player. Both minds therefore move their opposite
+            // physical bodies at the same time, without changing targets or
+            // resetting either navigator midway through the exchange.
+            zombieBody.setTarget(zombieTarget);
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
-                // Both physical bodies are ticked every simulated world step,
-                // matching ServerLevel's real entity dispatch. First prove the
-                // Chicken mind follows the seed-holding Player surrogate.
-                for (int tick = 0; tick < 60; tick++) {
-                    zombieBody.tickCount++;
-                    chickenMind.tickCount++;
-                    MindHostRegistry.tickAssignedController(zombieBody);
-                    MindHostRegistry.tickAssignedController(chickenMind);
-                }
-
-                Vec3 zombieFirstPhaseDisplacement = zombieBody.position().subtract(zombieStart);
-                double zombieFirstPhaseProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
-                double towardZx = player.getX() - zombieStart.x;
-                double towardZz = player.getZ() - zombieStart.z;
-                double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
-                double zombieToward = (zombieFirstPhaseDisplacement.x * towardZx
-                    + zombieFirstPhaseDisplacement.z * towardZz) / Math.max(1.0E-6, zombieTowardLength);
-                if (zombieToward < 0.25 || zombieFirstPhaseProgress < 0.25) {
-                    throw new IllegalStateException(
-                        "Chicken mind did not drive the Zombie body toward the seed-holding Player; "
-                            + "toward=" + zombieToward + ", progress=" + zombieFirstPhaseProgress
-                            + ", displacement=" + zombieFirstPhaseDisplacement
-                            + ", physicalOnGround=" + zombieBody.onGround()
-                            + ", physicalNoGravity=" + zombieBody.isNoGravity()
-                            + ", physicalNavigationDone=" + zombieBody.getNavigation().isDone()
-                            + ", physicalMoveHasWanted=" + zombieBody.getMoveControl().hasWanted()
-                            + ", physicalMoveWanted=(" + zombieBody.getMoveControl().getWantedX()
-                                + "," + zombieBody.getMoveControl().getWantedZ() + ")"
-                            + ", controllerPosition=" + chickenMind.position()
-                            + ", physicalPosition=" + zombieBody.position()
-                            + ", playerPosition=" + player.position());
-                }
-
-                // The Zombie brain naturally prefers a nearby Player over a
-                // Villager. Move the Player surrogate outside its follow range
-                // only after the Chicken stimulus passes, then keep ticking
-                // both exchanged bodies together so this still models the
-                // normal paired world-tick dispatch.
-                player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
-
-                // Re-establish the physical Chicken's contact with the
-                // verified floor after the first exchanged phase. No gravity
-                // is used in this fixture, so resetting its ground flag is
-                // deterministic and keeps path planning independent of drift.
-                chickenMind.setPos(112.5, 64.0, 0.5);
-                chickenMind.setDeltaMovement(Vec3.ZERO);
-                chickenMind.setOnGround(true);
-                zombieTarget.setPos(106.5, 64.0, 6.5);
-                zombieTarget.setDeltaMovement(Vec3.ZERO);
-                zombieTarget.setOnGround(true);
-
-                // Seed the same native Zombie target field selected by its
-                // TargetGoal. This keeps the reciprocal phase focused on
-                // controller navigation/physical-body MoveControl, while the
-                // earlier Chicken phase independently proves its native
-                // TemptGoal can acquire the Player surrogate.
-                chickenMind.getNavigation().stop();
-                zombieBody.setTarget(zombieTarget);
-
                 for (int tick = 0; tick < 60; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
