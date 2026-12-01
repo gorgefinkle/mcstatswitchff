@@ -89,7 +89,7 @@ public final class DebugPlayerPossession {
  public static void recordNativeGoalState(Mob controller,String kind,GoalSelector selector) {}
  public static void recordNativeAiPipeline(Mob controller,String stage) {}
  public static String nativeAiPipelineState(Mob controller) { return "synthetic"; }
- public static void recordBodyFacing(Mob controller,Mob body,net.minecraft.world.phys.Vec3 displacement,boolean aligned) {}
+ public static void recordBodyFacing(Mob controller,Mob body,Object displacement,boolean aligned) {}
  public static void recordMeleeGoalProbe(Mob controller,String goalName,boolean canUse,long lastCanUseCheck) {}
  public static String nativeMeleeGoalProbe(Mob controller) { return "synthetic"; }
  public static String nativeGoalState(Mob controller) { return "synthetic"; }
