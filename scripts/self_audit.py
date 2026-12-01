@@ -137,7 +137,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.20-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.21-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -244,6 +244,9 @@ assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'nativeBodyFacingState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeBodyFacingValid' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'lastEndReason' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert 'PlayerList.remove(account)' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+
 assert 'zombieControllerFacingValid' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
 
