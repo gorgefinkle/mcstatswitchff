@@ -1038,8 +1038,16 @@ public final class DebugPlayerPossession {
                     "Cross-species body heading diverged from actual travel; "
                         + "zombieFacingDot=" + zombieFacingDot
                         + ", chickenFacingDot=" + chickenFacingDot
+                        + ", zombieDisplacement=" + zombieDisplacement
+                        + ", chickenDisplacement=" + chickenDisplacement
+                        + ", zombieVelocity=" + zombieBody.getDeltaMovement()
+                        + ", chickenVelocity=" + chickenMind.getDeltaMovement()
                         + ", zombieYaw=" + zombieBody.getYRot()
-                        + ", chickenYaw=" + chickenMind.getYRot());
+                        + ", chickenYaw=" + chickenMind.getYRot()
+                        + ", zombieHeadYaw=" + zombieBody.getYHeadRot()
+                        + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
+                        + ", zombieBodyYaw=" + zombieBody.getYBodyRot()
+                        + ", chickenBodyYaw=" + chickenMind.getYBodyRot());
             }
             return zombieProgress;
         } finally {
