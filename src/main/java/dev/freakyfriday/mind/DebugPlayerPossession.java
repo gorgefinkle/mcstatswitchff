@@ -662,8 +662,8 @@ public final class DebugPlayerPossession {
             // species adapter or hand-authored goal mapping.
             chickenMind.setPos(112.0, 64.0, 0.0);
             zombieBody.setPos(100.0, 64.0, 0.0);
-            chickenMind.setNoGravity(true);
-            zombieBody.setNoGravity(true);
+            chickenMind.setNoGravity(false);
+            zombieBody.setNoGravity(false);
             chickenMind.setOnGround(true);
             zombieBody.setOnGround(true);
             zombieBody.setYRot(0.0F);
@@ -673,7 +673,7 @@ public final class DebugPlayerPossession {
             level.addFreshEntity(zombieBody);
 
             zombieTarget.setPos(106.0, 64.0, 6.0);
-            zombieTarget.setNoGravity(true);
+            zombieTarget.setNoGravity(false);
             zombieTarget.setOnGround(true);
             level.addFreshEntity(zombieTarget);
 
@@ -790,7 +790,14 @@ public final class DebugPlayerPossession {
                         + ", navigationIdentityMatches=" + navigationIdentityMatches
                         + ", directEntityPathAccepted=" + directEntityPathAccepted
                         + ", directCoordinatePathAccepted=" + directCoordinatePathAccepted
-                        + ", directPathDisplacement=" + directPathDisplacement);
+                        + ", directPathDisplacement=" + directPathDisplacement
+                        + ", physicalOnGround=" + chickenMind.onGround()
+                        + ", physicalNoGravity=" + chickenMind.isNoGravity()
+                        + ", controllerOnGround=" + zombieBody.onGround()
+                        + ", targetOnGround=" + zombieTarget.onGround()
+                        + ", pathFloor=" + level.getBlockState(new BlockPos(112, 63, 0))
+                        + ", pathStart=" + chickenMind.position()
+                        + ", targetPosition=" + zombieTarget.position());
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
