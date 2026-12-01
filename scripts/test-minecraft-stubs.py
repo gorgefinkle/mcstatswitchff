@@ -87,6 +87,8 @@ public final class DebugPlayerPossession {
  public static void watchNativeGoals(Mob controller) {}
  public static boolean isNativeGoalWatchEnabled(Mob controller) { return false; }
  public static void recordNativeGoalState(Mob controller,String kind,GoalSelector selector) {}
+ public static void recordNativeAiPipeline(Mob controller,String stage) {}
+ public static String nativeAiPipelineState(Mob controller) { return "synthetic"; }
  public static String nativeGoalState(Mob controller) { return "synthetic"; }
  public static void stopNativeGoalsWatch(Mob controller) {}
 }''',
