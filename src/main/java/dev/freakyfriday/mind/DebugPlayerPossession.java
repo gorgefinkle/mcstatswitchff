@@ -273,6 +273,8 @@ public final class DebugPlayerPossession {
             + ",wanted=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
                 wantedX, wantedY, wantedZ)
             + ",requestedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", requestedYaw)
+            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.1f",
+                ((EntityRotationAccessor) (Object) serviceOwner).freakyfriday$getRawYaw())
             + ",looking=" + lookingAtTarget
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYRot())
             + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYHeadRot())
@@ -333,9 +335,18 @@ public final class DebugPlayerPossession {
             + ",speed=" + String.format(java.util.Locale.ROOT, "%.2f", speedModifier)
             + ",wanted=" + hasWanted + ",op=" + operation
             + "}";
+        boolean actionable = stage.equals("setWantedPosition")
+            || stage.equals("strafe")
+            || hasWanted
+            || Math.abs(strafeForwards) > 1.0E-4F
+            || Math.abs(strafeRight) > 1.0E-4F
+            || Math.abs(serviceOwner.xxa) > 1.0E-4F
+            || Math.abs(serviceOwner.yya) > 1.0E-4F
+            || Math.abs(serviceOwner.zza) > 1.0E-4F;
+        if (!actionable) return;
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVE_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 4) trace.addLast(sample);
+        if (trace.size() < 10) trace.addLast(sample);
     }
 
     public static String nativeMoveControlState(Mob controller) {
@@ -367,9 +378,21 @@ public final class DebugPlayerPossession {
                 : String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
                     travelInput.x, travelInput.y, travelInput.z))
             + "}";
+        boolean actionable = travelInput != null
+            ? travelInput.lengthSqr() > 1.0E-8
+                || Math.abs(controller.xxa) > 1.0E-4F
+                || Math.abs(controller.yya) > 1.0E-4F
+                || Math.abs(controller.zza) > 1.0E-4F
+            : Math.abs(controller.xxa) > 1.0E-4F
+                || Math.abs(controller.yya) > 1.0E-4F
+                || Math.abs(controller.zza) > 1.0E-4F
+                || Math.abs(body.xxa) > 1.0E-4F
+                || Math.abs(body.yya) > 1.0E-4F
+                || Math.abs(body.zza) > 1.0E-4F;
+        if (!actionable) return;
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVEMENT_TRANSLATION.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 8) trace.addLast(sample);
+        if (trace.size() < 12) trace.addLast(sample);
     }
 
     public static String nativeMovementTranslationState(Mob controller) {
