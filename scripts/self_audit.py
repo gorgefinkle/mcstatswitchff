@@ -236,11 +236,14 @@ assert 'LivingEntity.travel:input' in (root/'src/main/java/dev/freakyfriday/mixi
 assert 'recordEntityMoveTranslation' in (root/'src/main/java/dev/freakyfriday/mixin/EntityBodyContextMixin.java').read_text()
 assert 'nativeEntityMoveTranslationState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert ', entityMove=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', facing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', travel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
-assert ', zombieMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', chickenMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', zombieMindTravel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', chickenMindTravel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+
+
+
+
+
 
 
 
