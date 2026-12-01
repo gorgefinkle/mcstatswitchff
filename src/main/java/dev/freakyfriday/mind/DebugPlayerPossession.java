@@ -49,6 +49,8 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_AI_PIPELINE = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MELEE_GOAL_PROBES = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_BODY_FACING = new HashMap<>();
+    private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
+    private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
@@ -75,6 +77,9 @@ public final class DebugPlayerPossession {
         NATIVE_GOALS.remove(id);
         NATIVE_AI_PIPELINE.remove(id);
         NATIVE_MELEE_GOAL_PROBES.remove(id);
+        NATIVE_BODY_FACING.remove(id);
+        NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
+        NATIVE_BODY_FACING_INVALID.remove(id);
     }
 
     public static boolean isNativeGoalWatchEnabled(Mob controller) {
@@ -177,27 +182,55 @@ public final class DebugPlayerPossession {
         return String.join(" | ", trace);
     }
 
-    /** Bounded trace of the heading correction applied at the end of a physical-body tick. */
+    /**
+     * Bounded trace and acceptance tally for the heading applied at the end of
+     * each physical-body tick. Only actual horizontal movement samples count:
+     * the body must face the direction it resolved during that tick. Idle head
+     * tracking is not incorrectly compared with the body's net journey vector.
+     */
     public static void recordBodyFacing(Mob controller, Mob body, Vec3 displacement, boolean aligned) {
         if (controller == null || body == null || !isNativeGoalWatchEnabled(controller)) return;
         float actualYaw = body.getYRot();
         float actualHeadYaw = body.getYHeadRot();
         float actualBodyYaw = body.yBodyRot;
         double lengthSquared = displacement.x * displacement.x + displacement.z * displacement.z;
-        float expectedYaw = lengthSquared < 1.0E-6
+        boolean moved = lengthSquared >= 1.0E-6;
+        float expectedYaw = !moved
             ? actualYaw
             : (float) (Math.toDegrees(Math.atan2(displacement.z, displacement.x)) - 90.0);
+        double facingDot = 1.0;
+        if (moved && aligned) {
+            double yawRadians = Math.toRadians(actualYaw);
+            double forwardX = -Math.sin(yawRadians);
+            double forwardZ = Math.cos(yawRadians);
+            double horizontalLength = Math.sqrt(lengthSquared);
+            facingDot = (forwardX * displacement.x + forwardZ * displacement.z) / horizontalLength;
+            UUID controllerId = controller.getUUID();
+            NATIVE_BODY_FACING_MOVING_TICKS.merge(controllerId, 1, Integer::sum);
+            if (facingDot < 0.90) NATIVE_BODY_FACING_INVALID.add(controllerId);
+        } else if (moved) {
+            NATIVE_BODY_FACING_INVALID.add(controller.getUUID());
+        }
+
         String sample = "body=" + body.getType()
             + ",delta=" + vector(displacement)
             + ",aligned=" + aligned
             + ",expectedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualYaw)
+            + ",dot=" + String.format(java.util.Locale.ROOT, "%.3f", facingDot)
             + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", actualHeadYaw)
             + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualBodyYaw);
         java.util.ArrayDeque<String> trace =
             NATIVE_BODY_FACING.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
         if (trace.size() >= 12) trace.removeFirst();
         trace.addLast(sample);
+    }
+
+    public static boolean nativeBodyFacingValid(Mob controller) {
+        if (controller == null) return false;
+        UUID id = controller.getUUID();
+        return NATIVE_BODY_FACING_MOVING_TICKS.getOrDefault(id, 0) > 0
+            && !NATIVE_BODY_FACING_INVALID.contains(id);
     }
 
     public static String nativeBodyFacingState(Mob controller) {
@@ -223,6 +256,8 @@ public final class DebugPlayerPossession {
         NATIVE_AI_PIPELINE.remove(id);
         NATIVE_MELEE_GOAL_PROBES.remove(id);
         NATIVE_BODY_FACING.remove(id);
+        NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
+        NATIVE_BODY_FACING_INVALID.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
@@ -976,6 +1011,8 @@ public final class DebugPlayerPossession {
             String chickenMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(chickenMind);
             String zombieBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(zombieBody);
             String chickenBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(chickenMind);
+            boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
+            boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -1067,11 +1104,13 @@ public final class DebugPlayerPossession {
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
             double chickenFacingDot = facingDot(chickenMind, chickenDisplacement);
-            if (zombieFacingDot < 0.90 || chickenFacingDot < 0.90) {
+            if (!zombieControllerFacingValid || !chickenControllerFacingValid) {
                 throw new IllegalStateException(
-                    "Cross-species body heading diverged from actual travel; "
-                        + "zombieFacingDot=" + zombieFacingDot
-                        + ", chickenFacingDot=" + chickenFacingDot
+                    "Cross-species body heading diverged during an actual movement tick; "
+                        + "zombieControllerFacingValid=" + zombieControllerFacingValid
+                        + ", chickenControllerFacingValid=" + chickenControllerFacingValid
+                        + ", zombieNetFacingDot=" + zombieFacingDot
+                        + ", chickenNetFacingDot=" + chickenFacingDot
                         + ", zombieDisplacement=" + zombieDisplacement
                         + ", chickenDisplacement=" + chickenDisplacement
                         + ", zombieVelocity=" + zombieBody.getDeltaMovement()
