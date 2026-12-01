@@ -130,6 +130,8 @@ abstract class MobServerAiStepMixin {
             controllerRotation.freakyfriday$setRawPitch(bodyRotation.freakyfriday$getRawPitch());
             controller.yBodyRot = physicalBody.yBodyRot;
             controller.yHeadRot = physicalBody.yHeadRot;
+            DebugPlayerPossession.recordMovementTranslation(
+                controller, physicalBody, "serverAiStep:after-copy", null);
         }
     }
 
