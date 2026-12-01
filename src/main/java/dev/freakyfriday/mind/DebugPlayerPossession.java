@@ -660,8 +660,8 @@ public final class DebugPlayerPossession {
             // authenticated account shell during a Player surrogate session.
             // Both use the same native controller/body dispatcher with no
             // species adapter or hand-authored goal mapping.
-            chickenMind.setPos(112.0, 64.0, 0.0);
-            zombieBody.setPos(100.0, 64.0, 0.0);
+            chickenMind.setPos(112.5, 64.0, 0.5);
+            zombieBody.setPos(100.5, 64.0, 0.5);
             chickenMind.setNoGravity(true);
             zombieBody.setNoGravity(true);
             chickenMind.setOnGround(true);
@@ -672,7 +672,7 @@ public final class DebugPlayerPossession {
             level.addFreshEntity(chickenMind);
             level.addFreshEntity(zombieBody);
 
-            zombieTarget.setPos(106.0, 64.0, 6.0);
+            zombieTarget.setPos(106.5, 64.0, 6.5);
             zombieTarget.setNoGravity(true);
             zombieTarget.setOnGround(true);
             level.addFreshEntity(zombieTarget);
@@ -712,7 +712,7 @@ public final class DebugPlayerPossession {
             }
 
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
-            player.snapTo(109.0, 64.0, 3.0, 0.0F, 0.0F);
+            player.snapTo(109.5, 64.0, 3.5, 0.0F, 0.0F);
             Vec3 zombieStart = zombieBody.position();
             Vec3 chickenStart = chickenMind.position();
             double zombieDistanceBefore = zombieBody.distanceTo(player);
@@ -769,10 +769,10 @@ public final class DebugPlayerPossession {
                 // verified floor after the first exchanged phase. No gravity
                 // is used in this fixture, so resetting its ground flag is
                 // deterministic and keeps path planning independent of drift.
-                chickenMind.setPos(112.0, 64.0, 0.0);
+                chickenMind.setPos(112.5, 64.0, 0.5);
                 chickenMind.setDeltaMovement(Vec3.ZERO);
                 chickenMind.setOnGround(true);
-                zombieTarget.setPos(106.0, 64.0, 6.0);
+                zombieTarget.setPos(106.5, 64.0, 6.5);
                 zombieTarget.setDeltaMovement(Vec3.ZERO);
                 zombieTarget.setOnGround(true);
 
