@@ -711,22 +711,22 @@ public final class DebugPlayerPossession {
                         + ", villagerPos=" + zombieTarget.position());
             }
 
+            // The Villager above is only a neutral pathfinding baseline. Remove
+            // it before the exchange so both native minds have one shared
+            // stimulus: the seed-holding Player surrogate. The Chicken's native
+            // TemptGoal follows it; the Zombie's native target/melee goals attack
+            // it. Their physical bodies begin on opposite sides of that Player.
+            zombieTarget.discard();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
-            player.snapTo(109.5, 64.0, 3.5, 0.0F, 0.0F);
+            player.snapTo(108.5, 64.0, 2.5, 0.0F, 0.0F);
             Vec3 zombieStart = zombieBody.position();
             Vec3 chickenStart = chickenMind.position();
             double zombieDistanceBefore = zombieBody.distanceTo(player);
-            double chickenDistanceBefore = chickenMind.distanceTo(zombieTarget);
-
-            // Give the Zombie its native Villager target before either body
-            // starts ticking. The Chicken's native TemptGoal independently sees
-            // the seed-holding Player. Both minds therefore move their opposite
-            // physical bodies at the same time, without changing targets or
-            // resetting either navigator midway through the exchange.
-            zombieBody.setTarget(zombieTarget);
+            double chickenDistanceBefore = chickenMind.distanceTo(player);
+            zombieBody.setTarget(null);
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
-                for (int tick = 0; tick < 60; tick++) {
+                for (int tick = 0; tick < 100; tick++) {
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
@@ -740,14 +740,15 @@ public final class DebugPlayerPossession {
             Vec3 zombieDisplacement = zombieBody.position().subtract(zombieStart);
             Vec3 chickenDisplacement = chickenMind.position().subtract(chickenStart);
             double zombieProgress = zombieDistanceBefore - zombieBody.distanceTo(player);
-            double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(zombieTarget);
-            double towardCx = zombieTarget.getX() - chickenStart.x;
-            double towardCz = zombieTarget.getZ() - chickenStart.z;
+            double chickenProgress = chickenDistanceBefore - chickenMind.distanceTo(player);
+            double towardCx = player.getX() - chickenStart.x;
+            double towardCz = player.getZ() - chickenStart.z;
             double chickenTowardLength = Math.sqrt(towardCx * towardCx + towardCz * towardCz);
             double chickenToward = (chickenDisplacement.x * towardCx + chickenDisplacement.z * towardCz)
                 / Math.max(1.0E-6, chickenTowardLength);
 
-            if (chickenToward < 0.25 || chickenProgress < 0.10) {
+            if (zombieToward < 0.25 || zombieProgress < 0.25 || zombieBody.getTargetUnchecked() != player
+                    || chickenToward < 0.25 || chickenProgress < 0.25) {
                 // Diagnostic only: after recording the untouched native-goal
                 // result, explicitly request a path through the controller's
                 // normal Mob service accessor under the same controller/body
@@ -763,10 +764,10 @@ public final class DebugPlayerPossession {
                     var controllerNavigation = zombieBody.getNavigation();
                     var physicalNavigation = chickenMind.getNavigation();
                     navigationIdentityMatches = controllerNavigation == physicalNavigation;
-                    directEntityPathAccepted = controllerNavigation.moveTo(zombieTarget, 1.0);
+                    directEntityPathAccepted = controllerNavigation.moveTo(player, 1.0);
                     if (!directEntityPathAccepted) {
                         directCoordinatePathAccepted =
-                            physicalNavigation.moveTo(108.5, 64.0, 4.5, 1.0);
+                            physicalNavigation.moveTo(player.getX(), player.getY(), player.getZ(), 1.0);
                     }
                 }
                 for (int tick = 0; tick < 30; tick++) {
@@ -778,12 +779,15 @@ public final class DebugPlayerPossession {
                 Vec3 directPathDisplacement = chickenMind.position().subtract(directPathStart);
 
                 throw new IllegalStateException(
-                    "Zombie mind did not drive the Chicken body toward the Villager target in the reciprocal exchange; "
-                        + "nativeToward=" + chickenToward + ", nativeProgress=" + chickenProgress
-                        + ", nativeDisplacement=" + chickenDisplacement
+                    "Chicken/Zombie exchanged minds did not both move toward the seed-holding Player; "
+                        + "zombieToward=" + zombieToward + ", zombieProgress=" + zombieProgress
+                        + ", zombieDisplacement=" + zombieDisplacement
+                        + ", chickenToward=" + chickenToward + ", chickenProgress=" + chickenProgress
+                        + ", chickenDisplacement=" + chickenDisplacement
                         + ", controllerTarget=" + (zombieBody.getTargetUnchecked() == null
                             ? "none" : zombieBody.getTargetUnchecked().getType())
-                        + ", controllerCanAttackTarget=" + zombieBody.canAttack(zombieTarget)
+                        + ", controllerTargetIsSurrogatePlayer=" + (zombieBody.getTargetUnchecked() == player)
+                        + ", controllerCanAttackPlayer=" + zombieBody.canAttack(player)
                         + ", bodyNavigationDone=" + chickenMind.getNavigation().isDone()
                         + ", bodyMoveHasWanted=" + chickenMind.getMoveControl().hasWanted()
                         + ", bodyMoveWanted=(" + chickenMind.getMoveControl().getWantedX()
@@ -795,10 +799,10 @@ public final class DebugPlayerPossession {
                         + ", physicalOnGround=" + chickenMind.onGround()
                         + ", physicalNoGravity=" + chickenMind.isNoGravity()
                         + ", controllerOnGround=" + zombieBody.onGround()
-                        + ", targetOnGround=" + zombieTarget.onGround()
+                        + ", targetOnGround=" + player.onGround()
                         + ", pathFloor=" + level.getBlockState(new BlockPos(112, 63, 0))
                         + ", pathStart=" + chickenMind.position()
-                        + ", targetPosition=" + zombieTarget.position());
+                        + ", targetPosition=" + player.position());
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);
