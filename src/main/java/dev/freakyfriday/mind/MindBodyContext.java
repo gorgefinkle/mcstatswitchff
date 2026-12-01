@@ -28,20 +28,33 @@ public final class MindBodyContext {
         return new Scope(frame);
     }
 
-    /** Resolves the physical body associated with this controller, or the input itself. */
+    /**
+     * Resolves the physical body associated with this controller, or the input
+     * itself. The nearest frame's physical-body identity takes precedence over
+     * an ancestor frame where the same object was a controller. In reciprocal
+     * swaps, one Mob can be the current body and an ancestor controller at once.
+     * Returning the ancestor's body for that entity makes its own position()
+     * and other spatial accessors recurse between the two Mobs.
+     */
     public static Object bodyFor(Object controller) {
         Objects.requireNonNull(controller, "controller");
         for (Frame frame = CURRENT.get(); frame != null; frame = frame.parent) {
+            if (frame.physicalBody == controller) return controller;
             if (frame.controller == controller) return frame.physicalBody;
         }
         return controller;
     }
 
-    /** Resolves the active controller for a physical body, or the input itself. */
+    /**
+     * Resolves the active controller for a physical body, or the input itself.
+     * Like bodyFor, the nearest frame owns the identity decision: a current
+     * controller must not be rebound as an ancestor frame's physical body.
+     */
     public static Object controllerFor(Object physicalBody) {
         Objects.requireNonNull(physicalBody, "physicalBody");
         for (Frame frame = CURRENT.get(); frame != null; frame = frame.parent) {
             if (frame.physicalBody == physicalBody) return frame.controller;
+            if (frame.controller == physicalBody) return physicalBody;
         }
         return physicalBody;
     }
