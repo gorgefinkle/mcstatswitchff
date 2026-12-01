@@ -15,6 +15,7 @@ assert mods['mods'][0]['version']=='${ff_mod_version}'
 assert mods['mixins'][0]['config']=='freakyfriday.mixins.json'
 assert (resources/'freakyfriday.mixins.json').exists()
 assert (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').exists()
+assert (root/'src/main/java/dev/freakyfriday/mixin/MeleeAttackGoalProbeMixin.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/mixin/ServerLevelMobTickDispatchMixin.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/mixin/MobTickBodyBridgeMixin.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/mind/LivingEntityTickInvoker.java').exists()
@@ -136,7 +137,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.15-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.16-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -238,3 +239,4 @@ assert 'EntityRemovalInvoker' in mixin_config['mixins']
 assert 'ServerPlayerSurrogateInventoryMixin' in mixin_config['mixins']
 assert (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerSurrogateInventoryMixin.java').exists()
 assert 'InventoryScreenPossessionPreviewMixin' in mixin_config['client']
+assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
