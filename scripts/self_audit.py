@@ -137,7 +137,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.30-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.31-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -235,7 +235,7 @@ assert 'serverAiStep:after-copy' in (root/'src/main/java/dev/freakyfriday/mixin/
 assert 'LivingEntity.travel:input' in (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
 assert 'recordEntityMoveTranslation' in (root/'src/main/java/dev/freakyfriday/mixin/EntityBodyContextMixin.java').read_text()
 assert 'nativeEntityMoveTranslationState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert ', zombieMindEntityMove=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', entityMove=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
 assert ', zombieMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert ', chickenMindMoveControl=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
