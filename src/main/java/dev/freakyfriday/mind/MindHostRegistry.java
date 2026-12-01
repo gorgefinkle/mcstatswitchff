@@ -152,11 +152,26 @@ public final class MindHostRegistry {
         registerHost(first);
         registerHost(second);
         MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
+        clearOutgoingMovementIntent(first);
+        clearOutgoingMovementIntent(second);
     }
 
     /**
-     * Operator-only development hook. Exchanges the original native controller
-     * assignments without involving the book UI or changing body state.
+     * Navigation paths, MoveControl speed and LivingEntity movement axes are
+     * one-tick commands from the outgoing mind, not durable physical-body
+     * state. They must not be reinterpreted as input from the incoming mind.
+     */
+    private static void clearOutgoingMovementIntent(Mob body) {
+        body.getNavigation().stop();
+        body.setSpeed(0.0F);
+        body.xxa = 0.0F;
+        body.yya = 0.0F;
+        body.zza = 0.0F;
+    }
+
+    /**
+     * Operator-only development hook. Exchanges original native controller
+     * assignments and clears outgoing transient movement commands.
      */
     public static void debugExchangeControllers(Mob first, Mob second) {
         if (first == null || second == null) throw new IllegalArgumentException("Two Mob bodies are required");
