@@ -20,12 +20,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(MeleeAttackGoal.class)
 abstract class MeleeAttackGoalProbeMixin {
     @Shadow @Final protected PathfinderMob mob;
+    @Shadow private long lastCanUseCheck;
 
     @Inject(method = "canUse", at = @At("RETURN"))
     private void freakyfriday$observeNativeMeleeEligibility(CallbackInfoReturnable<Boolean> callback) {
         if (this.mob instanceof Mob controller) {
             DebugPlayerPossession.recordMeleeGoalProbe(
-                controller, ((Object) this).getClass().getSimpleName(), callback.getReturnValue());
+                controller, ((Object) this).getClass().getSimpleName(), callback.getReturnValue(), this.lastCanUseCheck);
         }
     }
 }
