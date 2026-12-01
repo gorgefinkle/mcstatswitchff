@@ -677,22 +677,46 @@ public final class DebugPlayerPossession {
             zombieTarget.setOnGround(true);
             level.addFreshEntity(zombieTarget);
 
+            // Baseline control: prove ordinary, unpossessed Chicken and
+            // Zombie navigators can each create a path across this exact
+            // loaded stone arena before involving MindBodyContext or swapping
+            // controller ownership. This separates world/path setup from the
+            // cross-body service bridge.
+            player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
+            boolean baselineChickenPathAccepted =
+                chickenMind.getNavigation().moveTo(zombieTarget, 1.0);
+            boolean baselineChickenPathActive = !chickenMind.getNavigation().isDone();
+            chickenMind.getNavigation().stop();
+
+            boolean baselineZombiePathAccepted =
+                zombieBody.getNavigation().moveTo(zombieTarget, 1.0);
+            boolean baselineZombiePathActive = !zombieBody.getNavigation().isDone();
+            zombieBody.getNavigation().stop();
+
+            if (!baselineChickenPathAccepted || !baselineChickenPathActive
+                    || !baselineZombiePathAccepted || !baselineZombiePathActive) {
+                throw new IllegalStateException(
+                    "Vanilla pathfinding baseline failed before any mind/body exchange; "
+                        + "chickenAccepted=" + baselineChickenPathAccepted
+                        + ", chickenActive=" + baselineChickenPathActive
+                        + ", chickenGrounded=" + chickenMind.onGround()
+                        + ", chickenNoGravity=" + chickenMind.isNoGravity()
+                        + ", zombieAccepted=" + baselineZombiePathAccepted
+                        + ", zombieActive=" + baselineZombiePathActive
+                        + ", zombieGrounded=" + zombieBody.onGround()
+                        + ", zombieNoGravity=" + zombieBody.isNoGravity()
+                        + ", floor=" + level.getBlockState(new BlockPos(112, 63, 0))
+                        + ", targetFloor=" + level.getBlockState(new BlockPos(106, 63, 6))
+                        + ", chickenPos=" + chickenMind.position()
+                        + ", villagerPos=" + zombieTarget.position());
+            }
+
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
             player.snapTo(109.0, 64.0, 3.0, 0.0F, 0.0F);
             Vec3 zombieStart = zombieBody.position();
             Vec3 chickenStart = chickenMind.position();
             double zombieDistanceBefore = zombieBody.distanceTo(player);
             double chickenDistanceBefore = chickenMind.distanceTo(zombieTarget);
-
-            // Baseline the physical Chicken navigator before any mind exchange.
-            // This distinguishes an unloaded/unwalkable test arena from a
-            // broken controller -> physical-body service redirect.
-            boolean baselineEntityPathAccepted =
-                chickenMind.getNavigation().moveTo(zombieTarget, 1.0);
-            chickenMind.getNavigation().stop();
-            boolean baselineCoordinatePathAccepted =
-                chickenMind.getNavigation().moveTo(108.5, 64.0, 4.5, 1.0);
-            chickenMind.getNavigation().stop();
 
             MindHostRegistry.exchangeMobControllers(chickenMind, zombieBody);
             try {
@@ -801,8 +825,6 @@ public final class DebugPlayerPossession {
                         + ", directEntityPathAccepted=" + directEntityPathAccepted
                         + ", directCoordinatePathAccepted=" + directCoordinatePathAccepted
                         + ", directPathDisplacement=" + directPathDisplacement
-                        + ", baselineEntityPathAccepted=" + baselineEntityPathAccepted
-                        + ", baselineCoordinatePathAccepted=" + baselineCoordinatePathAccepted
                         + ", physicalOnGround=" + chickenMind.onGround()
                         + ", physicalNoGravity=" + chickenMind.isNoGravity()
                         + ", controllerOnGround=" + zombieBody.onGround()
