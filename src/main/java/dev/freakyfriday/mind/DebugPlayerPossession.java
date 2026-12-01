@@ -49,6 +49,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_AI_PIPELINE = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MELEE_GOAL_PROBES = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_BODY_FACING = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_LOOK_CONTROL = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
@@ -78,6 +79,7 @@ public final class DebugPlayerPossession {
         NATIVE_AI_PIPELINE.remove(id);
         NATIVE_MELEE_GOAL_PROBES.remove(id);
         NATIVE_BODY_FACING.remove(id);
+        NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
@@ -236,6 +238,54 @@ public final class DebugPlayerPossession {
         return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
     }
 
+    /**
+     * Observe the native LookControl request and tick output. The owner of a
+     * LookControl is a separate object from the native goal controller, so
+     * both identities are recorded to detect an incorrectly translated service.
+     */
+    public static void recordLookControlState(
+            Mob serviceOwner, String stage, net.minecraft.world.entity.Entity target,
+            double wantedX, double wantedY, double wantedZ, boolean lookingAtTarget) {
+        if (serviceOwner == null || !MindBodyContext.isBound()) return;
+        Object activeController = MindBodyContext.controllerFor(serviceOwner);
+        if (!(activeController instanceof Mob controller)
+                || controller == serviceOwner
+                || !isNativeGoalWatchEnabled(controller)) return;
+
+        Object assignedBody = MindBodyContext.bodyFor(controller);
+        Vec3 ownerPosition = serviceOwner.position();
+        double dx = wantedX - ownerPosition.x;
+        double dz = wantedZ - ownerPosition.z;
+        double requestedYaw = dx * dx + dz * dz < 1.0E-8
+            ? Double.NaN : Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
+        String sample = stage
+            + "{controller=" + controller.getType()
+            + ",serviceOwner=" + serviceOwner.getType()
+            + ",ownerIsAssignedBody=" + (assignedBody == serviceOwner)
+            + ",ownerPos=" + vector(ownerPosition)
+            + ",target=" + (target == null ? "coordinates" : target.getType())
+            + ",targetPos=" + (target == null ? "n/a" : vector(target.position()))
+            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                wantedX, wantedY, wantedZ)
+            + ",requestedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", requestedYaw)
+            + ",looking=" + lookingAtTarget
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYRot())
+            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYHeadRot())
+            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.yBodyRot)
+            + "}";
+        java.util.ArrayDeque<String> trace =
+            NATIVE_LOOK_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 32) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeLookControlState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_LOOK_CONTROL.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
+
 
     public static String nativeGoalState(Mob controller) {
         if (controller == null) return "no-controller";
@@ -253,6 +303,7 @@ public final class DebugPlayerPossession {
         NATIVE_AI_PIPELINE.remove(id);
         NATIVE_MELEE_GOAL_PROBES.remove(id);
         NATIVE_BODY_FACING.remove(id);
+        NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
