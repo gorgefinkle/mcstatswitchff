@@ -80,6 +80,7 @@ abstract class MobServerAiStepMixin {
     @Inject(method = "serverAiStep", at = @At("RETURN"))
     private void freakyfriday$syncPhysicalMoveAxesBeforeTravel(CallbackInfo callback) {
         Mob controller = (Mob) (Object) this;
+        DebugPlayerPossession.recordNativeAiPipeline(controller, "serverAiStep:return");
 
         if (this.freakyfriday$rotationCaptureActive) {
             Object assignedBody = MindBodyContext.bodyFor(controller);
@@ -152,6 +153,7 @@ abstract class MobServerAiStepMixin {
                 String kind = selector == this.targetSelector ? "target"
                     : selector == this.goalSelector ? "goal" : "unknown";
                 DebugPlayerPossession.recordNativeGoalState(controller, kind, selector);
+                DebugPlayerPossession.recordNativeAiPipeline(controller, "goalSelector:" + kind);
             }
         }
     }
@@ -170,7 +172,9 @@ abstract class MobServerAiStepMixin {
     private void freakyfriday$suppressPlayerNavigation(PathNavigation navigation) {
         Mob controller = (Mob) (Object) this;
         if (!freakyfriday$isPlayerDrivenBody(controller)) {
+            DebugPlayerPossession.recordNativeAiPipeline(controller, "navigation:before");
             navigation.tick();
+            DebugPlayerPossession.recordNativeAiPipeline(controller, "navigation:after");
             // The test probe is issued after PathNavigation.tick() so its
             // MoveControl request survives until the following MoveControl.tick().
             // Normal gameplay is unaffected unless the operator-only fixture
@@ -188,8 +192,11 @@ abstract class MobServerAiStepMixin {
         // Keep specialized MoveControl subclasses alive. PlayerInputBridge
         // feeds them a look-relative wanted position so bats and other
         // flight/hover locomotion can use their native movement implementation.
-        if (!freakyfriday$isPlayerDrivenBody(body) || PlayerInputBridge.shouldTickMoveControl(body))
+        if (!freakyfriday$isPlayerDrivenBody(body) || PlayerInputBridge.shouldTickMoveControl(body)) {
+            DebugPlayerPossession.recordNativeAiPipeline(body, "moveControl:before");
             control.tick();
+            DebugPlayerPossession.recordNativeAiPipeline(body, "moveControl:after");
+        }
     }
 
     @Redirect(method = "serverAiStep",
