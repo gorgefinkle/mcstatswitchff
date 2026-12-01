@@ -52,6 +52,9 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_BODY_FACING = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_LOOK_CONTROL = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL = new HashMap<>();
+    private static final Map<UUID, Integer> NATIVE_MOVE_CONTROL_FACING_TICKS = new HashMap<>();
+    private static final java.util.Set<UUID> NATIVE_MOVE_CONTROL_FACING_INVALID = new java.util.HashSet<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL_FACING = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVEMENT_TRANSLATION = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_ENTITY_MOVE = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
@@ -85,6 +88,9 @@ public final class DebugPlayerPossession {
         NATIVE_BODY_FACING.remove(id);
         NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL.remove(id);
+        NATIVE_MOVE_CONTROL_FACING_TICKS.put(id, 0);
+        NATIVE_MOVE_CONTROL_FACING_INVALID.remove(id);
+        NATIVE_MOVE_CONTROL_FACING.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
@@ -364,6 +370,61 @@ public final class DebugPlayerPossession {
     }
 
     /**
+     * Validates the body heading against the native MoveControl waypoint,
+     * not against its net displacement. Physical collision pushes may move a
+     * body opposite to its AI intent, so displacement is not a facing target.
+     */
+    public static void recordMoveControlFacing(
+            Mob serviceOwner, double wantedX, double wantedZ, boolean waypointWasActive) {
+        if (serviceOwner == null || !waypointWasActive || !MindBodyContext.isBound()) return;
+        Object activeController = MindBodyContext.controllerFor(serviceOwner);
+        if (!(activeController instanceof Mob controller)
+                || controller == serviceOwner
+                || !isNativeGoalWatchEnabled(controller)) return;
+
+        Vec3 position = serviceOwner.position();
+        double dx = wantedX - position.x;
+        double dz = wantedZ - position.z;
+        double lengthSquared = dx * dx + dz * dz;
+        if (lengthSquared < 1.0E-6) return;
+
+        float yaw = serviceOwner.getYRot();
+        double yawRadians = Math.toRadians(yaw);
+        double forwardX = -Math.sin(yawRadians);
+        double forwardZ = Math.cos(yawRadians);
+        double length = Math.sqrt(lengthSquared);
+        double dot = (forwardX * dx + forwardZ * dz) / length;
+        UUID id = controller.getUUID();
+        NATIVE_MOVE_CONTROL_FACING_TICKS.merge(id, 1, Integer::sum);
+        if (dot < 0.90) NATIVE_MOVE_CONTROL_FACING_INVALID.add(id);
+
+        String sample = "t=" + serviceOwner.level().getGameTime()
+            + ",body=" + serviceOwner.getType()
+            + ",to=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", wantedX, wantedZ)
+            + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", position.x, position.z)
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", yaw)
+            + ",dot=" + String.format(java.util.Locale.ROOT, "%.2f", dot);
+        java.util.ArrayDeque<String> trace =
+            NATIVE_MOVE_CONTROL_FACING.computeIfAbsent(id, ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 6) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static boolean nativeMoveControlFacingValid(Mob controller) {
+        if (controller == null) return false;
+        UUID id = controller.getUUID();
+        return NATIVE_MOVE_CONTROL_FACING_TICKS.getOrDefault(id, 0) > 0
+            && !NATIVE_MOVE_CONTROL_FACING_INVALID.contains(id);
+    }
+
+    public static String nativeMoveControlFacingState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_MOVE_CONTROL_FACING.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
+
+    /**
      * Captures the direction-bearing data at the controller/body translation
      * boundary and immediately before travel. This is observational only.
      */
@@ -464,6 +525,9 @@ public final class DebugPlayerPossession {
         NATIVE_BODY_FACING.remove(id);
         NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL.remove(id);
+        NATIVE_MOVE_CONTROL_FACING_TICKS.remove(id);
+        NATIVE_MOVE_CONTROL_FACING_INVALID.remove(id);
+        NATIVE_MOVE_CONTROL_FACING.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
@@ -1247,8 +1311,10 @@ public final class DebugPlayerPossession {
             String chickenMovementTranslation = DebugPlayerPossession.nativeMovementTranslationState(chickenMind);
             String zombieEntityMoveTranslation = DebugPlayerPossession.nativeEntityMoveTranslationState(zombieBody);
             String chickenEntityMoveTranslation = DebugPlayerPossession.nativeEntityMoveTranslationState(chickenMind);
-            boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
-            boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
+            boolean zombieControllerFacingValid = DebugPlayerPossession.nativeMoveControlFacingValid(zombieBody);
+            boolean chickenControllerFacingValid = DebugPlayerPossession.nativeMoveControlFacingValid(chickenMind);
+            String zombieMoveControlFacingTrace = DebugPlayerPossession.nativeMoveControlFacingState(zombieBody);
+            String chickenMoveControlFacingTrace = DebugPlayerPossession.nativeMoveControlFacingState(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -1359,7 +1425,7 @@ public final class DebugPlayerPossession {
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
-                        + ", facing=" + zombieBodyFacingTrace
+                        + ", moveControlFacing=" + zombieMoveControlFacingTrace
                         + ", travel=" + zombieMovementTranslation
                         + ", entityMove=" + zombieEntityMoveTranslation);
             }
