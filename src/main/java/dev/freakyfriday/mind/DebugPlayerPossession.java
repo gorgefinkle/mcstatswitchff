@@ -724,6 +724,11 @@ public final class DebugPlayerPossession {
                 // matching ServerLevel's real entity dispatch. First prove the
                 // Chicken mind follows the seed-holding Player surrogate.
                 for (int tick = 0; tick < 60; tick++) {
+                    // This fixture disables gravity to keep both bodies inside
+                    // the isolated arena. Reassert ground contact each step so
+                    // vanilla ground friction/path traversal is deterministic.
+                    zombieBody.setOnGround(true);
+                    chickenMind.setOnGround(true);
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
@@ -780,6 +785,11 @@ public final class DebugPlayerPossession {
                 zombieBody.setTarget(zombieTarget);
 
                 for (int tick = 0; tick < 60; tick++) {
+                    // This fixture disables gravity to keep both bodies inside
+                    // the isolated arena. Reassert ground contact each step so
+                    // vanilla ground friction/path traversal is deterministic.
+                    zombieBody.setOnGround(true);
+                    chickenMind.setOnGround(true);
                     zombieBody.tickCount++;
                     chickenMind.tickCount++;
                     MindHostRegistry.tickAssignedController(zombieBody);
