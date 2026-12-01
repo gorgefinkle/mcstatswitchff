@@ -45,6 +45,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<UUID, String> NATIVE_TARGET_GOALS = new HashMap<>();
     private static final Map<UUID, String> NATIVE_GOALS = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_AI_PIPELINE = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
@@ -69,6 +70,7 @@ public final class DebugPlayerPossession {
         NATIVE_GOAL_WATCH.add(id);
         NATIVE_TARGET_GOALS.remove(id);
         NATIVE_GOALS.remove(id);
+        NATIVE_AI_PIPELINE.remove(id);
     }
 
     public static boolean isNativeGoalWatchEnabled(Mob controller) {
@@ -92,6 +94,47 @@ public final class DebugPlayerPossession {
         else if ("goal".equals(kind)) NATIVE_GOALS.put(id, active);
     }
 
+
+    /**
+     * Captures the live body-service state at a native AI pipeline boundary.
+     * This trace is strictly opt-in and bounded; normal gameplay allocates
+     * nothing and performs no extra path/control inspection.
+     */
+    public static void recordNativeAiPipeline(Mob controller, String stage) {
+        if (!isNativeGoalWatchEnabled(controller)) return;
+        Object assignedBody = MindBodyContext.bodyFor(controller);
+        if (!(assignedBody instanceof Mob body) || body == controller) return;
+
+        var navigation = body.getNavigation();
+        var moveControl = body.getMoveControl();
+        String sample = stage
+            + "{body=" + body.getType()
+            + ",pos=" + vector(body.position())
+            + ",yaw=" + body.getYRot()
+            + ",head=" + body.getYHeadRot()
+            + ",velocity=" + vector(body.getDeltaMovement())
+            + ",axes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+                body.xxa, body.yya, body.zza)
+            + ",navDone=" + navigation.isDone()
+            + ",moveWanted=" + moveControl.hasWanted()
+            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                moveControl.getWantedX(), moveControl.getWantedY(), moveControl.getWantedZ())
+            + ",moveSpeed=" + String.format(java.util.Locale.ROOT, "%.3f",
+                moveControl.getSpeedModifier())
+            + ",bodySpeed=" + String.format(java.util.Locale.ROOT, "%.3f", body.getSpeed())
+            + "}";
+        java.util.ArrayDeque<String> trace =
+            NATIVE_AI_PIPELINE.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 32) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeAiPipelineState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_AI_PIPELINE.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
     public static String nativeGoalState(Mob controller) {
         if (controller == null) return "no-controller";
         UUID id = controller.getUUID();
@@ -105,6 +148,7 @@ public final class DebugPlayerPossession {
         NATIVE_GOAL_WATCH.remove(id);
         NATIVE_TARGET_GOALS.remove(id);
         NATIVE_GOALS.remove(id);
+        NATIVE_AI_PIPELINE.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
@@ -844,6 +888,8 @@ public final class DebugPlayerPossession {
 
             String zombieNativeGoals = DebugPlayerPossession.nativeGoalState(zombieBody);
             String chickenNativeGoals = DebugPlayerPossession.nativeGoalState(chickenMind);
+            String zombieNativeAiPipeline = DebugPlayerPossession.nativeAiPipelineState(zombieBody);
+            String chickenNativeAiPipeline = DebugPlayerPossession.nativeAiPipelineState(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -922,6 +968,8 @@ public final class DebugPlayerPossession {
                         + ", targetPosition=" + player.position()
                         + ", zombieNativeGoals=" + zombieNativeGoals
                         + ", chickenNativeGoals=" + chickenNativeGoals
+                        + ", zombieNativeAiPipeline=" + zombieNativeAiPipeline
+                        + ", chickenNativeAiPipeline=" + chickenNativeAiPipeline
                         + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
                         + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
                         + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()
