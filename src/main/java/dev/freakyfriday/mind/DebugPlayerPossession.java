@@ -760,6 +760,17 @@ public final class DebugPlayerPossession {
                 // normal paired world-tick dispatch.
                 player.snapTo(240.0, 64.0, 240.0, playerYaw, playerPitch);
 
+                // Re-establish the physical Chicken's contact with the
+                // verified floor after the first exchanged phase. No gravity
+                // is used in this fixture, so resetting its ground flag is
+                // deterministic and keeps path planning independent of drift.
+                chickenMind.setPos(112.0, 64.0, 0.0);
+                chickenMind.setDeltaMovement(Vec3.ZERO);
+                chickenMind.setOnGround(true);
+                zombieTarget.setPos(106.0, 64.0, 6.0);
+                zombieTarget.setDeltaMovement(Vec3.ZERO);
+                zombieTarget.setOnGround(true);
+
                 // Seed the same native Zombie target field selected by its
                 // TargetGoal. This keeps the reciprocal phase focused on
                 // controller navigation/physical-body MoveControl, while the
