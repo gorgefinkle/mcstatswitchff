@@ -222,6 +222,7 @@ synthetic_harness = (root/'scripts/test-minecraft-stubs.py').read_text()
 assert "isNativeGoalWatchEnabled(Mob controller)" in synthetic_harness
 assert "recordNativeGoalState(Mob controller,String kind,GoalSelector selector)" in synthetic_harness
 assert "'org/spongepowered/asm/mixin/Final.java'" in synthetic_harness
+assert "'net/minecraft/world/entity/ai/goal/GoalSelector.java'" in synthetic_harness
 assert 'chickenMind.tick();' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'chickenMind.setNoGravity(false)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'for (int x = 98; x <= 120; x++)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()

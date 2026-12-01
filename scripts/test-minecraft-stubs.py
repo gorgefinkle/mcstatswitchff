@@ -65,6 +65,9 @@ public final class CategoryPickerNetworking {
     player.sendSystemMessage(Component.literal("Category GUI for " + name));
   }
 }''',
+'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal;
+public class GoalSelector {}
+''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
