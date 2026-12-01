@@ -91,6 +91,7 @@ public final class MindHostRegistry {
             return;
         }
 
+        Vec3 positionBeforeControllerTick = physicalBody.position();
         prepareControllerTick(controller, physicalBody);
 
         try (MindBodyContext.Scope ignored = MindBodyContext.bind(controller, physicalBody)) {
@@ -110,12 +111,14 @@ public final class MindHostRegistry {
             ((LivingEntityTickInvoker) (Object) physicalBody)
                 .freakyfriday$invokeLivingEntityTick();
 
-            // The donor mind may choose a world-space path while its own host
-            // retains its previous yaw. Finalize the physical body's heading
-            // from its resolved horizontal motion so cross-species bodies do
-            // not visibly slide or run backwards. Capability-independent.
-            net.minecraft.world.phys.Vec3 resolvedMotion = physicalBody.getDeltaMovement();
-            alignBodyFacing(physicalBody, resolvedMotion.x, resolvedMotion.z);
+            // The recipient's post-travel velocity can already be damped to
+            // zero, or can differ from the displacement that actually resolved.
+            // Use this tick's real physical displacement so cross-species bodies
+            // face the direction they moved. A stationary body keeps its native
+            // LookControl heading. Capability-independent.
+            Vec3 resolvedDisplacement =
+                physicalBody.position().subtract(positionBeforeControllerTick);
+            alignBodyFacing(physicalBody, resolvedDisplacement.x, resolvedDisplacement.z);
         }
     }
 
@@ -139,7 +142,7 @@ public final class MindHostRegistry {
     }
 
     /**
-     * Orient a physical Mob along its resolved horizontal movement vector.
+     * Orient a physical Mob along its resolved horizontal displacement.
      * Uses vanilla yaw convention (0 faces +Z) and intentionally applies
      * equally to every vanilla or modded Mob body.
      *
