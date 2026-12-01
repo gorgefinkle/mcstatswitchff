@@ -137,7 +137,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.28-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.29-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -216,6 +216,10 @@ assert 'clearOutgoingMovementIntent(second)' in (root/'src/main/java/dev/freakyf
 assert 'body.getNavigation().stop()' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'body.setSpeed(0.0F)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'nativeBodyFacingState(zombieBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', zombieMindFacing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert ', chickenMindFacing=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+
 server_smoke = (root/'scripts/test-server-mixin.sh').read_text()
 assert 'world_delta >= minimum_ticks and entity_delta >= minimum_ticks' in server_smoke
 
