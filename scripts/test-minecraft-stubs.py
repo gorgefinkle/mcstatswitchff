@@ -89,6 +89,8 @@ public final class DebugPlayerPossession {
  public static void recordNativeGoalState(Mob controller,String kind,GoalSelector selector) {}
  public static void recordNativeAiPipeline(Mob controller,String stage) {}
  public static String nativeAiPipelineState(Mob controller) { return "synthetic"; }
+ public static void recordMeleeGoalProbe(Mob controller,String goalName,boolean canUse) {}
+ public static String nativeMeleeGoalProbe(Mob controller) { return "synthetic"; }
  public static String nativeGoalState(Mob controller) { return "synthetic"; }
  public static void stopNativeGoalsWatch(Mob controller) {}
 }''',
@@ -1033,6 +1035,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                  # validated by the actual Gradle/NeoForge compile, not our
                  # intentionally incomplete headless Minecraft stubs.
                  'LivingEntityAiStepBodyBridgeMixin.java',
+                 'MeleeAttackGoalProbeMixin.java',
                  'LivingEntityBodyContextMixin.java','LookControlBodyContextMixin.java',
                  'MobBodyServicesMixin.java','HudPossessionHealthMixin.java',
                   'PlayerPossessionState.java','BodyInventoryRegistry.java',
