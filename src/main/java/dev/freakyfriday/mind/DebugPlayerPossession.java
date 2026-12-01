@@ -53,6 +53,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_LOOK_CONTROL = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVEMENT_TRANSLATION = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_ENTITY_MOVE = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
@@ -85,6 +86,7 @@ public final class DebugPlayerPossession {
         NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
+        NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
@@ -353,7 +355,8 @@ public final class DebugPlayerPossession {
         if (!actionable) return;
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVE_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 10) trace.addLast(sample);
+        if (trace.size() >= 8) trace.removeFirst();
+        trace.addLast(sample);
     }
 
     public static String nativeMoveControlState(Mob controller) {
@@ -366,6 +369,44 @@ public final class DebugPlayerPossession {
      * Captures the direction-bearing data at the controller/body translation
      * boundary and immediately before travel. This is observational only.
      */
+    /**
+     * Records the world-space displacement requested at Entity.move() and the
+     * physical body's actual resolved position change. This is the final
+     * controller-to-body movement boundary after travel has rotated its input.
+     */
+    public static void recordEntityMoveTranslation(
+            Mob controller, Mob body, String moverType, Vec3 requested,
+            Vec3 bodyPositionBefore, Vec3 bodyPositionAfter) {
+        if (controller == null || body == null || !isNativeGoalWatchEnabled(controller)) return;
+        Vec3 resolved = bodyPositionAfter.subtract(bodyPositionBefore);
+        if (requested.lengthSqr() < 1.0E-8 && resolved.lengthSqr() < 1.0E-8) return;
+        float controllerRawYaw =
+            ((EntityRotationAccessor) (Object) controller).freakyfriday$getRawYaw();
+        float bodyRawYaw =
+            ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
+        String sample = "t=" + body.level().getGameTime()
+            + ",type=" + moverType
+            + ",body=" + body.getType()
+            + ",bodyPos=" + vector(bodyPositionBefore)
+            + ",requested=" + vector(requested)
+            + ",resolved=" + vector(resolved)
+            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.1f/%.1f",
+                controllerRawYaw, bodyRawYaw)
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", body.getYRot())
+            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", body.getYHeadRot())
+            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", body.yBodyRot);
+        java.util.ArrayDeque<String> trace =
+            NATIVE_ENTITY_MOVE.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 6) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeEntityMoveTranslationState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_ENTITY_MOVE.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
     public static void recordMovementTranslation(
             Mob controller, Mob body, String stage, Vec3 travelInput) {
         if (controller == null || body == null || !isNativeGoalWatchEnabled(controller)) return;
@@ -399,7 +440,8 @@ public final class DebugPlayerPossession {
         if (!actionable) return;
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVEMENT_TRANSLATION.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 12) trace.addLast(sample);
+        if (trace.size() >= 8) trace.removeFirst();
+        trace.addLast(sample);
     }
 
     public static String nativeMovementTranslationState(Mob controller) {
@@ -428,6 +470,7 @@ public final class DebugPlayerPossession {
         NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
+        NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
@@ -1207,6 +1250,8 @@ public final class DebugPlayerPossession {
             String chickenMoveControlTrace = DebugPlayerPossession.nativeMoveControlState(chickenMind);
             String zombieMovementTranslation = DebugPlayerPossession.nativeMovementTranslationState(zombieBody);
             String chickenMovementTranslation = DebugPlayerPossession.nativeMovementTranslationState(chickenMind);
+            String zombieEntityMoveTranslation = DebugPlayerPossession.nativeEntityMoveTranslationState(zombieBody);
+            String chickenEntityMoveTranslation = DebugPlayerPossession.nativeEntityMoveTranslationState(chickenMind);
             boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
             boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
@@ -1323,8 +1368,10 @@ public final class DebugPlayerPossession {
                         + ", chickenMindFacing=" + chickenBodyFacingTrace
                         + ", zombieMindMoveControl=" + zombieMoveControlTrace
                         + ", zombieMindTravel=" + zombieMovementTranslation
+                        + ", zombieMindEntityMove=" + zombieEntityMoveTranslation
                         + ", chickenMindMoveControl=" + chickenMoveControlTrace
-                        + ", chickenMindTravel=" + chickenMovementTranslation);
+                        + ", chickenMindTravel=" + chickenMovementTranslation
+                        + ", chickenMindEntityMove=" + chickenEntityMoveTranslation);
             }
             return zombieProgress;
         } finally {
