@@ -36,6 +36,7 @@ public final class PlayerPossessionState {
     private static final Map<UUID, Session> BY_PLAYER = new HashMap<>();
     private static final Map<UUID, Session> BY_SURROGATE = new HashMap<>();
     private static final Map<UUID, UUID> PLAYER_BY_NPC_BODY = new HashMap<>();
+    private static final Map<UUID, String> LAST_END_REASON = new HashMap<>();
 
     private PlayerPossessionState() {}
 
@@ -250,9 +251,19 @@ public final class PlayerPossessionState {
             && session.npcBody().level() == session.level();
 
         if (!valid) {
-            LOGGER.warn("Freaky Friday ending independent surrogate session after a body or endpoint became unavailable: {}",
-                session.accountId());
-            endSession(session, true);
+            String reason = "validation failed"
+                + ";surrogateAlive=" + session.surrogate().isAlive()
+                + ";surrogateRemoved=" + session.surrogate().isRemoved()
+                + ";npcAlive=" + session.npcBody().isAlive()
+                + ";npcRemoved=" + session.npcBody().isRemoved()
+                + ";accountRemoved=" + account.isRemoved()
+                + ";accountConnectionMatches=" + (account.connection == session.connection())
+                + ";listenerPlayerMatches=" + (session.connection().player == account)
+                + ";playerListAccountMatches="
+                    + (session.level().getServer().getPlayerList().getPlayer(session.accountId()) == account)
+                + ";surrogateLevelMatches=" + (session.surrogate().level() == session.level())
+                + ";npcLevelMatches=" + (session.npcBody().level() == session.level());
+            endSession(session, true, reason);
             return;
         }
 
@@ -277,13 +288,13 @@ public final class PlayerPossessionState {
             session = BY_SURROGATE.get(player.getUUID());
             if (session == null || session.surrogate() != player) return false;
         }
-        endSession(session, true);
+        endSession(session, true, "explicit end() request");
         return true;
     }
 
     public static void endOnLogout(UUID accountId) {
         Session session = BY_PLAYER.get(accountId);
-        if (session != null) endSession(session, false);
+        if (session != null) endSession(session, false, "endOnLogout invoked");
     }
 
     /**
@@ -295,12 +306,18 @@ public final class PlayerPossessionState {
         if (player == null) return null;
         Session session = BY_PLAYER.get(player.getUUID());
         if (session != null && session.account() == player) {
-            endSession(session, false);
+            String stack = java.util.Arrays.stream(Thread.currentThread().getStackTrace())
+                .skip(2).limit(10).map(StackTraceElement::toString)
+                .collect(java.util.stream.Collectors.joining(" <- "));
+            endSession(session, false, "PlayerList.remove(account);stack=" + stack);
             return session.account();
         }
         session = BY_SURROGATE.get(player.getUUID());
         if (session != null && session.surrogate() == player) {
-            endSession(session, false);
+            String stack = java.util.Arrays.stream(Thread.currentThread().getStackTrace())
+                .skip(2).limit(10).map(StackTraceElement::toString)
+                .collect(java.util.stream.Collectors.joining(" <- "));
+            endSession(session, false, "PlayerList.remove(surrogate);stack=" + stack);
             return session.account();
         }
         return player;
@@ -325,8 +342,14 @@ public final class PlayerPossessionState {
         return session != null && session.surrogate() == player ? session : null;
     }
 
-    private static void endSession(Session session, boolean restoreCamera) {
+    public static String lastEndReason(UUID accountId) {
+        return accountId == null ? "none" : LAST_END_REASON.getOrDefault(accountId, "none");
+    }
+
+    private static void endSession(Session session, boolean restoreCamera, String reason) {
         if (BY_PLAYER.get(session.accountId()) != session) return;
+        LAST_END_REASON.put(session.accountId(), reason);
+        LOGGER.warn("Freaky Friday possession ending: account={} reason={}", session.accountId(), reason);
 
         ServerPlayer account = session.account();
         ServerPlayer surrogate = session.surrogate();
