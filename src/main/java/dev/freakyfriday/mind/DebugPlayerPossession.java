@@ -631,7 +631,7 @@ public final class DebugPlayerPossession {
             // Build a small temporary, cleared stone pad so vanilla ground
             // navigation has a deterministic walkable surface at this remote
             // fixture coordinate. Preserve every previous block for cleanup.
-            for (int x = 98; x <= 114; x++) {
+            for (int x = 98; x <= 120; x++) {
                 for (int z = -2; z <= 8; z++) {
                     BlockPos floor = new BlockPos(x, 63, z);
                     priorBlocks.putIfAbsent(floor, level.getBlockState(floor));
@@ -660,8 +660,8 @@ public final class DebugPlayerPossession {
             // authenticated account shell during a Player surrogate session.
             // Both use the same native controller/body dispatcher with no
             // species adapter or hand-authored goal mapping.
-            chickenMind.setPos(112.5, 64.0, 0.5);
-            zombieBody.setPos(100.5, 64.0, 0.5);
+            chickenMind.setPos(116.5, 64.0, 2.5);
+            zombieBody.setPos(100.5, 64.0, 2.5);
             chickenMind.setNoGravity(false);
             zombieBody.setNoGravity(false);
             chickenMind.setOnGround(true);
@@ -734,8 +734,8 @@ public final class DebugPlayerPossession {
                 zombieTarget.tickCount++;
                 zombieTarget.tick();
             }
-            chickenMind.setPos(112.5, 64.0, 0.5);
-            zombieBody.setPos(100.5, 64.0, 0.5);
+            chickenMind.setPos(116.5, 64.0, 2.5);
+            zombieBody.setPos(100.5, 64.0, 2.5);
             zombieTarget.setPos(106.5, 64.0, 6.5);
             chickenMind.setDeltaMovement(Vec3.ZERO);
             zombieBody.setDeltaMovement(Vec3.ZERO);
