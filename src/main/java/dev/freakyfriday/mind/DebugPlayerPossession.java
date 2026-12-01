@@ -746,6 +746,11 @@ public final class DebugPlayerPossession {
             double chickenTowardLength = Math.sqrt(towardCx * towardCx + towardCz * towardCz);
             double chickenToward = (chickenDisplacement.x * towardCx + chickenDisplacement.z * towardCz)
                 / Math.max(1.0E-6, chickenTowardLength);
+            double towardZx = player.getX() - zombieStart.x;
+            double towardZz = player.getZ() - zombieStart.z;
+            double zombieTowardLength = Math.sqrt(towardZx * towardZx + towardZz * towardZz);
+            double zombieToward = (zombieDisplacement.x * towardZx + zombieDisplacement.z * towardZz)
+                / Math.max(1.0E-6, zombieTowardLength);
 
             if (zombieToward < 0.25 || zombieProgress < 0.25 || zombieBody.getTargetUnchecked() != player
                     || chickenToward < 0.25 || chickenProgress < 0.25) {
