@@ -46,6 +46,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, String> NATIVE_TARGET_GOALS = new HashMap<>();
     private static final Map<UUID, String> NATIVE_GOALS = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_AI_PIPELINE = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MELEE_GOAL_PROBES = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
@@ -71,6 +72,7 @@ public final class DebugPlayerPossession {
         NATIVE_TARGET_GOALS.remove(id);
         NATIVE_GOALS.remove(id);
         NATIVE_AI_PIPELINE.remove(id);
+        NATIVE_MELEE_GOAL_PROBES.remove(id);
     }
 
     public static boolean isNativeGoalWatchEnabled(Mob controller) {
@@ -108,20 +110,14 @@ public final class DebugPlayerPossession {
         var navigation = body.getNavigation();
         var moveControl = body.getMoveControl();
         String sample = stage
-            + "{body=" + body.getType()
-            + ",pos=" + vector(body.position())
-            + ",yaw=" + body.getYRot()
-            + ",head=" + body.getYHeadRot()
-            + ",velocity=" + vector(body.getDeltaMovement())
-            + ",axes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+            + "{pos=" + vector(body.position())
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", body.getYRot())
+            + ",axes=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
                 body.xxa, body.yya, body.zza)
             + ",navDone=" + navigation.isDone()
-            + ",moveWanted=" + moveControl.hasWanted()
-            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+            + ",move=" + moveControl.hasWanted()
+            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.1f,%.1f,%.1f",
                 moveControl.getWantedX(), moveControl.getWantedY(), moveControl.getWantedZ())
-            + ",moveSpeed=" + String.format(java.util.Locale.ROOT, "%.3f",
-                moveControl.getSpeedModifier())
-            + ",bodySpeed=" + String.format(java.util.Locale.ROOT, "%.3f", body.getSpeed())
             + "}";
         java.util.ArrayDeque<String> trace =
             NATIVE_AI_PIPELINE.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
@@ -132,7 +128,47 @@ public final class DebugPlayerPossession {
     public static String nativeAiPipelineState(Mob controller) {
         if (controller == null) return "no-controller";
         var trace = NATIVE_AI_PIPELINE.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        if (trace == null || trace.isEmpty()) return "none";
+        java.util.ArrayList<String> recent = new java.util.ArrayList<>(trace);
+        int start = Math.max(0, recent.size() - 7);
+        return String.join(" | ", recent.subList(start, recent.size()));
+    }
+
+    /** Records the real MeleeAttackGoal.canUse result and its recipient-side prerequisites. */
+    public static void recordMeleeGoalProbe(Mob controller, String goalName, boolean canUse) {
+        if (!isNativeGoalWatchEnabled(controller)) return;
+        Object assignedBody = MindBodyContext.bodyFor(controller);
+        if (!(assignedBody instanceof Mob body) || body == controller) return;
+
+        net.minecraft.world.entity.LivingEntity target = controller.getTargetUnchecked();
+        var navigation = body.getNavigation();
+        boolean targetAlive = target != null && target.isAlive();
+        boolean canAttack = target != null && controller.canAttack(target);
+        boolean visible = target != null && body.getSensing().hasLineOfSight(target);
+        boolean pathAvailable = target != null && navigation.createPath(target, 0) != null;
+        double distance = target == null ? -1.0 : body.distanceTo(target);
+        String sample = goalName + "{canUse=" + canUse
+            + ",worldTime=" + body.level().getGameTime()
+            + ",target=" + (target == null ? "none" : target.getType())
+            + ",alive=" + targetAlive
+            + ",canAttack=" + canAttack
+            + ",visible=" + visible
+            + ",pathAvailable=" + pathAvailable
+            + ",navDone=" + navigation.isDone()
+            + ",distance=" + String.format(java.util.Locale.ROOT, "%.2f", distance)
+            + ",body=" + body.getType()
+            + ",bodyPos=" + vector(body.position()) + "}";
+        java.util.ArrayDeque<String> trace =
+            NATIVE_MELEE_GOAL_PROBES.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 12) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeMeleeGoalProbe(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_MELEE_GOAL_PROBES.get(controller.getUUID());
+        if (trace == null || trace.isEmpty()) return "none";
+        return String.join(" | ", trace);
     }
 
     public static String nativeGoalState(Mob controller) {
@@ -149,6 +185,7 @@ public final class DebugPlayerPossession {
         NATIVE_TARGET_GOALS.remove(id);
         NATIVE_GOALS.remove(id);
         NATIVE_AI_PIPELINE.remove(id);
+        NATIVE_MELEE_GOAL_PROBES.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
@@ -890,6 +927,8 @@ public final class DebugPlayerPossession {
             String chickenNativeGoals = DebugPlayerPossession.nativeGoalState(chickenMind);
             String zombieNativeAiPipeline = DebugPlayerPossession.nativeAiPipelineState(zombieBody);
             String chickenNativeAiPipeline = DebugPlayerPossession.nativeAiPipelineState(chickenMind);
+            String zombieMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(zombieBody);
+            String chickenMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -970,6 +1009,8 @@ public final class DebugPlayerPossession {
                         + ", chickenNativeGoals=" + chickenNativeGoals
                         + ", zombieNativeAiPipeline=" + zombieNativeAiPipeline
                         + ", chickenNativeAiPipeline=" + chickenNativeAiPipeline
+                        + ", zombieMeleeGoalProbe=" + zombieMeleeGoalProbe
+                        + ", chickenMeleeGoalProbe=" + chickenMeleeGoalProbe
                         + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
                         + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
                         + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()
