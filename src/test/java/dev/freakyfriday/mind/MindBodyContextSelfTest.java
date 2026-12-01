@@ -42,8 +42,25 @@ public final class MindBodyContextSelfTest {
             try (MindBodyContext.Scope nested = MindBodyContext.bind(c, a)) {
                 check(MindBodyContext.bodyFor(c) == a, "nested controller C sees body A");
                 check(MindBodyContext.controllerFor(a) == c, "nested body A resolves to controller C");
+                check(MindBodyContext.bodyFor(a) == a,
+                    "nearest physical body A keeps its identity instead of being remapped by ancestor controller A");
+                check(MindBodyContext.controllerFor(c) == c,
+                    "nearest controller C keeps its identity instead of being remapped by ancestor body");
                 check(MindBodyContext.isExecutingController(c), "nested controller is active");
                 check(!MindBodyContext.isExecutingController(a), "outer controller is not the active inner invocation");
+            }
+
+            // Exact reciprocal-mob case: outer A -> B, nested B -> A.
+            // While A is the inner physical body, a call from its own Entity
+            // spatial accessor must not redirect A.position() back to B.
+            try (MindBodyContext.Scope reciprocal = MindBodyContext.bind(b, a)) {
+                check(MindBodyContext.bodyFor(b) == a, "reciprocal controller B sees body A");
+                check(MindBodyContext.bodyFor(a) == a,
+                    "reciprocal physical body A remains the terminal spatial entity");
+                check(MindBodyContext.controllerFor(a) == b,
+                    "reciprocal physical body A resolves to its nearest controller B");
+                check(MindBodyContext.controllerFor(b) == b,
+                    "reciprocal controller B is not remapped to ancestor controller A");
             }
 
             check(MindBodyContext.bodyFor(a) == b, "closing nested scope restores outer binding");
