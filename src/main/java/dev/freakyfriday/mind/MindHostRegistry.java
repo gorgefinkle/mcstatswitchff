@@ -119,7 +119,10 @@ public final class MindHostRegistry {
             // LookControl heading. Capability-independent.
             Vec3 resolvedDisplacement =
                 physicalBody.position().subtract(positionBeforeControllerTick);
-            alignBodyFacing(physicalBody, resolvedDisplacement.x, resolvedDisplacement.z);
+            boolean facingAligned = alignBodyFacing(
+                physicalBody, resolvedDisplacement.x, resolvedDisplacement.z);
+            DebugPlayerPossession.recordBodyFacing(
+                controller, physicalBody, resolvedDisplacement, facingAligned);
         }
     }
 
