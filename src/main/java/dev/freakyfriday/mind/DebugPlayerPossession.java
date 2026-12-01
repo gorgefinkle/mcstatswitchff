@@ -1,9 +1,7 @@
 package dev.freakyfriday.mind;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.logging.LogUtils;
 import dev.freakyfriday.mixin.EntityRotationAccessor;
-import org.slf4j.Logger;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.embedded.EmbeddedChannel;
 import java.util.HashMap;
@@ -46,7 +44,6 @@ import net.minecraft.world.phys.Vec3;
  * tick is then driven by the server rather than being called by this fixture.
  */
 public final class DebugPlayerPossession {
-    private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final Map<UUID, String> NATIVE_TARGET_GOALS = new HashMap<>();
     private static final Map<UUID, String> NATIVE_GOALS = new HashMap<>();
@@ -316,36 +313,29 @@ public final class DebugPlayerPossession {
         double requestedYaw = dx * dx + dz * dz < 1.0E-8
             ? Double.NaN : Math.toDegrees(Math.atan2(dz, dx)) - 90.0;
         String sample = stage
-            + "{controller=" + controller.getType()
-            + ",serviceOwner=" + serviceOwner.getType()
-            + ",ownerIsAssignedBody=" + (assignedBody == serviceOwner)
-            + ",worldTime=" + serviceOwner.level().getGameTime()
-            + ",ownerPos=" + vector(ownerPosition)
-            + ",wanted=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                wantedX, wantedY, wantedZ)
-            + ",requestedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", requestedYaw)
-            + ",controllerRawYaw=" + String.format(java.util.Locale.ROOT, "%.1f",
+            + "{t=" + serviceOwner.level().getGameTime()
+            + ",body=" + serviceOwner.getType()
+            + ",p=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f",
+                ownerPosition.x, ownerPosition.z)
+            + ",w=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", wantedX, wantedZ)
+            + ",wantYaw=" + String.format(java.util.Locale.ROOT, "%.0f", requestedYaw)
+            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.0f", serviceOwner.getYRot())
+            + ",rawCtrlYaw=" + String.format(java.util.Locale.ROOT, "%.0f",
                 ((EntityRotationAccessor) (Object) controller).freakyfriday$getRawYaw())
-            + ",bodyRawYaw=" + String.format(java.util.Locale.ROOT, "%.1f",
+            + ",rawBodyYaw=" + String.format(java.util.Locale.ROOT, "%.0f",
                 ((EntityRotationAccessor) (Object) serviceOwner).freakyfriday$getRawYaw())
-            + ",controllerAxes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                controller.xxa, controller.yya, controller.zza)
-            + ",speedModifier=" + String.format(java.util.Locale.ROOT, "%.3f", speedModifier)
-            + ",operation=" + operation
-            + ",hasWanted=" + hasWanted
-            + ",strafe=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f",
+            + ",ctrlAxes=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f",
+                controller.xxa, controller.zza)
+            + ",bodyAxes=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f",
+                serviceOwner.xxa, serviceOwner.zza)
+            + ",strafe=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f",
                 strafeForwards, strafeRight)
-            + ",axes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                serviceOwner.xxa, serviceOwner.yya, serviceOwner.zza)
-            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYRot())
-            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.getYHeadRot())
-            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", serviceOwner.yBodyRot)
-            + ",speed=" + String.format(java.util.Locale.ROOT, "%.3f", serviceOwner.getSpeed())
-            + ",velocity=" + vector(serviceOwner.getDeltaMovement())
+            + ",speed=" + String.format(java.util.Locale.ROOT, "%.2f", speedModifier)
+            + ",wanted=" + hasWanted + ",op=" + operation
             + "}";
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVE_CONTROL.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 16) trace.addLast(sample);
+        if (trace.size() < 4) trace.addLast(sample);
     }
 
     public static String nativeMoveControlState(Mob controller) {
@@ -366,21 +356,20 @@ public final class DebugPlayerPossession {
         float bodyRawYaw =
             ((EntityRotationAccessor) (Object) body).freakyfriday$getRawYaw();
         String sample = stage
-            + "{controller=" + controller.getType()
+            + "{t=" + body.level().getGameTime()
+            + ",ctrl=" + controller.getType()
             + ",body=" + body.getType()
-            + ",controllerRawYaw=" + String.format(java.util.Locale.ROOT, "%.1f", controllerRawYaw)
-            + ",bodyRawYaw=" + String.format(java.util.Locale.ROOT, "%.1f", bodyRawYaw)
-            + ",controllerAxes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                controller.xxa, controller.yya, controller.zza)
-            + ",bodyAxes=" + String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
-                body.xxa, body.yya, body.zza)
-            + ",controllerPos=" + vector(controller.position())
-            + ",bodyPos=" + vector(body.position())
-            + ",travelInput=" + (travelInput == null ? "n/a" : vector(travelInput))
+            + ",rawYaw=" + String.format(java.util.Locale.ROOT, "%.0f/%.0f",
+                controllerRawYaw, bodyRawYaw)
+            + ",axes=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f/%.2f,%.2f",
+                controller.xxa, controller.zza, body.xxa, body.zza)
+            + ",input=" + (travelInput == null ? "n/a"
+                : String.format(java.util.Locale.ROOT, "%.3f,%.3f,%.3f",
+                    travelInput.x, travelInput.y, travelInput.z))
             + "}";
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVEMENT_TRANSLATION.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
-        if (trace.size() < 24) trace.addLast(sample);
+        if (trace.size() < 8) trace.addLast(sample);
     }
 
     public static String nativeMovementTranslationState(Mob controller) {
@@ -388,13 +377,6 @@ public final class DebugPlayerPossession {
         var trace = NATIVE_MOVEMENT_TRANSLATION.get(controller.getUUID());
         return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
     }
-
-    private static void logNativeMovementTranslation(
-            String controllerLabel, String moveTrace, String translationTrace) {
-        LOGGER.error("FreakyFriday {} MoveControl trace: {}", controllerLabel, moveTrace);
-        LOGGER.error("FreakyFriday {} controller/body travel translation: {}", controllerLabel, translationTrace);
-    }
-
 
 
     public static String nativeGoalState(Mob controller) {
@@ -1178,10 +1160,6 @@ public final class DebugPlayerPossession {
             String chickenMoveControlTrace = DebugPlayerPossession.nativeMoveControlState(chickenMind);
             String zombieMovementTranslation = DebugPlayerPossession.nativeMovementTranslationState(zombieBody);
             String chickenMovementTranslation = DebugPlayerPossession.nativeMovementTranslationState(chickenMind);
-            DebugPlayerPossession.logNativeMovementTranslation(
-                "Zombie mind -> Chicken body", zombieMoveControlTrace, zombieMovementTranslation);
-            DebugPlayerPossession.logNativeMovementTranslation(
-                "Chicken mind -> Zombie body", chickenMoveControlTrace, chickenMovementTranslation);
             boolean zombieControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(zombieBody);
             boolean chickenControllerFacingValid = DebugPlayerPossession.nativeBodyFacingValid(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
@@ -1294,11 +1272,8 @@ public final class DebugPlayerPossession {
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
-                        + ", zombieBodyFacingTrace=" + zombieBodyFacingTrace
-                        + ", chickenBodyFacingTrace=" + chickenBodyFacingTrace
-                        + ", zombieLookControlTrace=" + zombieLookControlTrace
-                        + ", chickenLookControlTrace=" + chickenLookControlTrace
-);
+                        + ", moveControl=" + zombieMoveControlTrace
+                        + ", travelTranslation=" + zombieMovementTranslation);
             }
             return zombieProgress;
         } finally {
