@@ -137,7 +137,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.31-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.32-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -229,6 +229,10 @@ assert 'recordLookControlState' in (root/'src/main/java/dev/freakyfriday/mixin/L
 assert (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.java').exists()
 assert 'MoveControlBodyContextMixin' in mixin_config['mixins']
 assert 'recordMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'recordMoveControlFacing' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'nativeMoveControlFacingValid' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'freakyfriday$waypointWasActiveAtTickStart' in (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.java').read_text()
+
 assert 'nativeMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'recordMovementTranslation' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'serverAiStep:after-copy' in (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
