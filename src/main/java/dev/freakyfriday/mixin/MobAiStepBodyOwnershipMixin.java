@@ -38,10 +38,23 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
             return;
         }
         if (MindBodyContext.isExecutingController(controller)) {
-            // serverAiStep is invoked by LivingEntity.aiStep and remains intact:
-            // goals, sensing, navigation, controls and customServerAiStep survive.
-            // Only Mob's post-super body upkeep is skipped for the donor.
-            super.aiStep();
+            // Travel uses Entity's raw rotation fields on some paths, so mirror
+            // the physical body's current orientation for the shared controller
+            // AI/physics phase. Do not leave this copy on the hidden controller:
+            // that same Mob object can be another body's physical recipient.
+            EntityRotationAccessor rotation = (EntityRotationAccessor) (Object) controller;
+            float originalYaw = rotation.freakyfriday$getRawYaw();
+            float originalPitch = rotation.freakyfriday$getRawPitch();
+            float originalHeadYaw = this.yHeadRot;
+            float originalBodyYaw = this.yBodyRot;
+            try {
+                super.aiStep();
+            } finally {
+                rotation.freakyfriday$setRawYaw(originalYaw);
+                rotation.freakyfriday$setRawPitch(originalPitch);
+                this.yHeadRot = originalHeadYaw;
+                this.yBodyRot = originalBodyYaw;
+            }
             return;
         }
         original.call();

@@ -113,6 +113,18 @@ abstract class MobServerAiStepMixin {
             controller.xxa = physicalBody.xxa;
             controller.yya = physicalBody.yya;
             controller.zza = physicalBody.zza;
+
+            // LivingEntity.travel may read Entity's raw yRot field directly,
+            // bypassing Entity.getYRot(). The controller must use the physical
+            // recipient's freshly resolved heading for this one travel phase;
+            // MobAiStepBodyOwnershipMixin restores the controller's own hidden
+            // rotation immediately after its shared AI step returns.
+            EntityRotationAccessor controllerRotation = (EntityRotationAccessor) (Object) controller;
+            EntityRotationAccessor bodyRotation = (EntityRotationAccessor) (Object) physicalBody;
+            controllerRotation.freakyfriday$setRawYaw(bodyRotation.freakyfriday$getRawYaw());
+            controllerRotation.freakyfriday$setRawPitch(bodyRotation.freakyfriday$getRawPitch());
+            controller.yBodyRot = physicalBody.yBodyRot;
+            controller.yHeadRot = physicalBody.yHeadRot;
         }
     }
 
