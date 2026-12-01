@@ -662,8 +662,8 @@ public final class DebugPlayerPossession {
             // species adapter or hand-authored goal mapping.
             chickenMind.setPos(112.5, 64.0, 0.5);
             zombieBody.setPos(100.5, 64.0, 0.5);
-            chickenMind.setNoGravity(true);
-            zombieBody.setNoGravity(true);
+            chickenMind.setNoGravity(false);
+            zombieBody.setNoGravity(false);
             chickenMind.setOnGround(true);
             zombieBody.setOnGround(true);
             zombieBody.setYRot(0.0F);
@@ -673,7 +673,7 @@ public final class DebugPlayerPossession {
             level.addFreshEntity(zombieBody);
 
             zombieTarget.setPos(106.5, 64.0, 6.5);
-            zombieTarget.setNoGravity(true);
+            zombieTarget.setNoGravity(false);
             zombieTarget.setOnGround(true);
             level.addFreshEntity(zombieTarget);
 
@@ -717,6 +717,33 @@ public final class DebugPlayerPossession {
             // TemptGoal follows it; the Zombie's native target/melee goals attack
             // it. Their physical bodies begin on opposite sides of that Player.
             zombieTarget.discard();
+            player.setNoGravity(true);
+            player.setOnGround(true);
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
+            player.snapTo(240.0, 64.0, 240.0, 0.0F, 0.0F);
+
+            // Let each native body complete ordinary gravity/collision ticks on
+            // the actual stone floor before exchanging minds. Then restore the
+            // centered fixture positions and zero velocity. The subsequent test
+            // uses gravity normally; no per-tick forced ground flags are used.
+            for (int settle = 0; settle < 4; settle++) {
+                chickenMind.tickCount++;
+                chickenMind.tick();
+                zombieBody.tickCount++;
+                zombieBody.tick();
+                zombieTarget.tickCount++;
+                zombieTarget.tick();
+            }
+            chickenMind.setPos(112.5, 64.0, 0.5);
+            zombieBody.setPos(100.5, 64.0, 0.5);
+            zombieTarget.setPos(106.5, 64.0, 6.5);
+            chickenMind.setDeltaMovement(Vec3.ZERO);
+            zombieBody.setDeltaMovement(Vec3.ZERO);
+            zombieTarget.setDeltaMovement(Vec3.ZERO);
+            chickenMind.setOnGround(true);
+            zombieBody.setOnGround(true);
+            zombieTarget.setOnGround(true);
+
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WHEAT_SEEDS));
             player.snapTo(108.5, 64.0, 2.5, 0.0F, 0.0F);
             Vec3 zombieStart = zombieBody.position();
@@ -728,8 +755,6 @@ public final class DebugPlayerPossession {
             // Baseline ordinary, unpossessed navigation toward the actual
             // surrogate ServerPlayer. A Villager-only path test is insufficient
             // because both native goals in the real exchange target the Player.
-            player.setNoGravity(true);
-            player.setOnGround(true);
             boolean baselineChickenPlayerPath =
                 chickenMind.getNavigation().moveTo(player, 1.0);
             boolean baselineChickenPlayerActive = !chickenMind.getNavigation().isDone();
@@ -837,7 +862,11 @@ public final class DebugPlayerPossession {
                         + ", targetOnGround=" + player.onGround()
                         + ", pathFloor=" + level.getBlockState(new BlockPos(112, 63, 0))
                         + ", pathStart=" + chickenMind.position()
-                        + ", targetPosition=" + player.position());
+                        + ", targetPosition=" + player.position()
+                        + ", chickenOnGroundBeforeExchange=" + chickenMind.onGround()
+                        + ", zombieOnGroundBeforeExchange=" + zombieBody.onGround()
+                        + ", chickenNoGravityBeforeExchange=" + chickenMind.isNoGravity()
+                        + ", zombieNoGravityBeforeExchange=" + zombieBody.isNoGravity());
             }
 
             double zombieFacingDot = facingDot(zombieBody, zombieDisplacement);

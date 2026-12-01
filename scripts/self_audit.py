@@ -136,7 +136,7 @@ for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
-assert "version = '0.14.10-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.11-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -216,6 +216,8 @@ assert 'bodyRotation.freakyfriday$getRawYaw()' in (root/'src/main/java/dev/freak
 assert 'originalYaw' in (root/'src/main/java/dev/freakyfriday/mixin/MobAiStepBodyOwnershipMixin.java').read_text()
 assert 'baselineChickenPlayerPath' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'baselineZombiePlayerPath' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'chickenMind.tick();' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'chickenMind.setNoGravity(false)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 packet_possession = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
 assert 'method = "tickPlayer"' in packet_possession
 assert 'ServerPlayer;doTick()V' in packet_possession
