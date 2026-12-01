@@ -48,6 +48,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, String> NATIVE_GOALS = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_AI_PIPELINE = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MELEE_GOAL_PROBES = new HashMap<>();
+    private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_BODY_FACING = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
@@ -176,6 +177,36 @@ public final class DebugPlayerPossession {
         return String.join(" | ", trace);
     }
 
+    /** Bounded trace of the heading correction applied at the end of a physical-body tick. */
+    public static void recordBodyFacing(Mob controller, Mob body, Vec3 displacement, boolean aligned) {
+        if (controller == null || body == null || !isNativeGoalWatchEnabled(controller)) return;
+        float actualYaw = body.getYRot();
+        float actualHeadYaw = body.getYHeadRot();
+        float actualBodyYaw = body.yBodyRot;
+        double lengthSquared = displacement.x * displacement.x + displacement.z * displacement.z;
+        float expectedYaw = lengthSquared < 1.0E-6
+            ? actualYaw
+            : (float) (Math.toDegrees(Math.atan2(displacement.z, displacement.x)) - 90.0);
+        String sample = "body=" + body.getType()
+            + ",delta=" + vector(displacement)
+            + ",aligned=" + aligned
+            + ",expectedYaw=" + String.format(java.util.Locale.ROOT, "%.1f", expectedYaw)
+            + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualYaw)
+            + ",head=" + String.format(java.util.Locale.ROOT, "%.1f", actualHeadYaw)
+            + ",bodyYaw=" + String.format(java.util.Locale.ROOT, "%.1f", actualBodyYaw);
+        java.util.ArrayDeque<String> trace =
+            NATIVE_BODY_FACING.computeIfAbsent(controller.getUUID(), ignored -> new java.util.ArrayDeque<>());
+        if (trace.size() >= 12) trace.removeFirst();
+        trace.addLast(sample);
+    }
+
+    public static String nativeBodyFacingState(Mob controller) {
+        if (controller == null) return "no-controller";
+        var trace = NATIVE_BODY_FACING.get(controller.getUUID());
+        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+    }
+
+
     public static String nativeGoalState(Mob controller) {
         if (controller == null) return "no-controller";
         UUID id = controller.getUUID();
@@ -191,6 +222,7 @@ public final class DebugPlayerPossession {
         NATIVE_GOALS.remove(id);
         NATIVE_AI_PIPELINE.remove(id);
         NATIVE_MELEE_GOAL_PROBES.remove(id);
+        NATIVE_BODY_FACING.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
@@ -942,6 +974,8 @@ public final class DebugPlayerPossession {
             String chickenNativeAiPipeline = DebugPlayerPossession.nativeAiPipelineState(chickenMind);
             String zombieMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(zombieBody);
             String chickenMeleeGoalProbe = DebugPlayerPossession.nativeMeleeGoalProbe(chickenMind);
+            String zombieBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(zombieBody);
+            String chickenBodyFacingTrace = DebugPlayerPossession.nativeBodyFacingState(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -1047,7 +1081,9 @@ public final class DebugPlayerPossession {
                         + ", zombieHeadYaw=" + zombieBody.getYHeadRot()
                         + ", chickenHeadYaw=" + chickenMind.getYHeadRot()
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
-                        + ", chickenBodyYaw=" + chickenMind.yBodyRot);
+                        + ", chickenBodyYaw=" + chickenMind.yBodyRot
+                        + ", zombieBodyFacingTrace=" + zombieBodyFacingTrace
+                        + ", chickenBodyFacingTrace=" + chickenBodyFacingTrace);
             }
             return zombieProgress;
         } finally {
