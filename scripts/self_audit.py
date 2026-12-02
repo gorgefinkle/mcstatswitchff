@@ -326,7 +326,9 @@ assert 'world_delta >= minimum_ticks and min(entity_deltas) >= minimum_ticks' in
 assert '(0, 1, "Villager mind on Zombie body")' in server_smoke
 assert '(1, 0, "Zombie mind on Villager body")' in server_smoke
 assert 'controller_delta[controller_index] != entity_delta[body_index]' in server_smoke
-assert 'physical_delta[index] != entity_delta[index]' in server_smoke
+assert 'expected_physical = entity_delta[index] if reciprocal_swap else 0' in server_smoke
+assert 'reciprocal_swap=True' in server_smoke
+assert 'reciprocal_swap=False' in server_smoke
 assert 'abs(zombie_body_delta) > 0.15' not in server_smoke
 assert 'abs(villager_reverse_delta) > 0.15' not in server_smoke
 
