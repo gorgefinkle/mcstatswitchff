@@ -313,7 +313,9 @@ assert 'freakyfriday$waypointWasActiveAtTickStart' in (root/'src/main/java/dev/f
 
 assert 'nativeMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'recordMovementTranslation' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert 'serverAiStep:after-copy' in (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
+mob_server_ai = (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
+assert 'recordControllerMovement(controller)' in mob_server_ai
+assert 'physicalBody.yHeadRot = headAfter' in mob_server_ai
 assert 'LivingEntity.travel:input' in (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
 assert 'recordEntityMoveTranslation' in (root/'src/main/java/dev/freakyfriday/mixin/EntityBodyContextMixin.java').read_text()
 assert 'nativeEntityMoveTranslationState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
@@ -331,7 +333,8 @@ assert ', travel=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPoss
 
 rotation_accessor = (root/'src/main/java/dev/freakyfriday/mixin/EntityRotationAccessor.java').read_text()
 assert '@Accessor("yRot")' in rotation_accessor and 'freakyfriday$setRawYaw' in rotation_accessor
-assert 'bodyRotation.freakyfriday$getRawYaw()' in (root/'src/main/java/dev/freakyfriday/mixin/MobServerAiStepMixin.java').read_text()
+assert 'freakyfriday$setRawPitch(pitchAfter)' in mob_server_ai
+assert 'freakyfriday$rotationCaptureActive = false' in mob_server_ai
 assert 'originalYaw' in (root/'src/main/java/dev/freakyfriday/mixin/MobAiStepBodyOwnershipMixin.java').read_text()
 assert 'baselineChickenPlayerPath' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'baselineZombiePlayerPath' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
