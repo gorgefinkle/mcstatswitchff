@@ -292,6 +292,9 @@ public final class FFCommands {
                             + " aiPhases=" + aiPhases
                             + " physicalAiSteps=" + physicalSteps
                             + " forwardGoalTicks=" + goalTicks
+                            + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
+                            + " bodyFacingValid=" + DebugPlayerPossession.nativeBodyFacingValid(mob)
+                            + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob)
                             + " aiPipeline=" + DebugPlayerPossession.nativeAiPipelineState(mob)
                             + " moveControlTrace=" + DebugPlayerPossession.nativeMoveControlState(mob)
                             + " moveFacingTrace=" + DebugPlayerPossession.nativeMoveControlFacingState(mob)
