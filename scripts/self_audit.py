@@ -118,7 +118,7 @@ assert 'Mob-to-Mob controller aiStep invoked outside the receiving body\'s nativ
 assert 'freakyfriday$invokeServerAiStep' in mob_ai_wrapper
 
 # Exchanges must discard stale controller commands from the outgoing mind,
-# without deleting already-resolved physical vertical momentum or body facing.
+# without deleting the body's already-resolved full velocity vector or facing.
 host_registry = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'body.getMoveControl().setWait()' in host_registry
 assert 'freakyfriday$setPendingJump(false)' in host_registry
@@ -308,7 +308,13 @@ assert ', moveControlFacing=' in (root/'src/main/java/dev/freakyfriday/mind/Debu
 
 
 server_smoke = (root/'scripts/test-server-mixin.sh').read_text()
-assert 'world_delta >= minimum_ticks and entity_delta >= minimum_ticks' in server_smoke
+assert 'world_delta >= minimum_ticks and min(entity_deltas) >= minimum_ticks' in server_smoke
+assert '(0, 1, "Villager mind on Zombie body")' in server_smoke
+assert '(1, 0, "Zombie mind on Villager body")' in server_smoke
+assert 'controller_delta[controller_index] != entity_delta[body_index]' in server_smoke
+assert 'physical_delta[index] != entity_delta[index]' in server_smoke
+assert 'abs(zombie_body_delta) > 0.15' not in server_smoke
+assert 'abs(villager_reverse_delta) > 0.15' not in server_smoke
 
 assert 'recordLookControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeLookControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
