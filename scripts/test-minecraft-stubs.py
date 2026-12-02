@@ -65,8 +65,25 @@ public final class CategoryPickerNetworking {
     player.sendSystemMessage(Component.literal("Category GUI for " + name));
   }
 }''',
+'net/minecraft/world/entity/ai/goal/Goal.java':'''package net.minecraft.world.entity.ai.goal;
+import java.util.EnumSet;
+public class Goal {
+ public enum Flag {MOVE,LOOK,JUMP,TARGET}
+ private EnumSet<Flag> flags=EnumSet.noneOf(Flag.class);
+ protected void setFlags(EnumSet<Flag> value){flags=value;}
+ public boolean canUse(){return false;}
+ public boolean canContinueToUse(){return canUse();}
+ public void tick(){}
+}''',
 'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal;
-public class GoalSelector {}
+import java.util.*;import java.util.function.Predicate;
+public class GoalSelector {
+ private final List<Goal> goals=new ArrayList<>();
+ public void addGoal(int priority,Goal goal){goals.add(goal);}
+ public void removeAllGoals(Predicate<Goal> predicate){goals.removeIf(predicate);}
+ public void tick(){}
+ public void tickRunningGoals(boolean tickAll){}
+}
 ''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.Mob;
@@ -187,13 +204,17 @@ private long time=0; public long getGameTime(){return time;} public void tick(){
 public ServerLevel(String id){dim=new Dimension(new Identifier(id));}public Dimension dimension(){return dim;}public boolean isClientSide(){return false;}public void add(Entity e){entities.put(e.getUUID(),e);}
 public Entity getEntity(UUID id){return entities.get(id);} }''',
 'net/minecraft/world/entity/Entity.java':'''package net.minecraft.world.entity;
-import java.util.UUID;import net.minecraft.server.level.ServerLevel;import net.minecraft.network.chat.Component;
+import java.util.UUID;import net.minecraft.server.level.ServerLevel;import net.minecraft.network.chat.Component;import net.minecraft.world.phys.Vec3;
 public class Entity {private final UUID uuid=UUID.randomUUID();private final ServerLevel level;public final String name;
 public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO,xRot;
-private float yaw;private double x,y,z;
+public boolean horizontalCollision,verticalCollision;private boolean noGravity,onGround;
+private float yaw;private double x,y,z;private Vec3 delta=Vec3.ZERO;
 public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}
 public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}
 public double getX(){return x;}public double getY(){return y;}public double getZ(){return z;}public void setPos(double a,double b,double c){x=a;y=b;z=c;}
+public boolean isNoGravity(){return noGravity;}public void setNoGravity(boolean value){noGravity=value;}public boolean onGround(){return onGround;}
+public Vec3 getDeltaMovement(){return delta;}public void setDeltaMovement(Vec3 value){delta=value;}
+public void setDeltaMovement(double vx,double vy,double vz){delta=new Vec3(vx,vy,vz);}
 public Component getDisplayName(){return Component.literal(name);} }''',
 'net/minecraft/world/entity/LivingEntity.java':'''package net.minecraft.world.entity;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.ai.attributes.*;import net.minecraft.core.registries.BuiltInRegistries;
@@ -208,7 +229,17 @@ public float getAbsorptionAmount(){return absorption;}public void setAbsorptionA
 }''',
 'net/minecraft/world/entity/Mob.java':'''package net.minecraft.world.entity;
 import net.minecraft.server.level.ServerLevel;
-public class Mob extends LivingEntity {public Mob(String name,ServerLevel l){super(name,l);}}''',
+import net.minecraft.world.entity.ai.goal.GoalSelector;
+import net.minecraft.world.entity.ai.control.MoveControl;
+import net.minecraft.world.entity.ai.navigation.PathNavigation;
+public class Mob extends LivingEntity {
+ public final GoalSelector goalSelector=new GoalSelector(),targetSelector=new GoalSelector();
+ private final MoveControl moveControl=new MoveControl();
+ private final PathNavigation navigation=new PathNavigation();
+ public Mob(String name,ServerLevel l){super(name,l);}
+ public MoveControl getMoveControl(){return moveControl;}
+ public PathNavigation getNavigation(){return navigation;}
+}''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;
 public class Player extends LivingEntity {private ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
