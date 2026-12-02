@@ -214,22 +214,42 @@ def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
     if world_ticks <= 0:
         raise SystemExit(f"{label}: no world time elapsed between samples")
     if entity_ticks <= 0:
-        raise SystemExit(f"{label}: selected Creeper body did not receive entity ticks")
-    if dispatch_ticks != assigned_body_ticks:
-        raise SystemExit(
-            f"{label}: controller dispatch count {dispatch_ticks} did not match its assigned "
-            f"{after[8]} body entity ticks {assigned_body_ticks}; body={after[7]} "
-            f"lastResult={after[9]}; before={before!r}; after={after!r}"
-        )
-    if native_ticks != dispatch_ticks:
-        raise SystemExit(
-            f"{label}: original Creeper Mob.tick entered {native_ticks} times but its "
-            f"controller was dispatched {dispatch_ticks} times; selected entity tick delta={entity_ticks}; "
-            f"assignedBody={after[7]} type={after[8]} bodyTickDelta={assigned_body_ticks} "
-            f"lastResult={after[9]}; before={before!r}; after={after!r}"
-        )
+        raise SystemExit(f"{label}: selected Creeper entity did not receive entity ticks")
     if after[1] != before[1]:
         raise SystemExit(f"{label}: selected Creeper mind UUID changed between samples")
+
+    # Before and after the exchange, the Creeper is still its own physical
+    # body, so its manager turn invokes Creeper.tick directly and there is no
+    # controller dispatch. While exchanged, its original body ticks normally
+    # as the receiver and the Creeper controller is dispatched on the other
+    # body's entity-manager turn.
+    self_owned_body = after[7] == after[1]
+    if self_owned_body:
+        if dispatch_ticks != 0:
+            raise SystemExit(
+                f"{label}: self-owned Creeper unexpectedly entered redirected dispatch path: "
+                f"dispatchTicks={dispatch_ticks}; before={before!r}; after={after!r}"
+            )
+        if native_ticks != entity_ticks:
+            raise SystemExit(
+                f"{label}: self-owned Creeper Mob.tick entered {native_ticks} times for "
+                f"{entity_ticks} entity ticks; before={before!r}; after={after!r}"
+            )
+    else:
+        if dispatch_ticks != assigned_body_ticks:
+            raise SystemExit(
+                f"{label}: controller dispatch count {dispatch_ticks} did not match its assigned "
+                f"{after[8]} body entity ticks {assigned_body_ticks}; body={after[7]} "
+                f"lastResult={after[9]}; before={before!r}; after={after!r}"
+            )
+        if native_ticks != dispatch_ticks:
+            raise SystemExit(
+                f"{label}: original Creeper Mob.tick entered {native_ticks} times but its "
+                f"controller was dispatched {dispatch_ticks} times; entityTicksOnOriginalBody={entity_ticks}; "
+                f"assignedBody={after[7]} type={after[8]} bodyTickDelta={assigned_body_ticks} "
+                f"lastResult={after[9]}; before={before!r}; after={after!r}"
+            )
+
     if after[0] <= before[0]:
         raise SystemExit(
             f"{label}: Creeper fuse did not continue progressing; nativeMobTicks={native_ticks}, "
