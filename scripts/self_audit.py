@@ -96,6 +96,10 @@ assert 'possessionInventorySwitched' in connected_probe
 assert 'attackDamageObserved' in connected_probe
 assert 'camera and original Player book/inventory restored' in connected_probe
 assert 'if (!originalBookRestored)' in connected_probe
+assert 'getEntityRenderDispatcher().shouldRender(' in connected_probe
+assert 'surrogateBodies.size() != 1' in connected_probe
+assert 'surrogateBody.getUUID().equals(account.getUUID())' in connected_probe
+assert 'surrogateBody.getId() == account.getId()' in connected_probe
 
 assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
@@ -135,7 +139,8 @@ packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionP
 assert '@WrapOperation' in packet_sender and 'method = "sendPosition"' in packet_sender
 assert 'LocalPlayerPossessionPacketsMixin' in mixin_config['client']
 assert 'ServerboundPlayerInputPacket' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
-assert 'ServerboundMovePlayerPacket' in packet_sender
+server_packet_source = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+assert 'ServerboundMovePlayerPacket' in server_packet_source
 debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'verifyServerboundInputRouting(account, npcBody)' in debug_possession
 assert 'ServerboundMovePlayerPacket.PosRot' in debug_possession
