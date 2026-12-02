@@ -256,7 +256,7 @@ def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
 # samples that were both taken before the newly summoned entity entered its
 # entity-ticking state, which previously produced a misleading 0-vs-0 result.
 baseline_before = sample(command_until(
-    progress_command, lambda response: "DEBUG creeper progress=" in response))
+    progress_command, lambda response: "DEBUG creeperDispatchProbe=0.14.42 progress=" in response))
 baseline = sample_after_world_ticks(baseline_before, "Unswapped Creeper baseline")
 assert_one_concrete_mob_tick_per_entity_tick(
     baseline_before, baseline, "Unswapped Creeper baseline")
