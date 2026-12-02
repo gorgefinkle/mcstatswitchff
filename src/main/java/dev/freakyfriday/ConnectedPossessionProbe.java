@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -151,14 +152,42 @@ public final class ConnectedPossessionProbe {
                             minecraft.level.getEntity(account.getId()) == account;
                         if (!dev.freakyfriday.mind.ClientPossessionLookRouter
                                 .shouldHideLocalPlayerBody(account)) {
-                            fail(minecraft, "Off-camera LocalPlayer render suppression did not activate.");
+                            fail(minecraft, "Off-camera LocalPlayer render suppression predicate did not activate.");
                             return;
                         }
-                        log("Off-camera account body check: localEntityInClientLevel="
-                            + accountStillInClientLevel
-                            + "; renderSuppression="
-                            + dev.freakyfriday.mind.ClientPossessionLookRouter
-                                .shouldHideLocalPlayerBody(account));
+
+                        // Invoke the actual renderer method. The Mixin must
+                        // intercept this exact path and return false before
+                        // touching the null Frustum argument.
+                        boolean accountActuallyRenders =
+                            minecraft.getEntityRenderDispatcher().shouldRender(
+                                account, null, mob.getX(), mob.getY(), mob.getZ());
+                        if (accountActuallyRenders) {
+                            fail(minecraft, "EntityRenderDispatcher still renders the authenticated LocalPlayer beside the possessed Mob.");
+                            return;
+                        }
+
+                        // The displaced Player mind must appear as one distinct
+                        // surrogate entity. Exclude the account endpoint from
+                        // this query, because it is deliberately not a body.
+                        List<Player> surrogateBodies = minecraft.level.getEntitiesOfClass(
+                            Player.class, mob.getBoundingBox().inflate(8.0D),
+                            candidate -> candidate != account);
+                        if (surrogateBodies.size() != 1) {
+                            fail(minecraft, "Expected exactly one player-shaped surrogate body beside the Mob camera; found "
+                                + surrogateBodies.size() + " (LocalPlayerInLevel=" + accountStillInClientLevel + ").");
+                            return;
+                        }
+                        Player surrogateBody = surrogateBodies.get(0);
+                        if (surrogateBody.getUUID().equals(account.getUUID())
+                                || surrogateBody.getId() == account.getId()) {
+                            fail(minecraft, "Surrogate body reused the authenticated LocalPlayer UUID/entity ID.");
+                            return;
+                        }
+                        log("Physical-player representation check: localEntityInClientLevel="
+                            + accountStillInClientLevel + "; actualAccountRender=" + accountActuallyRenders
+                            + "; surrogateCount=" + surrogateBodies.size()
+                            + "; distinctSurrogateUUID=true; distinctSurrogateEntityId=true.");
 
                         // Call the exact LocalPlayer.turn path used by mouse
                         // input. ClientEntityTurnCameraMixin must redirect it
