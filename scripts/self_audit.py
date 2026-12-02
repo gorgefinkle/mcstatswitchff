@@ -155,7 +155,8 @@ assert '"entityMoveTrace"' in control_test
 assert 'native controller Mob.tick count' not in control_test
 assert 'NoAI:1b' in control_test
 assert 'NoAI:0b' in control_test
-assert 'health=' in control_test and 'alive=' in control_test and 'removed=' in control_test
+assert '"health"' in control_test and '"alive"' in control_test and '"removed"' in control_test
+assert '"moveControlFacingValid"' in control_test and '"bodyFacingValid"' in control_test
 assert 'exchange_response = command(exchange_command)' in control_test
 assert 'reverse_response = command(exchange_command)' in control_test
 exchange_impl = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
