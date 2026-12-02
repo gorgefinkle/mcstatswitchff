@@ -302,8 +302,22 @@ def assert_facing_east(sample, label):
     if difference > 35.0:
         raise SystemExit(f"{label}: receiving body did not turn toward its eastward movement target; yaw={yaw:.1f}")
 
-ai_exchange_command = f"freakyfriday debug-exchange {ai_test_villager_selector} {ai_test_zombie_selector}"
-command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+ai_exchange_command = f"freakyfriday debug-exchange-with-control-probe {ai_test_villager_selector} {ai_test_zombie_selector}"
+def exchange_and_assert_controls_cleared(label):
+    response = command_until(
+        ai_exchange_command,
+        lambda value: "DEBUG control-probe exchange complete;" in value
+    )
+    required = (
+        "firstMoveWanted=false", "firstJumping=false", "firstLookTarget=false",
+        "secondMoveWanted=false", "secondJumping=false", "secondLookTarget=false"
+    )
+    for marker in required:
+        if marker not in response:
+            raise SystemExit(f"{label}: stale body command survived exchange: {marker}: {response!r}")
+    return response
+
+exchange_and_assert_controls_cleared("Initial Villager/Zombie exchange")
 swapped_before = ai_pair_sample()
 swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
 assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body")
@@ -316,7 +330,7 @@ assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
 if abs(zombie_body_delta) > 0.15:
     raise SystemExit(f"Zombie movement leaked onto the vacated Zombie body: {zombie_body_delta:.3f}")
 
-command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+exchange_and_assert_controls_cleared("Villager/Zombie reversal")
 reverse_before = ai_pair_sample()
 reverse_after = ai_pair_after_ticks(reverse_before, "Zombie mind after reversal")
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal")
