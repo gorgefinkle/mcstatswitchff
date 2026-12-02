@@ -70,10 +70,11 @@ public final class MindBodyContext {
     }
 
     /**
-     * Marks the physical recipient's subclass aiStep phase. During this phase,
-     * species-specific code still executes but the shared LivingEntity base
-     * movement/physics aiStep is skipped because the controller phase already
-     * ran it against the same physical body.
+     * Marks the complete physical recipient aiStep phase. During this phase,
+     * its full shared LivingEntity/Mob physics and subclass behavior execute
+     * against the receiving body, while MobServerAiStepMixin suppresses only
+     * the body's old autonomous goal/navigation/control phase. The incoming
+     * controller's serverAiStep has already supplied the body-owned controls.
      */
     public static BodyAiStepScope physicalBodyAiStep(Object physicalBody) {
         Objects.requireNonNull(physicalBody, "physicalBody");
