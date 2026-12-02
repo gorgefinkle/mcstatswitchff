@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.monster.Zombie;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -87,7 +86,7 @@ public final class ConnectedPossessionProbe {
                     phase = Phase.WAITING_FOR_BOOK_AND_TARGET;
                     ticks = 0;
                     log("Connected to server as " + account.getGameProfile().name()
-                        + "; waiting for the server-provisioned book and tagged Zombie.");
+                        + "; waiting for the server-provisioned book and tagged Mob.");
                 }
                 case WAITING_FOR_BOOK_AND_TARGET -> {
                     if (minecraft.player != account) {
@@ -95,17 +94,17 @@ public final class ConnectedPossessionProbe {
                         ticks = 0;
                     }
                     if (ticks > 600) {
-                        fail(minecraft, "Timed out waiting for the book and test Zombie.");
+                        fail(minecraft, "Timed out waiting for the book and test Mob.");
                         return;
                     }
                     boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
                         || account.getOffhandItem().is(FreakyFriday.BOOK.get());
                     if (!holdingBook) return;
-                    List<Zombie> candidates = minecraft.level.getEntitiesOfClass(
-                        Zombie.class, account.getBoundingBox().inflate(5.0D),
-                        zombie -> zombie.getTags().contains("ff_player_test"));
+                    List<Mob> candidates = minecraft.level.getEntitiesOfClass(
+                        Mob.class, account.getBoundingBox().inflate(5.0D),
+                        mob -> mob.getTags().contains("ff_player_test"));
                     if (candidates.isEmpty()) return;
-                    Zombie target = candidates.get(0);
+                    Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
                     var interaction = minecraft.gameMode.interact(
                         account, target, InteractionHand.MAIN_HAND);
