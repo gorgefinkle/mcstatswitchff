@@ -92,8 +92,9 @@ public final class DebugPlayerPossession {
  public static void recordBodyFacing(Mob controller,Mob body,Object displacement) {}
  public static void recordLookControlState(Mob owner,String stage,net.minecraft.world.entity.Entity target,double wantedX,double wantedY,double wantedZ,boolean looking) {}
  public static String nativeLookControlState(Mob controller) { return "synthetic"; }
+ public static boolean shouldObserveMoveControl(Mob owner) { return false; }
  public static void recordMoveControlState(Mob owner,String stage,double x,double y,double z,double speed,float forwards,float right,String operation,boolean hasWanted) {}
- public static void recordMoveControlFacing(Mob owner,double wantedX,double wantedZ,boolean waypointWasActive) {}
+ public static void recordMoveControlFacing(Mob owner,double wantedX,double wantedZ,boolean waypointWasActive,String operationAtTickStart) {}
  public static boolean nativeMoveControlFacingValid(Mob controller) { return true; }
  public static String nativeMoveControlFacingState(Mob controller) { return "synthetic"; }
  public static String nativeMoveControlState(Mob controller) { return "synthetic"; }

@@ -146,7 +146,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.40-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.41-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -250,6 +250,9 @@ assert 'nativeLookControlState' in (root/'src/main/java/dev/freakyfriday/mind/De
 assert 'recordLookControlState' in (root/'src/main/java/dev/freakyfriday/mixin/LookControlBodyContextMixin.java').read_text()
 assert (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.java').exists()
 assert 'MoveControlBodyContextMixin' in mixin_config['mixins']
+synthetic_move_control = (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'shouldObserveMoveControl(Mob owner)' in synthetic_move_control
+assert 'recordMoveControlFacing(Mob owner,double wantedX,double wantedZ,boolean waypointWasActive,String operationAtTickStart)' in synthetic_move_control
 assert 'recordMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'recordMoveControlFacing' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'shouldObserveMoveControl' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
