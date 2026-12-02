@@ -81,3 +81,16 @@ The branch now includes operator-only test support:
 
 **Status: unverified implementation.** This is a deterministic server-side runtime test of the mind-to-body execution boundary, not proof that natural cross-species behavior is fully compatible. It does not test the connected client, camera/body identity, inventory, attacks, death, or modded entities. A passing CI build or this controlled Goal test does not authorize release. The Villager/Zombie natural-AI scenario and Player/Mob connected-client path remain acceptance blockers.
 
+## Exchange-boundary command reset
+
+Bytecode review of the actual 26.2 MoveControl API found that stopping PathNavigation does **not** clear the separate MoveControl operation. A body can retain MOVE_TO or STRAFE after its controller changes, so its old wanted position may still be applied by the next MoveControl tick. The previous outgoing-intent reset cleared navigation, speed, axes, and horizontal velocity but omitted that operation.
+
+The exchange reset now also:
+- calls MoveControl.setWait() to clear the old wanted movement operation;
+- clears JumpControl's pending jump bit and LivingEntity's resolved jumping input, while preserving already-resolved vertical velocity and the body's no-jump-delay cooldown;
+- clears LookControl's short-lived look-at cooldown while retaining the physical body's current yaw, head yaw, and pitch.
+
+The jump and look command bits are exposed through narrow Mixin accessors. These are body-owned pending commands, not mind state to carry across an exchange.
+
+The reciprocal controlled-Goal test checks for movement leaking back onto the Zombie body after reversal. It is intended to catch a stale MoveControl command in addition to the previous movement/physics assertions. It remains unrun until the updated source checks and dedicated-server workflow complete.
+
