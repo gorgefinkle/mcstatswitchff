@@ -33,8 +33,10 @@ public final class DebugForwardMovementGoal extends Goal {
         Object physical = MindBodyContext.bodyFor(controller);
         if (!(physical instanceof Mob body)) return;
 
-        // Resolve both the coordinates and MoveControl through the active
-        // body context. The Goal object remains owned by its original Mob.
+        // Stop any outgoing path on the physical body, then issue one
+        // deterministic MoveControl target through its owner-bound service.
+        // PathNavigation.tick sees no active path and cannot overwrite it.
+        body.getNavigation().stop();
         controller.getMoveControl().setWantedPosition(
             body.getX() + 6.0D, body.getY(), body.getZ(), 1.0D);
         ticks++;
