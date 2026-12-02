@@ -107,8 +107,16 @@ public final class FFCommands {
                                 "Control-reset probe requires two different Mob bodies."));
                             return 0;
                         }
-                        // Plant stale commands on both bodies and exchange in
-                        // this same server-thread command, before either can tick.
+                        // Plant stale controller commands and a known non-zero
+                        // physical velocity on both bodies. Exchange and inspect
+                        // everything in this same server-thread command, before
+                        // either entity can tick or integrate the probe velocity.
+                        net.minecraft.world.phys.Vec3 firstVelocity =
+                            new net.minecraft.world.phys.Vec3(0.125D, 0.03125D, -0.25D);
+                        net.minecraft.world.phys.Vec3 secondVelocity =
+                            new net.minecraft.world.phys.Vec3(-0.0625D, -0.015625D, 0.1875D);
+                        first.setDeltaMovement(firstVelocity);
+                        second.setDeltaMovement(secondVelocity);
                         for (Mob body : List.of(first, second)) {
                             body.getMoveControl().setWantedPosition(
                                 body.getX() + 8.0D, body.getY(), body.getZ(), 1.0D);
@@ -119,20 +127,30 @@ public final class FFCommands {
                         }
                         try {
                             MindHostRegistry.debugExchangeControllers(first, second);
+                            boolean firstVelocityPreserved = first.getDeltaMovement().equals(firstVelocity);
+                            boolean secondVelocityPreserved = second.getDeltaMovement().equals(secondVelocity);
                             String firstState = "firstMoveWanted=" + first.getMoveControl().hasWanted()
                                 + " firstJumping=" + first.isJumping()
-                                + " firstLookTarget=" + first.getLookControl().isLookingAtTarget();
+                                + " firstLookTarget=" + first.getLookControl().isLookingAtTarget()
+                                + " firstVelocityPreserved=" + firstVelocityPreserved;
                             String secondState = "secondMoveWanted=" + second.getMoveControl().hasWanted()
                                 + " secondJumping=" + second.isJumping()
-                                + " secondLookTarget=" + second.getLookControl().isLookingAtTarget();
+                                + " secondLookTarget=" + second.getLookControl().isLookingAtTarget()
+                                + " secondVelocityPreserved=" + secondVelocityPreserved;
+                            // Remove test momentum before the next world tick;
+                            // the assertion above proves exchange itself kept it.
+                            first.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                            second.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                             String result = "DEBUG control-probe exchange complete; "
                                 + firstState + " " + secondState;
                             ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                             boolean resetComplete =
                                 !first.getMoveControl().hasWanted() && !first.isJumping()
                                     && !first.getLookControl().isLookingAtTarget()
+                                    && firstVelocityPreserved
                                     && !second.getMoveControl().hasWanted() && !second.isJumping()
-                                    && !second.getLookControl().isLookingAtTarget();
+                                    && !second.getLookControl().isLookingAtTarget()
+                                    && secondVelocityPreserved;
                             return resetComplete ? 1 : 0;
                         } catch (RuntimeException failure) {
                             ctx.getSource().sendFailure(Component.literal(
