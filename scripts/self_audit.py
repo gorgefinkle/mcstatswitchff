@@ -143,7 +143,12 @@ assert 'recentTrace(NATIVE_LOOK_CONTROL.get(controller.getUUID()), 2)' in trace_
 assert 'recentTrace(NATIVE_MOVE_CONTROL.get(controller.getUUID()), 2)' in trace_impl
 assert 'moveControlFacingValid=' in control_probe and 'bodyFacingValid=' in control_probe
 assert 'health=' in control_probe and 'alive=' in control_probe and 'removed=' in control_probe
+creeper_probe_source=(root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+creeper_probe_block=creeper_probe_source.split('Commands.literal("debug-creeper-progress")',1)[1].split('Commands.literal("debug-tick")',1)[0]
+for marker in ('creeperDispatchProbe=0.14.42','controllerDispatches','assignedBodyTicks','lastDispatchResult'):
+    assert marker in creeper_probe_block, f'Creeper dispatch diagnostic missing from its live command handler: {marker}'
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
+assert 'creeperDispatchProbe=0.14.42' in control_test
 assert 'debug-exchange-with-control-probe' in control_test
 assert '"health"' in control_test and '"alive"' in control_test and '"removed"' in control_test
 for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=false',
