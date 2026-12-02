@@ -298,7 +298,6 @@ public final class FFCommands {
                             + " aiPipeline=" + DebugPlayerPossession.nativeAiPipelineState(mob)
                             + " moveControlTrace=" + DebugPlayerPossession.nativeMoveControlState(mob)
                             + " moveFacingTrace=" + DebugPlayerPossession.nativeMoveControlFacingState(mob)
-                            + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob)
                             + " lookControlTrace=" + DebugPlayerPossession.nativeLookControlState(mob)
                             + " bodyFacingTrace=" + DebugPlayerPossession.nativeBodyFacingState(mob)
                             + " entityMoveTrace=" + DebugPlayerPossession.nativeEntityMoveTranslationState(mob)), true);
