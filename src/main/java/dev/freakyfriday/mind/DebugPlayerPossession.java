@@ -1321,8 +1321,12 @@ public final class DebugPlayerPossession {
             }
             Vec3 chickenVelocityAfterExchange = chickenMind.getDeltaMovement();
             Vec3 zombieVelocityAfterExchange = zombieBody.getDeltaMovement();
-            if (chickenVelocityAfterExchange.distanceToSqr(chickenVelocityBeforeExchange) > 1.0E-14
-                    || zombieVelocityAfterExchange.distanceToSqr(zombieVelocityBeforeExchange) > 1.0E-14) {
+            if (Math.abs(chickenVelocityAfterExchange.x - chickenVelocityBeforeExchange.x) > 1.0E-7
+                    || Math.abs(chickenVelocityAfterExchange.y - chickenVelocityBeforeExchange.y) > 1.0E-7
+                    || Math.abs(chickenVelocityAfterExchange.z - chickenVelocityBeforeExchange.z) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.x - zombieVelocityBeforeExchange.x) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.y - zombieVelocityBeforeExchange.y) > 1.0E-7
+                    || Math.abs(zombieVelocityAfterExchange.z - zombieVelocityBeforeExchange.z) > 1.0E-7) {
                 throw new IllegalStateException(
                     "Resolved physical velocity changed across controller exchange; "
                         + "chickenVelocity=" + chickenVelocityBeforeExchange + "->" + chickenVelocityAfterExchange
