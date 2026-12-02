@@ -40,7 +40,7 @@ assert 'debug-creeper-progress-loaded' in (root/'src/main/java/dev/freakyfriday/
 assert 'entityTicks=' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'setNoGravity(true)' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'resetFallDistance()' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
-assert 'assert_one_concrete_mob_tick_per_world_tick' in (root/'scripts/test-server-mixin.sh').read_text()
+assert 'assert_one_concrete_mob_tick_per_entity_tick' in (root/'scripts/test-server-mixin.sh').read_text()
 assert 'nativeTicks=' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'countDebugMobTick' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'freakyfriday$countDebugConcreteMobTick' in (root/'src/main/java/dev/freakyfriday/mixin/MobTickBodyBridgeMixin.java').read_text()
@@ -146,7 +146,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.38-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.39-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe

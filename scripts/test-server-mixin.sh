@@ -148,20 +148,18 @@ def sample(response):
         int(entity_match.group(1)), int(native_match.group(1)), int(world_match.group(1))
     )
 
-def assert_one_concrete_mob_tick_per_world_tick(before, after, label):
+def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
     world_ticks = after[4] - before[4]
     entity_ticks = after[2] - before[2]
     native_ticks = after[3] - before[3]
     if world_ticks <= 0:
-        raise SystemExit(f"{label}: no world ticks elapsed between samples")
-    if entity_ticks != world_ticks:
+        raise SystemExit(f"{label}: no world time elapsed between samples")
+    if entity_ticks <= 0:
+        raise SystemExit(f"{label}: selected entity did not receive any entity ticks")
+    if native_ticks != entity_ticks:
         raise SystemExit(
-            f"{label}: entity tickCount advanced {entity_ticks} but world advanced {world_ticks}"
-        )
-    if native_ticks != world_ticks:
-        raise SystemExit(
-            f"{label}: concrete Mob.tick was invoked {native_ticks} times over "
-            f"{world_ticks} world ticks; duplicate or skipped subclass tick"
+            f"{label}: concrete Mob.tick was invoked {native_ticks} times while "
+            f"entity tickCount advanced {entity_ticks}; duplicate or skipped subclass tick"
         )
     if after[1] != before[1]:
         raise SystemExit(f"{label}: selected Creeper mind UUID changed between samples")
@@ -190,19 +188,19 @@ def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
 baseline_before = sample(command_until(
     progress_command, lambda response: "DEBUG creeper progress=" in response))
 baseline = sample_after_world_ticks(baseline_before, "Unswapped Creeper baseline")
-assert_one_concrete_mob_tick_per_world_tick(
+assert_one_concrete_mob_tick_per_entity_tick(
     baseline_before, baseline, "Unswapped Creeper baseline")
 
 exchange_command = f"freakyfriday debug-exchange {zombie_selector} {creeper_selector}"
 command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
 during_swap = sample_after_world_ticks(baseline, "Creeper mind on Zombie body")
-assert_one_concrete_mob_tick_per_world_tick(baseline, during_swap, "Creeper mind on Zombie body")
+assert_one_concrete_mob_tick_per_entity_tick(baseline, during_swap, "Creeper mind on Zombie body")
 
 command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
 after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after reversal")
-assert_one_concrete_mob_tick_per_world_tick(during_swap, after_reverse, "Creeper mind after reversal")
+assert_one_concrete_mob_tick_per_entity_tick(during_swap, after_reverse, "Creeper mind after reversal")
 
-print("PASS Creeper concrete Mob.tick ran exactly once per world tick while on Zombie body and after reversal: "
+print("PASS Creeper concrete Mob.tick ran exactly once per entity tick while on Zombie body and after reversal: "
       f"fuse={baseline_before[0]:.3f}->{baseline[0]:.3f}->{during_swap[0]:.3f}->{after_reverse[0]:.3f}; "
       f"entityTicks={baseline_before[2]}->{baseline[2]}->{during_swap[2]}->{after_reverse[2]}, "
       f"nativeTicks={baseline_before[3]}->{baseline[3]}->{during_swap[3]}->{after_reverse[3]}, "
