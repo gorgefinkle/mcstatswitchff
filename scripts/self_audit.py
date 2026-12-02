@@ -137,6 +137,9 @@ for trace_name in ('nativeAiPipelineState','nativeMoveControlState',
                    'nativeLookControlState','nativeBodyFacingState',
                    'nativeEntityMoveTranslationState'):
     assert trace_name in control_probe
+assert 'recentTrace(' in control_probe
+assert 'recentTrace(NATIVE_LOOK_CONTROL.get(controller.getUUID()), 2)' in control_probe
+assert 'recentTrace(NATIVE_MOVE_CONTROL.get(controller.getUUID()), 2)' in control_probe
 assert 'moveControlFacingValid=' in control_probe and 'bodyFacingValid=' in control_probe
 assert 'health=' in control_probe and 'alive=' in control_probe and 'removed=' in control_probe
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
