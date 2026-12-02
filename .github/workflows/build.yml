@@ -47,7 +47,9 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
       - name: Compile and package the 26.2 mod
         run: bash ./gradlew build --no-daemon --stacktrace
-      - name: Launch 26.2 dedicated server and prove AI observer mixin applies
+      - name: Exact 26.2 Entity and AI bytecode audit (diagnostic only)
+        run: bash scripts/audit-entity-ai-bytecode.sh
+      - name: Server-side controller instrumentation harness (not gameplay acceptance)
         run: bash scripts/test-server-mixin.sh
       - name: Install virtual display for graphical client smoke test
         run: |
