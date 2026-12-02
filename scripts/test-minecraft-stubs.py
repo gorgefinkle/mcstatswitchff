@@ -85,6 +85,25 @@ public class GoalSelector {
  public void tickRunningGoals(boolean tickAll){}
 }
 ''',
+'net/minecraft/world/phys/Vec3.java':'''package net.minecraft.world.phys;
+public final class Vec3 {
+ public static final Vec3 ZERO=new Vec3(0,0,0);
+ public final double x,y,z;
+ public Vec3(double x,double y,double z){this.x=x;this.y=y;this.z=z;}
+ public Vec3 subtract(Vec3 other){return new Vec3(x-other.x,y-other.y,z-other.z);}
+}
+''',
+'net/minecraft/world/entity/ai/control/MoveControl.java':'''package net.minecraft.world.entity.ai.control;
+public class MoveControl {
+ public double wantedX,wantedY,wantedZ,wantedSpeed;public boolean wanted;
+ public void tick(){}
+ public boolean hasWanted(){return wanted;}
+ public void setWantedPosition(double x,double y,double z,double speed){wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;wanted=true;}
+}
+''',
+'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation;
+public class PathNavigation {public void tick(){} public void stop(){}}
+''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
