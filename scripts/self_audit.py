@@ -79,7 +79,7 @@ assert 'Lnet/minecraft/world/entity/player/Player;getHealth()F' in hud_mixin
 assert 'Lnet/minecraft/world/entity/player/Player;getAttributeValue' in hud_mixin
 assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
 assert (root/'src/main/java/dev/freakyfriday/mixin/PossessedLocalPlayerRenderMixin.java').exists()
-assert 'PossessedLocalPlayerRenderMixin' in mixin_config['mixins']
+assert 'PossessedLocalPlayerRenderMixin' in mixin_config['client']
 assert 'runs/client' in (root/'build.gradle').read_text()
 workflow_source = (root/'.github/workflows/build.yml').read_text()
 assert 'test-connected-client-possession.sh' in workflow_source
