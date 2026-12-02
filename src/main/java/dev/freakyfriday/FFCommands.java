@@ -370,12 +370,22 @@ public final class FFCommands {
                     Mob assignedController = MindHostRegistry.resolve(assignedControllerId);
                     String assignedControllerType = assignedController == null
                         ? "missing" : assignedController.getType().toString();
+                    UUID assignedBodyId = MindBodyBindings.bodyForController(creeper.getUUID());
+                    Entity assignedBodyEntity = assignedBodyId == null
+                        ? null : ((ServerLevel) creeper.level()).getEntity(assignedBodyId);
+                    String assignedBodyType = assignedBodyEntity == null
+                        ? "missing" : assignedBodyEntity.getType().toString();
+                    int assignedBodyTicks = assignedBodyEntity == null
+                        ? -1 : assignedBodyEntity.tickCount;
                     ctx.getSource().sendSuccess(() -> Component.literal(
                         "DEBUG creeper progress=" + progress + " mind=" + creeper.getUUID()
                             + " entityTicks=" + entityTicks + " nativeTicks=" + nativeTicks
                             + " worldTick=" + worldTick
                             + " assignedController=" + assignedControllerId
                             + " assignedControllerType=" + assignedControllerType
+                            + " assignedBody=" + assignedBodyId
+                            + " assignedBodyType=" + assignedBodyType
+                            + " assignedBodyTicks=" + assignedBodyTicks
                             + " controllerDispatches=" + controllerDispatches
                             + " lastAssignedBody=" + MindHostRegistry.debugLastAssignedBody(creeper)
                             + " lastDispatchResult=" + MindHostRegistry.debugLastDispatchResult(creeper)), true);
