@@ -86,8 +86,35 @@ assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyf
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
 assert 'account.setYRot(camera.getYRot())' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
 assert 'instanceof ServerPlayer' in (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
-assert 'freakyfriday$invokeMobAiStep' in (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
-assert 'isExecutingPhysicalBodyAiStep' in (root/'src/main/java/dev/freakyfriday/mixin/MobAiStepBodyOwnershipMixin.java').read_text()
+# Mob-to-Mob AI must be routed at the real vanilla LivingEntity.aiStep
+# serverAiStep invocation, not through the donor's early full aiStep wrapper.
+ai_bridge = (root/'src/main/java/dev/freakyfriday/mixin/LivingEntityAiStepBodyBridgeMixin.java').read_text()
+mob_ai_wrapper = (root/'src/main/java/dev/freakyfriday/mixin/MobAiStepBodyOwnershipMixin.java').read_text()
+assert 'freakyfriday$runIncomingMindAtNativeAiCallSite' in ai_bridge
+assert 'Lnet/minecraft/world/entity/LivingEntity;serverAiStep()V' in ai_bridge
+assert 'isExecutingPhysicalBodyAiStep(physicalBody)' in ai_bridge
+assert 'controllerFor(physicalBody)' in ai_bridge
+assert 'freakyfriday$invokeServerAiStep()' in ai_bridge
+assert 'Mob-to-Mob controller aiStep invoked outside the receiving body\'s native call site' in mob_ai_wrapper
+assert 'freakyfriday$invokeServerAiStep' in mob_ai_wrapper
+
+# Exchanges must discard stale controller commands from the outgoing mind,
+# without deleting already-resolved physical vertical momentum or body facing.
+host_registry = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert 'body.getMoveControl().setWait()' in host_registry
+assert 'freakyfriday$setPendingJump(false)' in host_registry
+assert 'body.setJumping(false)' in host_registry
+assert 'freakyfriday$setLookAtCooldown(0)' in host_registry
+assert 'body.setDeltaMovement(0.0, velocity.y, 0.0)' in host_registry
+for accessor in ('JumpControlStateAccessMixin', 'LookControlStateAccessMixin', 'MobGoalSelectorAccessMixin'):
+    assert accessor in mixin_config['mixins']
+control_probe=(root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'debug-exchange-with-control-probe' in control_probe
+control_test=(root/'scripts/test-server-mixin.sh').read_text()
+assert 'debug-exchange-with-control-probe' in control_test
+for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=false',
+               'secondMoveWanted=false','secondJumping=false','secondLookTarget=false'):
+    assert marker in control_test
 assert 'shouldForwardPossessionPackets' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
 assert '@WrapOperation' in packet_sender and 'method = "sendPosition"' in packet_sender
