@@ -28,6 +28,7 @@ build = (ROOT / "build.gradle").read_text()
 assert "def selectedMinecraft = '26.2'" in build
 assert "src/platform/minecraft-26.2/java" in build
 assert "freakyfriday-mc26.2-neoforge" in build
+assert "version = '0.14.42-alpha'" in build
 assert "providers.gradleProperty('targetMinecraft')" in build
 assert "requested targetMinecraft=" in build
 assert "src/platform/minecraft-${selectedMinecraft}/java" not in build
@@ -35,7 +36,10 @@ assert "freakyfriday-mc${selectedMinecraft}-neoforge" not in build
 
 workflow = (ROOT / ".github/workflows/build.yml").read_text()
 assert "NeoForge Minecraft 26.2" in workflow
-assert "freakyfriday-mc26.2-build" in workflow
+assert "freakyfriday-mc26.2-build" not in workflow
+assert "freakyfriday-mc26.2-failure-diagnostics" in workflow
+assert "build/libs/*.jar" not in workflow
+assert "test-connected-client-possession.sh" in workflow
 assert "matrix:" not in workflow
 assert "26.3" not in workflow
 
@@ -44,12 +48,12 @@ assert not list((ROOT / "src/platform").rglob("CategoryExchange.java")), "shared
 
 metadata = (ROOT / "src/main/resources/META-INF/neoforge.mods.toml").read_text()
 expanded = (
-    metadata.replace("${ff_mod_version}", "0.13.2-alpha")
+    metadata.replace("${ff_mod_version}", "0.14.42-alpha")
     .replace("${ff_mc_version}", MC)
     .replace("${ff_neo_version}", profile["neo_version"])
 )
 info = tomllib.loads(expanded)
-assert info["mods"][0]["version"] == "0.13.2-alpha"
+assert info["mods"][0]["version"] == "0.14.42-alpha"
 deps = {entry["modId"]: entry["versionRange"] for entry in info["dependencies"]["freakyfriday"]}
 assert deps["minecraft"] == f"[{MC}]"
 assert deps["neoforge"] == f'[{profile["neo_version"]},)'
@@ -57,6 +61,6 @@ assert deps["neoforge"] == f'[{profile["neo_version"]},)'
 assert "freakyfriday-mc26.2-neoforge" in build
 print(f"PASS active target is Minecraft {MC} / NeoForge {profile['neo_version']} / Java 25")
 print("PASS only the 26.2 platform source tree is compiled")
-print("PASS CI builds and verifies only the 26.2 artifact")
+print("PASS CI validates the 26.2 build and connected-client test without publishing JARs")
 print("PASS exact Minecraft and NeoForge metadata expansion")
 print("NOTE later-version profiles/source, if present, are dormant and excluded")
