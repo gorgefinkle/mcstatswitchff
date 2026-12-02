@@ -231,7 +231,7 @@ public class Entity {private final UUID uuid=UUID.randomUUID();private final Ser
 public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO,xRot;
 public boolean horizontalCollision,verticalCollision;private boolean noGravity,onGround;
 private float yaw;private double x,y,z;private Vec3 delta=Vec3.ZERO;
-public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}
+public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}public EntityType<?> getType(){return new EntityType<>("test:entity");}
 public float getYRot(){return yaw;}public void setYRot(float v){yaw=v;}public float getXRot(){return xRot;}public void setXRot(float v){xRot=v;}
 public double getX(){return x;}public double getY(){return y;}public double getZ(){return z;}public void setPos(double a,double b,double c){x=a;y=b;z=c;}
 public boolean isNoGravity(){return noGravity;}public void setNoGravity(boolean value){noGravity=value;}public boolean onGround(){return onGround;}
