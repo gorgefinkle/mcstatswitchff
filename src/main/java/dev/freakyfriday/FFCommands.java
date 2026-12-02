@@ -191,6 +191,8 @@ public final class FFCommands {
                     ctx.getSource().sendSuccess(() -> Component.literal(
                         "DEBUG aiTest uuid=" + mob.getUUID()
                             + " type=" + mob.getType()
+                            + " entityTicks=" + mob.tickCount
+                            + " worldTick=" + mob.level().getGameTime()
                             + " x=" + mob.getX() + " y=" + mob.getY() + " z=" + mob.getZ()
                             + " vx=" + velocity.x + " vy=" + velocity.y + " vz=" + velocity.z
                             + " onGround=" + mob.onGround()
