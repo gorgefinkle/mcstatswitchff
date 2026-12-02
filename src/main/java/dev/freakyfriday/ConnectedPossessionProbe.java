@@ -6,6 +6,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -25,6 +26,7 @@ public final class ConnectedPossessionProbe {
         WAITING_FOR_BOOK_AND_TARGET,
         WAITING_FOR_FIRST_SELECTION,
         WAITING_FOR_CAMERA,
+        VERIFYING_POSSESSED_ACTIONS,
         DRIVING_MOB,
         ENDING_POSSESSION,
         COMPLETE,
@@ -36,6 +38,11 @@ public final class ConnectedPossessionProbe {
     private static int drivingTicks;
     private static LocalPlayer account;
     private static Mob possessedBody;
+    private static Mob attackTarget;
+    private static float attackTargetHealthBefore;
+    private static int actionVerificationTicks;
+    private static boolean possessionInventorySwitched;
+    private static boolean attackDamageObserved;
     private static double startBodyX;
     private static double startBodyY;
     private static double startBodyZ;
@@ -100,15 +107,18 @@ public final class ConnectedPossessionProbe {
                     boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
                         || account.getOffhandItem().is(FreakyFriday.BOOK.get());
                     if (!holdingBook) return;
+                    // Scoreboard/NBT tags are not a reliable client-side
+                    // discovery channel. The isolated CI world contains one
+                    // Zombie test body, so resolve it by its synchronized type.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
                         Mob.class, account.getBoundingBox().inflate(5.0D),
-                        mob -> mob.getTags().contains("ff_player_test"));
+                        mob -> mob.getType() == EntityType.ZOMBIE);
                     if (candidates.isEmpty()) return;
                     Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
                     var interaction = minecraft.gameMode.interact(
                         account, target, InteractionHand.MAIN_HAND);
-                    log("Sent actual EntityInteract packet to tagged Zombie "
+                    log("Sent actual EntityInteract packet to the test Zombie "
                         + target.getUUID() + "; result=" + interaction);
                     phase = Phase.WAITING_FOR_FIRST_SELECTION;
                     ticks = 0;
@@ -161,15 +171,73 @@ public final class ConnectedPossessionProbe {
                             return;
                         }
 
+                        List<Mob> attackTargets = minecraft.level.getEntitiesOfClass(
+                            Mob.class, mob.getBoundingBox().inflate(5.0D),
+                            candidate -> candidate.getType() == EntityType.COW);
+                        if (attackTargets.isEmpty()) {
+                            fail(minecraft, "Connected test could not find its synchronized Cow attack target.");
+                            return;
+                        }
+                        attackTarget = attackTargets.get(0);
+                        attackTargetHealthBefore = attackTarget.getHealth();
+                        boolean playerBookBeforeSwap =
+                            account.getMainHandItem().is(FreakyFriday.BOOK.get())
+                                || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                        if (!playerBookBeforeSwap) {
+                            fail(minecraft, "Player's original book was not present before inventory exchange.");
+                            return;
+                        }
+
+                        // Send one ordinary client attack packet while the
+                        // LocalPlayer camera is the Zombie. Server-side
+                        // handleAttack must apply the attack as the physical
+                        // Zombie body, not as the off-world account shell.
+                        minecraft.gameMode.attack(account, attackTarget);
+                        possessionInventorySwitched = false;
+                        attackDamageObserved = false;
+                        actionVerificationTicks = 0;
+                        phase = Phase.VERIFYING_POSSESSED_ACTIONS;
+                        ticks = 0;
+                        log("Camera changed to Zombie " + mob.getUUID()
+                            + "; LocalPlayer yaw stayed isolated; testing Mob inventory projection and routed attack.");
+                    } else if (ticks > 160) {
+                        fail(minecraft, "Server never changed the actual client camera to the selected Mob.");
+                    }
+                }
+                case VERIFYING_POSSESSED_ACTIONS -> {
+                    actionVerificationTicks++;
+                    if (minecraft.getCameraEntity() != possessedBody) {
+                        fail(minecraft, "Camera stopped following the Zombie while verifying body actions.");
+                        return;
+                    }
+
+                    boolean bookVisibleInAccountInventory =
+                        account.getMainHandItem().is(FreakyFriday.BOOK.get())
+                            || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                    if (!bookVisibleInAccountInventory) possessionInventorySwitched = true;
+
+                    if (attackTarget == null || attackTarget.isRemoved()) {
+                        fail(minecraft, "Cow attack target disappeared before its health update.");
+                        return;
+                    }
+                    if (attackTarget.getHealth() < attackTargetHealthBefore - 0.01F)
+                        attackDamageObserved = true;
+
+                    if (possessionInventorySwitched && attackDamageObserved) {
                         minecraft.options.keyUp.setDown(true);
                         movementKeyHeld = true;
                         drivingTicks = 0;
                         phase = Phase.DRIVING_MOB;
                         ticks = 0;
-                        log("Camera changed to Mob " + mob.getUUID()
-                            + "; LocalPlayer yaw stayed isolated and camera Mob yaw changed.");
-                    } else if (ticks > 160) {
-                        fail(minecraft, "Server never changed the actual client camera to the selected Mob.");
+                        log("PASS possessed-body action checks: account inventory now mirrors the Mob's empty body inventory; "
+                            + "Cow health changed from " + attackTargetHealthBefore + " to "
+                            + attackTarget.getHealth() + " after the routed Zombie-body attack.");
+                    } else if (actionVerificationTicks > 40) {
+                        fail(minecraft, "Possessed body actions did not complete: inventorySwitched="
+                            + possessionInventorySwitched + " attackDamageObserved=" + attackDamageObserved
+                            + " targetHealth=" + (attackTarget == null ? "missing" : attackTarget.getHealth())
+                            + " targetHealthBefore=" + attackTargetHealthBefore
+                            + " bookStillVisible=" + bookVisibleInAccountInventory);
                     }
                 }
                 case DRIVING_MOB -> {
@@ -207,10 +275,18 @@ public final class ConnectedPossessionProbe {
                             fail(minecraft, "Account LocalPlayer was not restored as the active camera entity.");
                             return;
                         }
+                        boolean originalBookRestored =
+                            account.getMainHandItem().is(FreakyFriday.BOOK.get())
+                                || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                        if (!originalBookRestored) {
+                            if (ticks > 20)
+                                fail(minecraft, "Original Player book/inventory was not restored after possession reversal.");
+                            return;
+                        }
                         phase = Phase.COMPLETE;
-                        log("PASS real connected-client Player<->Mob test: camera restored to account; "
-                            + "book click/self selection, Mob mouse-look routing, forward input, server movement, "
-                            + "and end/reversal all completed. bodyDisplacement="
+                        log("PASS real connected-client Player<->Mob test: camera and original Player book/inventory restored; "
+                            + "book click/self selection, Mob mouse-look routing, routed attack/damage, Mob inventory projection, "
+                            + "forward input, server movement, and end/reversal all completed. bodyDisplacement="
                             + Math.sqrt(Math.pow(possessedBody.getX() - startBodyX, 2)
                                 + Math.pow(possessedBody.getY() - startBodyY, 2)
                                 + Math.pow(possessedBody.getZ() - startBodyZ, 2)));
