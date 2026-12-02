@@ -117,15 +117,20 @@ def command_until(value, predicate, attempts=40, interval=0.25):
         f"Timed out waiting for RCON command to succeed: {value!r}; last response={last!r}"
     )
 
-command("forceload add 0 0")
+command("forceload add 0 0 32 0")
+command("fill -16 79 -16 32 79 16 minecraft:stone")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command("summon minecraft:bat 6 80 0")
+command('summon minecraft:zombie 15 80 0 {Tags:["ff_ai_test_zombie"],NoGravity:1b}')
+command('summon minecraft:villager 18 80 0 {Tags:["ff_ai_test_villager"],NoGravity:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
 creeper_selector = "@e[type=minecraft:creeper,limit=1]"
 bat_selector = "@e[type=minecraft:bat,limit=1]"
+ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
+ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
 
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
