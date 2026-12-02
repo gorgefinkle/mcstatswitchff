@@ -276,8 +276,9 @@ public final class MindHostRegistry {
     /** Remove all native goal entries from an isolated operator test mind. */
     public static void clearGoalsForDebugTest(Mob mob) {
         if (mob == null) throw new IllegalArgumentException("A Mob is required");
-        mob.goalSelector.removeAllGoals(goal -> true);
-        mob.targetSelector.removeAllGoals(goal -> true);
+        MobGoalSelectorAccess selectors = (MobGoalSelectorAccess) (Object) mob;
+        selectors.freakyfriday$getGoalSelector().removeAllGoals(goal -> true);
+        selectors.freakyfriday$getTargetSelector().removeAllGoals(goal -> true);
     }
 
     /** Install a deterministic one-way movement goal on the original mind host for live tests only. */
@@ -286,7 +287,8 @@ public final class MindHostRegistry {
         registerHost(controller);
         removeDebugForwardMovementGoal(controller);
         DebugForwardMovementGoal goal = new DebugForwardMovementGoal(controller);
-        controller.goalSelector.addGoal(Integer.MIN_VALUE, goal);
+        ((MobGoalSelectorAccess) (Object) controller)
+            .freakyfriday$getGoalSelector().addGoal(Integer.MIN_VALUE, goal);
         DEBUG_FORWARD_GOALS.put(controller.getUUID(), goal);
         LOGGER.info("Freaky Friday DEBUG installed forward movement probe on controller {} ({})",
             controller.getUUID(), controller.getType());
@@ -294,7 +296,8 @@ public final class MindHostRegistry {
 
     public static void removeDebugForwardMovementGoal(Mob controller) {
         if (controller == null) return;
-        controller.goalSelector.removeAllGoals(goal -> goal instanceof DebugForwardMovementGoal);
+        ((MobGoalSelectorAccess) (Object) controller)
+            .freakyfriday$getGoalSelector().removeAllGoals(goal -> goal instanceof DebugForwardMovementGoal);
         DEBUG_FORWARD_GOALS.remove(controller.getUUID());
     }
 
