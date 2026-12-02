@@ -164,30 +164,51 @@ def sample(response):
     entity_match = re.search(r"entityTicks=([0-9]+)", response)
     native_match = re.search(r"nativeTicks=([0-9]+)", response)
     world_match = re.search(r"worldTick=([0-9]+)", response)
-    if not all((progress_match, mind_match, entity_match, native_match, world_match)):
-        raise SystemExit(f"Missing Creeper diagnostic counters in RCON response: {response!r}")
+    dispatch_match = re.search(r"controllerDispatches=([0-9]+)", response)
+    body_tick_match = re.search(r"assignedBodyTicks=(-?[0-9]+)", response)
+    body_match = re.search(r"assignedBody=([0-9a-f-]+)", response)
+    body_type_match = re.search(r"assignedBodyType=([^ ]+)", response)
+    result_match = re.search(r"lastDispatchResult=([^ ]+)", response)
+    if not all((progress_match, mind_match, entity_match, native_match, world_match,
+                dispatch_match, body_tick_match, body_match, body_type_match, result_match)):
+        raise SystemExit(f"Missing Creeper controller-dispatch diagnostics in RCON response: {response!r}")
     return (
         float(progress_match.group(1)), mind_match.group(1),
-        int(entity_match.group(1)), int(native_match.group(1)), int(world_match.group(1))
+        int(entity_match.group(1)), int(native_match.group(1)), int(world_match.group(1)),
+        int(dispatch_match.group(1)), int(body_tick_match.group(1)),
+        body_match.group(1), body_type_match.group(1), result_match.group(1)
     )
 
 def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
     world_ticks = after[4] - before[4]
     entity_ticks = after[2] - before[2]
     native_ticks = after[3] - before[3]
+    dispatch_ticks = after[5] - before[5]
+    assigned_body_ticks = after[6] - before[6]
     if world_ticks <= 0:
         raise SystemExit(f"{label}: no world time elapsed between samples")
     if entity_ticks <= 0:
-        raise SystemExit(f"{label}: selected entity did not receive any entity ticks")
-    if native_ticks != entity_ticks:
+        raise SystemExit(f"{label}: selected Creeper body did not receive entity ticks")
+    if dispatch_ticks != assigned_body_ticks:
         raise SystemExit(
-            f"{label}: concrete Mob.tick was invoked {native_ticks} times while "
-            f"entity tickCount advanced {entity_ticks}; duplicate or skipped subclass tick"
+            f"{label}: controller dispatch count {dispatch_ticks} did not match its assigned "
+            f"{after[8]} body entity ticks {assigned_body_ticks}; body={after[7]} "
+            f"lastResult={after[9]}; before={before!r}; after={after!r}"
+        )
+    if native_ticks != dispatch_ticks:
+        raise SystemExit(
+            f"{label}: original Creeper Mob.tick entered {native_ticks} times but its "
+            f"controller was dispatched {dispatch_ticks} times; selected entity tick delta={entity_ticks}; "
+            f"assignedBody={after[7]} type={after[8]} bodyTickDelta={assigned_body_ticks} "
+            f"lastResult={after[9]}; before={before!r}; after={after!r}"
         )
     if after[1] != before[1]:
         raise SystemExit(f"{label}: selected Creeper mind UUID changed between samples")
     if after[0] <= before[0]:
-        raise SystemExit(f"{label}: Creeper fuse did not continue progressing")
+        raise SystemExit(
+            f"{label}: Creeper fuse did not continue progressing; nativeMobTicks={native_ticks}, "
+            f"dispatchTicks={dispatch_ticks}, assignedBody={after[7]} result={after[9]}"
+        )
 
 def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
     """Poll until the server itself has advanced; do not assume wall-clock sleeps
@@ -227,11 +248,11 @@ if "DEBUG controller/body assignment exchanged." not in reverse_response:
 after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after reversal")
 assert_one_concrete_mob_tick_per_entity_tick(during_swap, after_reverse, "Creeper mind after reversal")
 
-print("PASS Creeper concrete Mob.tick ran exactly once per entity tick while on Zombie body and after reversal: "
+print("PASS Creeper native controller tick follows its assigned physical body through exchange and reversal: "
       f"fuse={baseline_before[0]:.3f}->{baseline[0]:.3f}->{during_swap[0]:.3f}->{after_reverse[0]:.3f}; "
-      f"entityTicks={baseline_before[2]}->{baseline[2]}->{during_swap[2]}->{after_reverse[2]}, "
       f"nativeTicks={baseline_before[3]}->{baseline[3]}->{during_swap[3]}->{after_reverse[3]}, "
-      f"worldTicks={baseline_before[4]}->{baseline[4]}->{during_swap[4]}->{after_reverse[4]}")
+      f"controllerDispatches={baseline_before[5]}->{baseline[5]}->{during_swap[5]}->{after_reverse[5]}, "
+      f"assignedBodyTicks={baseline_before[6]}->{baseline[6]}->{during_swap[6]}->{after_reverse[6]}")
 
 # Deterministic Mob-to-Mob runtime test: a Goal remains on the original
 # Zombie mind, while its movement command must act on the receiving Villager.
