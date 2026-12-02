@@ -1,7 +1,7 @@
 name: Freaky Friday 26.2 builds
 on:
   push:
-    branches: [main, 'feature/whole-mind-swap']
+    branches: [main, 'feature/whole-mind-swap', 'validation/r0.14.42-ai-physics-*']
   pull_request:
   workflow_dispatch:
 
