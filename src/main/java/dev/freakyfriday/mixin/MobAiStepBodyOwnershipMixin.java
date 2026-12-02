@@ -10,6 +10,7 @@ import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import dev.freakyfriday.mind.MobAiStepInvoker;
+import dev.freakyfriday.mind.MobServerAiStepInvoker;
 
 /**
  * During a mind-controller aiStep, retain the base LivingEntity AI/physics
@@ -21,7 +22,7 @@ import dev.freakyfriday.mind.MobAiStepInvoker;
  * in the separate body phase.
  */
 @Mixin(Mob.class)
-abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAiStepInvoker {
+abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAiStepInvoker, MobServerAiStepInvoker {
     protected MobAiStepBodyOwnershipMixin(EntityType<? extends LivingEntity> type, Level level) {
         super(type, level);
     }
@@ -29,19 +30,29 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
     @Invoker("aiStep")
     @Override
     public abstract void freakyfriday$invokeMobAiStep();
+
+    @Invoker("serverAiStep")
+    @Override
+    public abstract void freakyfriday$invokeServerAiStep();
     @WrapMethod(method = "aiStep")
-    private void freakyfriday$controllerRunsSharedAiButNotMobBodyUpkeep(Operation<Void> original) {
+    private void freakyfriday$separateMindDecisionFromBodyPhysics(Operation<Void> original) {
         Mob controller = (Mob) (Object) this;
-        if (MindBodyContext.isExecutingPhysicalBodyAiStep(controller)) {
-            // Shared movement/physics already ran through the controller.
-            // Concrete subclass code around super.aiStep() still executes.
-            return;
-        }
         if (MindBodyContext.isExecutingController(controller)) {
-            // Travel uses Entity's raw rotation fields on some paths, so mirror
-            // the physical body's current orientation for the shared controller
-            // AI/physics phase. Do not leave this copy on the hidden controller:
-            // that same Mob object can be another body's physical recipient.
+            Object physicalBody = MindBodyContext.bodyFor(controller);
+            if (physicalBody instanceof Mob) {
+                // Mob-to-Mob: run only the incoming mind's native AI decision
+                // phase on its original host. The receiving Mob will execute
+                // the complete LivingEntity/Mob aiStep, including jump,
+                // gravity, travel and collision, on its own physical object.
+                // MobServerAiStepMixin redirects navigation and controls to
+                // this receiving Mob and suppresses its autonomous AI phase.
+                ((MobServerAiStepInvoker) (Object) controller).freakyfriday$invokeServerAiStep();
+                return;
+            }
+
+            // Player recipients retain the existing, separately engineered
+            // possession route until its connected-client acceptance gate is
+            // independently satisfied.
             EntityRotationAccessor rotation = (EntityRotationAccessor) (Object) controller;
             float originalYaw = rotation.freakyfriday$getRawYaw();
             float originalPitch = rotation.freakyfriday$getRawPitch();
@@ -57,6 +68,11 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
             }
             return;
         }
+
+        // The physical body must run its own complete Mob.aiStep. Its own
+        // serverAiStep is independently suppressed by MobServerAiStepMixin
+        // while this physical-body scope is active.
         original.call();
     }
+}
 }
