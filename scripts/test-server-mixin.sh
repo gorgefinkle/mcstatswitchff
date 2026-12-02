@@ -198,11 +198,15 @@ assert_one_concrete_mob_tick_per_entity_tick(
     baseline_before, baseline, "Unswapped Creeper baseline")
 
 exchange_command = f"freakyfriday debug-exchange {zombie_selector} {creeper_selector}"
-command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+exchange_response = command(exchange_command)
+if "DEBUG controller/body assignment exchanged." not in exchange_response:
+    raise SystemExit(f"Initial Zombie/Creeper exchange failed: {exchange_response!r}")
 during_swap = sample_after_world_ticks(baseline, "Creeper mind on Zombie body")
 assert_one_concrete_mob_tick_per_entity_tick(baseline, during_swap, "Creeper mind on Zombie body")
 
-command_until(exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+reverse_response = command(exchange_command)
+if "DEBUG controller/body assignment exchanged." not in reverse_response:
+    raise SystemExit(f"Zombie/Creeper reverse exchange failed: {reverse_response!r}")
 after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after reversal")
 assert_one_concrete_mob_tick_per_entity_tick(during_swap, after_reverse, "Creeper mind after reversal")
 
@@ -253,7 +257,7 @@ def ai_sample(selector):
 def ai_pair_sample():
     return ai_sample(ai_test_villager_selector), ai_sample(ai_test_zombie_selector)
 
-def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=100):
+def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=140):
     last = before
     for _ in range(attempts):
         last = ai_pair_sample()
@@ -261,10 +265,20 @@ def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=100):
             last[0]["worldTick"] - before[0]["worldTick"],
             last[1]["worldTick"] - before[1]["worldTick"]
         )
-        if world_delta >= minimum_ticks:
+        entity_deltas = (
+            last[0]["entityTicks"] - before[0]["entityTicks"],
+            last[1]["entityTicks"] - before[1]["entityTicks"]
+        )
+        # A world clock advance is not proof that a particular entity was
+        # ticked. Wait until both watched Mob bodies have really advanced.
+        if world_delta >= minimum_ticks and min(entity_deltas) >= minimum_ticks:
             return last
         time.sleep(0.2)
-    raise SystemExit(f"{label}: insufficient server ticks; before={before!r}, after={last!r}")
+    raise SystemExit(
+        f"{label}: insufficient world/entity ticks; required>={minimum_ticks}, "
+        f"worldDelta={world_delta}, entityDeltas={entity_deltas}; "
+        f"before={before!r}, after={last!r}"
+    )
 
 def assert_ai_phase_counts(before, after, label):
     for index, name in ((0, "Villager"), (1, "Zombie")):
