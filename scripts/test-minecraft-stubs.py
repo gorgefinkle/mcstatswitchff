@@ -605,6 +605,7 @@ public class Entity {
  private final UUID uuid=UUID.randomUUID();private final ServerLevel level;public final String name;
  public final List<ItemStack> droppedItems=new ArrayList<>();
  public int tickCount;public double xo,yo,zo,xOld,yOld,zOld;public float yRotO,xRotO,xRot;
+ public boolean horizontalCollision,verticalCollision;
  private Vec3 position=new Vec3(0,0,0), movement=new Vec3(0,0,0);private float yaw=0;private boolean removed,shift,sprinting,noGravity,onGround;private float fallDistance;
  public Entity(String name,ServerLevel l){this.name=name;level=l;l.add(this);}public UUID getUUID(){return uuid;}public ServerLevel level(){return level;}
  public void tick(){} public boolean isRemoved(){return removed;} public void discard(){removed=true;}
@@ -696,6 +697,8 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;import net.minecr
 import dev.freakyfriday.mind.LivingEntityTickInvoker;
 public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  private final EntityType<Mob> type=new EntityType<>("test:mob");
+ public final net.minecraft.world.entity.ai.goal.GoalSelector goalSelector=new net.minecraft.world.entity.ai.goal.GoalSelector();
+ public final net.minecraft.world.entity.ai.goal.GoalSelector targetSelector=new net.minecraft.world.entity.ai.goal.GoalSelector();
  private final PathNavigation navigation=new PathNavigation();private final MoveControl move=new MoveControl();
  private final LookControl look=new LookControl();private final JumpControl jump=new JumpControl(this);private final Sensing sensing=new Sensing();
  private float speed;
@@ -710,7 +713,14 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public boolean doHurtTarget(ServerLevel level,Entity target){attackCalls++;return attackResult;}
 
 }''',
-'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal; public class GoalSelector { public void tick(){} public void tickRunningGoals(boolean tickAll){} }
+'net/minecraft/world/entity/ai/goal/GoalSelector.java':'''package net.minecraft.world.entity.ai.goal;
+import java.util.*;import java.util.function.Predicate;
+public class GoalSelector {
+ private final List<Goal> goals=new ArrayList<>();
+ public void addGoal(int priority,Goal goal){goals.add(goal);}
+ public void removeAllGoals(Predicate<Goal> predicate){goals.removeIf(predicate);}
+ public void tick(){} public void tickRunningGoals(boolean tickAll){}
+}
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} public void stop(){} }
 ''',
