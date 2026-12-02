@@ -83,14 +83,15 @@ The branch now includes operator-only test support:
 
 ## Exchange-boundary command reset
 
-Bytecode review of the actual 26.2 MoveControl API found that stopping PathNavigation does **not** clear the separate MoveControl operation. A body can retain MOVE_TO or STRAFE after its controller changes, so its old wanted position may still be applied by the next MoveControl tick. The previous outgoing-intent reset cleared navigation, speed, axes, and horizontal velocity but omitted that operation.
+Bytecode review of the actual 26.2 MoveControl API found that stopping PathNavigation does **not** clear the separate MoveControl operation. A body can retain MOVE_TO or STRAFE after its controller changes, so its old wanted position may still be applied by the next MoveControl tick. The exchange reset now clears navigation, MoveControl operation, pending jump, jumping input, movement axes/speed, and LookControl's target cooldown.
 
 The exchange reset now also:
 - calls MoveControl.setWait() to clear the old wanted movement operation;
-- clears JumpControl's pending jump bit and LivingEntity's resolved jumping input, while preserving already-resolved vertical velocity and the body's no-jump-delay cooldown;
-- clears LookControl's short-lived look-at cooldown while retaining the physical body's current yaw, head yaw, and pitch.
+- clears JumpControl's pending jump bit and LivingEntity's resolved jumping input, while preserving the body's no-jump-delay cooldown;
+- clears LookControl's short-lived look-at cooldown while retaining the physical body's current yaw, head yaw, and pitch;
+- preserves the complete already-resolved X/Y/Z velocity vector. Horizontal momentum is physical body state too, not a stale controller command.
 
 The jump and look command bits are exposed through narrow Mixin accessors. These are body-owned pending commands, not mind state to carry across an exchange.
 
-The reciprocal controlled-Goal test checks for movement leaking back onto the Zombie body after reversal. It is intended to catch a stale MoveControl command in addition to the previous movement/physics assertions. It remains unrun until the updated source checks and dedicated-server workflow complete.
+The reciprocal controlled-Goal test plants stale MOVE_TO, jump, and look commands on both bodies immediately before each exchange. It verifies all six command states clear synchronously and deliberately seeds non-zero X/Y/Z velocity on both bodies to assert that the transaction preserves momentum. The probe velocity is cleared immediately afterwards so it cannot contaminate the motion-leak assertions.
 
