@@ -1086,7 +1086,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                  'LivingEntityAiStepBodyBridgeMixin.java',
                  'MeleeAttackGoalProbeMixin.java',
                  'LivingEntityBodyContextMixin.java','LookControlBodyContextMixin.java',
-                 'MobBodyServicesMixin.java','HudPossessionHealthMixin.java',
+                 'MobBodyServicesMixin.java','MobGoalSelectorAccessMixin.java','HudPossessionHealthMixin.java',
                   'PlayerPossessionState.java','BodyInventoryRegistry.java',
                   'PlayerPossessionTickMixin.java','ServerPlayerPossessionCameraMixin.java',
                   'ServerPlayerPossessionPacketMixin.java','PlayerListPossessionMixin.java',
