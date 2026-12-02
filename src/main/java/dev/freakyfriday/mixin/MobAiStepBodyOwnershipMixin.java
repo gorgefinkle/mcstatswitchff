@@ -13,10 +13,10 @@ import dev.freakyfriday.mind.MobAiStepInvoker;
 import dev.freakyfriday.mind.MobServerAiStepInvoker;
 
 /**
- * Mob-to-Mob exchanges run only Mob.serverAiStep on the donor controller.
- * The receiving Mob performs its full Mob/LivingEntity aiStep and all physical
- * integration. A ServerPlayer recipient retains the legacy controller-side
- * base-aiStep route until its client/network ownership path passes separately.
+ * The Mob-to-Mob path does not invoke the donor's full aiStep. It redirects
+ * the serverAiStep call from the receiving body's native LivingEntity.aiStep
+ * to the donor at vanilla's original call site. The controller-side wrapper
+ * remains only for the separate ServerPlayer possession path.
  */
 @Mixin(Mob.class)
 abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAiStepInvoker, MobServerAiStepInvoker {
@@ -37,14 +37,12 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
         if (MindBodyContext.isExecutingController(controller)) {
             Object physicalBody = MindBodyContext.bodyFor(controller);
             if (physicalBody instanceof Mob) {
-                // Mob-to-Mob: run only the incoming mind's native AI decision
-                // phase on its original host. The receiving Mob will execute
-                // the complete LivingEntity/Mob aiStep, including jump,
-                // gravity, travel and collision, on its own physical object.
-                // MobServerAiStepMixin redirects navigation and controls to
-                // this receiving Mob and suppresses its autonomous AI phase.
-                ((MobServerAiStepInvoker) (Object) controller).freakyfriday$invokeServerAiStep();
-                return;
+                // Mob-to-Mob must be routed from the receiving body's native
+                // LivingEntity.aiStep serverAiStep call site. Calling the
+                // donor's full or partial aiStep here would change vanilla's
+                // execution order and reintroduce split physical state.
+                throw new IllegalStateException(
+                    "Mob-to-Mob controller aiStep invoked outside the receiving body's native call site");
             }
 
             // Player recipients retain the existing, separately engineered
@@ -66,9 +64,9 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
             return;
         }
 
-        // The physical body must run its own complete Mob.aiStep. Its own
-        // serverAiStep is independently suppressed by MobServerAiStepMixin
-        // while this physical-body scope is active.
+        // Physical body invocation runs its complete native Mob.aiStep. The
+        // serverAiStep call inside LivingEntity.aiStep is redirected by
+        // LivingEntityAiStepBodyBridgeMixin at the exact vanilla call site.
         original.call();
     }
 }
