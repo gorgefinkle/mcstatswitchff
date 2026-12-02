@@ -80,7 +80,19 @@ assert 'Lnet/minecraft/world/entity/player/Player;getAttributeValue' in hud_mixi
 assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
 assert 'xvfb-run' in client_smoke and 'Mixing $mixin' in client_smoke
 assert 'runs/client' in (root/'build.gradle').read_text()
-assert 'test-client-mixins.sh' in (root/'.github/workflows/build.yml').read_text()
+workflow_source = (root/'.github/workflows/build.yml').read_text()
+assert 'test-connected-client-possession.sh' in workflow_source
+assert 'build/libs/*.jar' not in workflow_source, 'CI must not publish test JAR artifacts'
+assert 'freakyfriday-mc26.2-failure-diagnostics' in workflow_source
+connected_test = (root/'scripts/test-connected-client-possession.sh').read_text()
+connected_probe = (root/'src/main/java/dev/freakyfriday/ConnectedPossessionProbe.java').read_text()
+assert 'minecraft:zombie' in connected_test and 'minecraft:cow' in connected_test
+assert 'EntityType.ZOMBIE' in connected_probe and 'EntityType.COW' in connected_probe
+assert 'minecraft.gameMode.interact' in connected_probe
+assert 'minecraft.gameMode.attack' in connected_probe
+assert 'possessionInventorySwitched' in connected_probe
+assert 'attackDamageObserved' in connected_probe
+assert 'Original Player book/inventory restored' in connected_probe
 
 assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
@@ -173,7 +185,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.41-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.42-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
