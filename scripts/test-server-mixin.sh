@@ -268,7 +268,7 @@ if initial_ai_phases is None or ai_phases <= initial_ai_phases:
         f"NPC native AI did not advance on the surrogate Player body: "
         f"AI phases {initial_ai_phases} -> {ai_phases}"
     )
-print(f"PASS live independent-surrogate possession: account entity is removed, surrogate has its own UUID/entity ID, "
+print(f"PASS embedded-connection possession fixture only (NOT a connected-client test): account entity is removed, surrogate has its own UUID/entity ID, "
       f"NPC mind moves surrogate Player body ({player_delta:.3f}, +X={player_takeover_progress:.3f}), "
       f"player mind moves Mob body ({npc_delta:.3f}, +Z={npc_forward_delta:.3f}), "
       f"NPC native AI phases advance ({initial_ai_phases:.0f}->{ai_phases:.0f})")
@@ -307,7 +307,7 @@ if bat_y_delta < 0.10:
     raise SystemExit(f"Bat did not fly upward under jump input; vertical delta={bat_y_delta}")
 if bat_forward_delta < 0.10:
     raise SystemExit(f"Bat did not move forward under combined forward+jump input; Z delta={bat_forward_delta}")
-print(f"PASS live Bat possession: native resting state was released and body flew "
+print(f"PASS embedded-connection Bat possession fixture only (NOT a connected-client test): native resting state was released and body flew "
       f"upward ({bat_y_delta:.3f}) and forward ({bat_forward_delta:.3f})")
 
 bat_end = command("freakyfriday debug-player-possession-end")
@@ -353,4 +353,4 @@ if ! grep -h -E 'body .*\(entity\.minecraft\.creeper\) now runs controller .*\(e
   echo "The Creeper body was not assigned the Zombie controller during the first exchange."
   exit 1
 fi
-echo "PASS dedicated 26.2 server loaded all Mixin hooks, exchanged the two controllers, advanced Creeper fuse state while controlling the Zombie body, then reversed and continued the same fuse state."
+echo "PASS SERVER INSTRUMENTATION ONLY: dedicated 26.2 server loaded the AI hooks; controller tick/fuse state continued across mapping changes. This does NOT prove the receiving body enacted the mind, cross-species behavior, or connected-client possession."
