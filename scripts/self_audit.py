@@ -310,7 +310,14 @@ assert 'body.setSpeed(0.0F)' in host_registry_reset
 assert 'body.setDeltaMovement(0.0, velocity.y, 0.0);' not in host_registry_reset
 assert 'Do not change getDeltaMovement()' in host_registry_reset
 assert 'chickenVelocityBeforeExchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
-assert 'Outgoing horizontal momentum leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+velocity_fixture = (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'Resolved physical velocity changed across controller exchange' in velocity_fixture
+assert 'chickenVelocityAfterExchange.x - chickenVelocityBeforeExchange.x' in velocity_fixture
+assert 'chickenVelocityAfterExchange.y - chickenVelocityBeforeExchange.y' in velocity_fixture
+assert 'chickenVelocityAfterExchange.z - chickenVelocityBeforeExchange.z' in velocity_fixture
+assert 'zombieVelocityAfterExchange.x - zombieVelocityBeforeExchange.x' in velocity_fixture
+assert 'zombieVelocityAfterExchange.y - zombieVelocityBeforeExchange.y' in velocity_fixture
+assert 'zombieVelocityAfterExchange.z - zombieVelocityBeforeExchange.z' in velocity_fixture
 assert '+ " originalAccountRestored=" + originalRestored' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'exchangeMobControllers(first, second);' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
