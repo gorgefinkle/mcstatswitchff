@@ -282,6 +282,9 @@ public final class FFCommands {
                             + " moveWanted=" + mob.getMoveControl().hasWanted()
                             + " jumping=" + mob.isJumping()
                             + " lookTarget=" + mob.getLookControl().isLookingAtTarget()
+                            + " health=" + mob.getHealth()
+                            + " alive=" + mob.isAlive()
+                            + " removed=" + mob.isRemoved()
                             + " controllerMobTicks=" + controllerTicks
                             + " aiPhases=" + aiPhases
                             + " physicalAiSteps=" + physicalSteps
