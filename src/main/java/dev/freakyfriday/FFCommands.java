@@ -150,6 +150,19 @@ public final class FFCommands {
                         "DEBUG AI/body phase counters armed for " + mob.getUUID() + " (" + mob.getType() + ")."), true);
                     return 1;
                 })))
+            .then(Commands.literal("debug-clear-ai-goals")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("AI test goal clearing requires a Mob."));
+                        return 0;
+                    }
+                    MindHostRegistry.clearGoalsForDebugTest(mob);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG cleared both native goal selectors for " + mob.getUUID() + "."), true);
+                    return 1;
+                })))
             .then(Commands.literal("debug-add-forward-goal")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
