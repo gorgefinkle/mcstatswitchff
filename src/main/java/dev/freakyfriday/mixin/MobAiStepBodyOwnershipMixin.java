@@ -13,13 +13,10 @@ import dev.freakyfriday.mind.MobAiStepInvoker;
 import dev.freakyfriday.mind.MobServerAiStepInvoker;
 
 /**
- * During a mind-controller aiStep, retain the base LivingEntity AI/physics
- * phase but do not execute Mob's recipient-specific upkeep against a different
- * body's physical state (for example, Zombie daylight burning on a Creeper).
- *
- * Concrete subclass overrides still run before/after their call to
- * super.aiStep(). The physical recipient runs its own full Mob.aiStep upkeep
- * in the separate body phase.
+ * Mob-to-Mob exchanges run only Mob.serverAiStep on the donor controller.
+ * The receiving Mob performs its full Mob/LivingEntity aiStep and all physical
+ * integration. A ServerPlayer recipient retains the legacy controller-side
+ * base-aiStep route until its client/network ownership path passes separately.
  */
 @Mixin(Mob.class)
 abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAiStepInvoker, MobServerAiStepInvoker {
