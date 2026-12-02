@@ -264,7 +264,8 @@ def ai_sample(selector):
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
-    for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision", "alive", "removed"):
+    for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision",
+                 "alive", "removed", "moveControlFacingValid", "bodyFacingValid"):
         match = re.search(rf"\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
@@ -361,6 +362,20 @@ def assert_facing_east(sample, label):
     if difference > 35.0:
         raise SystemExit(f"{label}: receiving body did not turn toward its eastward movement target; yaw={yaw:.1f}")
 
+def assert_native_control_facing(controller_sample, label):
+    if not controller_sample["moveControlFacingValid"]:
+        raise SystemExit(
+            f"{label}: MoveControl body yaw did not face its native MOVE_TO waypoint; "
+            f"firstInvalid={controller_sample['moveFacingFirstInvalid']} "
+            f"trace={controller_sample['moveFacingTrace']}"
+        )
+    if not controller_sample["bodyFacingValid"]:
+        raise SystemExit(
+            f"{label}: resolved physical-body yaw did not face its movement; "
+            f"bodyTrace={controller_sample['bodyFacingTrace']} "
+            f"moveTrace={controller_sample['entityMoveTrace']}"
+        )
+
 ai_exchange_command = f"freakyfriday debug-exchange-with-control-probe {ai_test_villager_selector} {ai_test_zombie_selector}"
 def exchange_and_assert_controls_cleared(label):
     # Exchanges mutate the controller/body ledger. Never retry this command:
@@ -389,6 +404,7 @@ zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
 if villager_body_delta < 0.25:
     raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
 assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
+assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager body")
 # The Zombie body now belongs to the Villager's native Brain. Its natural
 # movement is valid; it must be judged by the Villager controller counters,
 # not incorrectly required to remain stationary.
@@ -403,6 +419,7 @@ zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
 if zombie_reverse_delta < 0.25:
     raise SystemExit(f"Reversed Zombie mind failed to move its restored Zombie body: {zombie_reverse_delta:.3f}")
 assert_facing_east(reverse_after[1], "Zombie body after reversal")
+assert_native_control_facing(reverse_after[1], "Zombie mind after reversal")
 # After reversal the Villager body again belongs to its own Brain. It may
 # move naturally; the crosswise controller/tick checks above verify ownership.
 print(
