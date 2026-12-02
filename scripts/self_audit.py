@@ -131,8 +131,10 @@ for accessor in ('JumpControlStateAccessMixin', 'LookControlStateAccessMixin', '
     assert accessor in mixin_config['mixins']
 control_probe=(root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'debug-exchange-with-control-probe' in control_probe
+assert 'health=' in control_probe and 'alive=' in control_probe and 'removed=' in control_probe
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
 assert 'debug-exchange-with-control-probe' in control_test
+assert '"health"' in control_test and '"alive"' in control_test and '"removed"' in control_test
 for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=false',
                'firstVelocityPreserved=true',
                'secondMoveWanted=false','secondJumping=false','secondLookTarget=false',
