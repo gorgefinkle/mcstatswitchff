@@ -122,8 +122,8 @@ command("fill -16 79 -16 32 79 16 minecraft:stone")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command("summon minecraft:bat 6 80 0")
-command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoGravity:1b}')
-command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoGravity:1b}')
+command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"]}')
+command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"]}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
@@ -286,8 +286,8 @@ def assert_no_upward_impulse(before, after, label):
         vy = after[index]["vy"]
         if abs(dy) > 0.12 or abs(vy) > 0.12:
             raise SystemExit(f"{label}: unexplained vertical movement on {name}: dy={dy:.3f}, vy={vy:.3f}")
-        if not after[index]["noGravity"] or not after[index]["onGround"]:
-            raise SystemExit(f"{label}: {name} left its grounded, no-gravity test state")
+        if after[index]["noGravity"] or not after[index]["onGround"]:
+            raise SystemExit(f"{label}: {name} was not grounded under normal gravity")
     
 def assert_facing_east(sample, label):
     yaw = sample["yaw"]
