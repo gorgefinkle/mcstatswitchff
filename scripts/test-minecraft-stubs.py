@@ -133,8 +133,10 @@ public final class DebugPlayerPossession {
  public static void recordMoveControlState(Mob owner,String stage,double x,double y,double z,double speed,float forwards,float right,String operation,boolean hasWanted) {}
  public static void recordMoveControlFacing(Mob owner,double wantedX,double wantedZ,boolean waypointWasActive,String operationAtTickStart) {}
  public static boolean nativeMoveControlFacingValid(Mob controller) { return true; }
+ public static String nativeMoveControlFacingFirstInvalidState(Mob controller) { return "synthetic"; }
  public static String nativeMoveControlFacingState(Mob controller) { return "synthetic"; }
  public static String nativeMoveControlState(Mob controller) { return "synthetic"; }
+ public static String nativeBodyFacingState(Mob controller) { return "synthetic"; }
  public static void recordMovementTranslation(Mob controller,Mob body,String stage,Object travelInput) {}
  public static String nativeMovementTranslationState(Mob controller) { return "synthetic"; }
  public static void recordEntityMoveTranslation(Mob controller,Mob body,String type,Object requested,Object before,Object after) {}
