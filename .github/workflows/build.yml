@@ -58,14 +58,13 @@ jobs:
         run: bash scripts/test-connected-client-possession.sh
       - name: Verify JAR integrity and create SHA256 manifest
         run: python3 scripts/verify-build-artifact.py --minecraft 26.2 --runtime-smoke-test
-      - name: Upload 26.2 JAR and build reports
-        if: always()
+      - name: Retain failure diagnostics (never publish a test JAR)
+        if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: freakyfriday-mc26.2-build
-          retention-days: 30
+          name: freakyfriday-mc26.2-failure-diagnostics
+          retention-days: 14
           if-no-files-found: warn
           path: |
-            build/libs/*.jar
             build/reports/**
             build/test-results/**
