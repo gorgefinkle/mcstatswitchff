@@ -350,6 +350,8 @@ print(
     "facing/grounding passed and no vertical impulse."
 )
 command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
+command(f"kill {ai_test_villager_selector}")
+command(f"kill {ai_test_zombie_selector}")
 
 # Exercise the same possession transaction used by the book's NPC-to-player
 # route, with a real ServerPlayer registered on the live dedicated server.
