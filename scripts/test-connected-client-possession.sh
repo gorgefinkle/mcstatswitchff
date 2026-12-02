@@ -114,6 +114,11 @@ while time.time() < deadline:
     time.sleep(1)
 else:
     raise SystemExit("FFTestClient did not join the dedicated server.")
+# The real interaction and self-selection flow is permission-gated. Grant the
+# dedicated test account operator permission after it joins, then let the
+# server propagate the updated command tree before the client starts the probe.
+command("op FFTestClient")
+time.sleep(1.0)
 command("tp FFTestClient 0 80 0")
 command("gamemode survival FFTestClient")
 command("item replace entity FFTestClient weapon.mainhand with freakyfriday:book")
