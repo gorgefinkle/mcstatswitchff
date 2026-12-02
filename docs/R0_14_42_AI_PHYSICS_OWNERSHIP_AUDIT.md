@@ -57,3 +57,27 @@ On a real 26.2 dedicated server, log controller UUID/type and body UUID/type plu
 Run Villager ↔ Zombie, Chicken ↔ Zombie, and Creeper ↔ Zombie in both directions. A pass requires the receiving body to move using the incoming controller's decision while its own physical integration remains self-consistent. Fail on an unexplained upward impulse, movement being applied to both bodies, stale target/self-target, wrong facing, duplicate physical tick, or non-reversible state. The current mapping/tick-count smoke is not sufficient.
 
 No new user-facing JAR may be issued until this subsystem and the real connected-client Player ↔ Mob path both pass their gameplay gates.
+
+## Implementation attempt — exact call-site split
+
+The first implementation experiment separated the donor's serverAiStep() from the recipient's full aiStep(), but bytecode review exposed an ordering issue: in Minecraft 26.2, LivingEntity.aiStep() calls serverAiStep() *inside* its own method, after input preparation and before jump/travel resolution. Executing the donor phase before the recipient's complete method would still move that operation to the wrong point in the tick.
+
+The current branch therefore uses a narrower interception:
+
+1. The receiving Mob enters its own normal Mob.aiStep() and LivingEntity.aiStep() once.
+2. At the original LivingEntity.aiStep() -> serverAiStep() invocation, the mixin redirects that single call to the incoming controller's Mob.serverAiStep() through an invoker.
+3. The donor's native GoalSelector/targetSelector and customServerAiStep() stay on the donor host. Its navigation, sensing, MoveControl, LookControl, and JumpControl field lookups resolve to the physical body using the existing service-owner redirects.
+4. Control returns to the same receiving body's LivingEntity.aiStep() continuation. Its raw jumping, noJumpDelay, movement axes, velocity, gravity, travel, and collision operations therefore stay on the physical body and retain the original vanilla call order.
+5. The receiving body's own original serverAiStep is not run a second time. Its outgoing mind's goals are not invoked for that body during this phase.
+
+The old MobAiStepBodyOwnershipMixin server-AI invoker remains available for the separate ServerPlayer route; the Mob/Mob branch no longer runs the donor's full aiStep().
+
+### New runtime probes
+
+The branch now includes operator-only test support:
+- A deterministic Goal stored in the donor's native GoalSelector, which writes a forward movement target through the receiving body's MoveControl.
+- Commands to clear only the isolated test pair's goal selectors, arm per-mind serverAiStep counters and per-body completed aiStep counters, install/remove the movement Goal, and sample entity/world ticks, position, velocity, collision, and Goal ticks.
+- A dedicated-server test that exchanges Villager ↔ Zombie, verifies the Zombie body moves under the Villager mind while the vacated Villager body remains still, reverses the exchange and verifies the Villager body moves again, checks that each body's complete aiStep count matches its entity tick count, and rejects unexplained vertical movement.
+
+**Status: unverified implementation.** This is a deterministic server-side runtime test of the mind-to-body execution boundary, not proof that natural cross-species behavior is fully compatible. It does not test the connected client, camera/body identity, inventory, attacks, death, or modded entities. A passing CI build or this controlled Goal test does not authorize release. The Villager/Zombie natural-AI scenario and Player/Mob connected-client path remain acceptance blockers.
+
