@@ -133,6 +133,19 @@ public final class ConnectedPossessionProbe {
                         startBodyZ = mob.getZ();
                         bodyYawBeforeLook = mob.getYRot();
 
+                        boolean accountStillInClientLevel =
+                            minecraft.level.getEntity(account.getId()) == account;
+                        if (!dev.freakyfriday.mind.ClientPossessionLookRouter
+                                .shouldHideLocalPlayerBody(account)) {
+                            fail(minecraft, "Off-camera LocalPlayer render suppression did not activate.");
+                            return;
+                        }
+                        log("Off-camera account body check: localEntityInClientLevel="
+                            + accountStillInClientLevel
+                            + "; renderSuppression="
+                            + dev.freakyfriday.mind.ClientPossessionLookRouter
+                                .shouldHideLocalPlayerBody(account));
+
                         // Call the exact LocalPlayer.turn path used by mouse
                         // input. ClientEntityTurnCameraMixin must redirect it
                         // to the camera Mob without changing the account yaw.
