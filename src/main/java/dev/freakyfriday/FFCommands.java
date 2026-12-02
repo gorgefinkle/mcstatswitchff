@@ -144,6 +144,7 @@ public final class FFCommands {
                         ctx.getSource().sendFailure(Component.literal("AI test watch requires a Mob."));
                         return 0;
                     }
+                    MindHostRegistry.startDebugMobTickCounter(mob);
                     MindHostRegistry.startDebugAiPhaseCounter(mob);
                     MindHostRegistry.startDebugPhysicalAiStepCounter(mob);
                     ctx.getSource().sendSuccess(() -> Component.literal(
@@ -198,6 +199,7 @@ public final class FFCommands {
                         return 0;
                     }
                     var velocity = mob.getDeltaMovement();
+                    long controllerTicks = MindHostRegistry.debugMobTickCount(mob);
                     long aiPhases = MindHostRegistry.debugAiPhaseCount(mob);
                     long physicalSteps = MindHostRegistry.debugPhysicalAiStepCount(mob);
                     long goalTicks = MindHostRegistry.debugForwardMovementGoalTicks(mob);
@@ -214,6 +216,7 @@ public final class FFCommands {
                             + " onGround=" + mob.onGround()
                             + " horizontalCollision=" + mob.horizontalCollision
                             + " verticalCollision=" + mob.verticalCollision
+                            + " controllerMobTicks=" + controllerTicks
                             + " aiPhases=" + aiPhases
                             + " physicalAiSteps=" + physicalSteps
                             + " forwardGoalTicks=" + goalTicks), true);
