@@ -9,6 +9,8 @@
     "LivingEntityAiStepBodyBridgeMixin",
     "MobBodyServicesMixin",
     "MobGoalSelectorAccessMixin",
+    "JumpControlStateAccessMixin",
+    "LookControlStateAccessMixin",
     "MobServerAiStepMixin",
     "MeleeAttackGoalProbeMixin",
     "EntityBodyContextMixin",
