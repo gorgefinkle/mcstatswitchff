@@ -282,10 +282,15 @@ assert 'BodyInventoryRegistry.syncFromAccount' in (root/'src/main/java/dev/freak
 assert 'alignBodyFacing(' not in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'clearOutgoingMovementIntent(first)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'clearOutgoingMovementIntent(second)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'body.getNavigation().stop()' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'body.setSpeed(0.0F)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'Vec3 velocity = body.getDeltaMovement();' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'body.setDeltaMovement(0.0, velocity.y, 0.0);' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+host_registry_reset = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert 'body.getNavigation().stop()' in host_registry_reset
+assert 'body.getMoveControl().setWait()' in host_registry_reset
+assert 'freakyfriday$setPendingJump(false)' in host_registry_reset
+assert 'body.setJumping(false)' in host_registry_reset
+assert 'freakyfriday$setLookAtCooldown(0)' in host_registry_reset
+assert 'body.setSpeed(0.0F)' in host_registry_reset
+assert 'body.setDeltaMovement(0.0, velocity.y, 0.0);' not in host_registry_reset
+assert 'Do not change getDeltaMovement()' in host_registry_reset
 assert 'chickenVelocityBeforeExchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'Outgoing horizontal momentum leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert '+ " originalAccountRestored=" + originalRestored' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
