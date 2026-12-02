@@ -237,11 +237,16 @@ def ai_sample(selector):
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = int(match.group(1))
-    for name in ("x", "y", "z", "vx", "vy", "vz"):
+    for name in ("x", "y", "z", "yaw", "headYaw", "bodyYaw", "vx", "vy", "vz"):
         match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
+    for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision"):
+        match = re.search(rf"\b{name}=(true|false)", response)
+        if not match:
+            raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
+        fields[name] = (match.group(1) == "true")
     return fields
 
 def ai_pair_sample():
@@ -281,6 +286,14 @@ def assert_no_upward_impulse(before, after, label):
         vy = after[index]["vy"]
         if abs(dy) > 0.12 or abs(vy) > 0.12:
             raise SystemExit(f"{label}: unexplained vertical movement on {name}: dy={dy:.3f}, vy={vy:.3f}")
+        if not after[index]["noGravity"] or not after[index]["onGround"]:
+            raise SystemExit(f"{label}: {name} left its grounded, no-gravity test state")
+    
+def assert_facing_east(sample, label):
+    yaw = sample["yaw"]
+    difference = abs(((yaw + 90.0 + 180.0) % 360.0) - 180.0)
+    if difference > 35.0:
+        raise SystemExit(f"{label}: receiving body did not turn toward its eastward movement target; yaw={yaw:.1f}")
 
 ai_exchange_command = f"freakyfriday debug-exchange {ai_test_villager_selector} {ai_test_zombie_selector}"
 command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
@@ -292,6 +305,7 @@ villager_body_delta = swapped_after[0]["x"] - swapped_before[0]["x"]
 zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
 if zombie_body_delta < 0.25:
     raise SystemExit(f"Villager mind failed to move the receiving Zombie body east: {zombie_body_delta:.3f}")
+assert_facing_east(swapped_after[1], "Zombie body under Villager mind")
 if abs(villager_body_delta) > 0.15:
     raise SystemExit(f"Villager movement leaked onto the vacated Villager body: {villager_body_delta:.3f}")
 
@@ -304,6 +318,7 @@ villager_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
 zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
 if villager_reverse_delta < 0.25:
     raise SystemExit(f"Reversed Villager mind failed to move its restored body: {villager_reverse_delta:.3f}")
+assert_facing_east(reverse_after[0], "Villager body after reversal")
 if abs(zombie_reverse_delta) > 0.15:
     raise SystemExit(f"Movement continued leaking onto the Zombie body after reversal: {zombie_reverse_delta:.3f}")
 print(
