@@ -43,6 +43,7 @@ public final class ConnectedPossessionProbe {
     private static int actionVerificationTicks;
     private static boolean possessionInventorySwitched;
     private static boolean attackDamageObserved;
+    private static boolean originalBookWasPresentBeforeSwap;
     private static double startBodyX;
     private static double startBodyY;
     private static double startBodyZ;
@@ -93,7 +94,7 @@ public final class ConnectedPossessionProbe {
                     phase = Phase.WAITING_FOR_BOOK_AND_TARGET;
                     ticks = 0;
                     log("Connected to server as " + account.getGameProfile().name()
-                        + "; waiting for the server-provisioned book and tagged Mob.");
+                        + "; waiting for the server-provisioned book and test Zombie.");
                 }
                 case WAITING_FOR_BOOK_AND_TARGET -> {
                     if (minecraft.player != account) {
@@ -107,6 +108,7 @@ public final class ConnectedPossessionProbe {
                     boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
                         || account.getOffhandItem().is(FreakyFriday.BOOK.get());
                     if (!holdingBook) return;
+                    originalBookWasPresentBeforeSwap = true;
                     // Scoreboard/NBT tags are not a reliable client-side
                     // discovery channel. The isolated CI world contains one
                     // Zombie test body, so resolve it by its synchronized type.
@@ -180,11 +182,8 @@ public final class ConnectedPossessionProbe {
                         }
                         attackTarget = attackTargets.get(0);
                         attackTargetHealthBefore = attackTarget.getHealth();
-                        boolean playerBookBeforeSwap =
-                            account.getMainHandItem().is(FreakyFriday.BOOK.get())
-                                || account.getOffhandItem().is(FreakyFriday.BOOK.get());
-                        if (!playerBookBeforeSwap) {
-                            fail(minecraft, "Player's original book was not present before inventory exchange.");
+                        if (!originalBookWasPresentBeforeSwap) {
+                            fail(minecraft, "Original Player inventory was not verified before the exchange.");
                             return;
                         }
 
