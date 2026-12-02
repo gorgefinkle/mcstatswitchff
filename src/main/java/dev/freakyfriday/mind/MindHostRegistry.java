@@ -101,14 +101,12 @@ public final class MindHostRegistry {
             // preserving subclass-owned mind state without double-ticking the body.
             controller.tick();
 
-            // Run only the recipient's physical LivingEntity tick, not its
-            // concrete Mob/subclass tick. Every Mob object is both a physical
-            // entity and one controller host, so invoking physicalBody.tick()
-            // here would execute that same subclass tick a second time when
-            // its own entity-manager turn arrives. The LivingEntity superclass
-            // still performs baseTick, effects, travel, collision and aiStep;
-            // its aiStep is bridged to the donor and then to recipient body
-            // capabilities by LivingEntityAiStepBodyBridgeMixin.
+            // Run the recipient's physical LivingEntity tick without invoking
+            // the recipient's concrete Mob.tick a second time. During its
+            // aiStep, the controller's native serverAiStep supplies decisions
+            // through recipient-owned navigation/controls; the recipient then
+            // performs its complete shared LivingEntity/Mob physics, travel,
+            // collision, and species-specific aiStep on its own entity.
             ((LivingEntityTickInvoker) (Object) physicalBody)
                 .freakyfriday$invokeLivingEntityTick();
 
