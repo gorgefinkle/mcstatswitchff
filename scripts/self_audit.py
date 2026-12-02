@@ -68,8 +68,8 @@ assert 'PlayerPossessionState.end(player)' in (root/'src/main/java/dev/freakyfri
 assert 'ClientEntityTurnCameraMixin' in mixin_config['client'], 'client mouse-look bridge not registered'
 assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').exists()
 assert 'body.turn(mouseX, mouseY)' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
-assert (root/'scripts/test-client-mixins.sh').exists()
-client_smoke=(root/'scripts/test-client-mixins.sh').read_text()
+# The title-screen-only client smoke script is historical diagnostics only.
+# Real acceptance is exercised by the connected server/client integration.
 hud_mixin=(root/'src/main/java/dev/freakyfriday/mixin/HudPossessionHealthMixin.java').read_text()
 assert '@Mixin(targets = "net.minecraft.client.gui.Hud")' in hud_mixin
 assert '@Inject(method = "getCameraPlayer"' in hud_mixin
@@ -78,7 +78,8 @@ assert 'method = {"extractArmorLevel", "extractArmor"}' in hud_mixin
 assert 'Lnet/minecraft/world/entity/player/Player;getHealth()F' in hud_mixin
 assert 'Lnet/minecraft/world/entity/player/Player;getAttributeValue' in hud_mixin
 assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
-assert 'xvfb-run' in client_smoke and 'Mixing $mixin' in client_smoke
+assert (root/'src/main/java/dev/freakyfriday/mixin/PossessedLocalPlayerRenderMixin.java').exists()
+assert 'PossessedLocalPlayerRenderMixin' in mixin_config['mixins']
 assert 'runs/client' in (root/'build.gradle').read_text()
 workflow_source = (root/'.github/workflows/build.yml').read_text()
 assert 'test-connected-client-possession.sh' in workflow_source
@@ -87,7 +88,8 @@ assert 'freakyfriday-mc26.2-failure-diagnostics' in workflow_source
 connected_test = (root/'scripts/test-connected-client-possession.sh').read_text()
 connected_probe = (root/'src/main/java/dev/freakyfriday/ConnectedPossessionProbe.java').read_text()
 assert 'minecraft:zombie' in connected_test and 'minecraft:cow' in connected_test
-assert 'EntityType.ZOMBIE' in connected_probe and 'EntityType.COW' in connected_probe
+assert 'Math.abs(mob.getX() - 2.0D) < 0.5D' in connected_probe
+assert 'Math.abs(candidate.getZ() - 1.4D) < 0.5D' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
 assert 'minecraft.gameMode.attack' in connected_probe
 assert 'possessionInventorySwitched' in connected_probe
@@ -130,10 +132,9 @@ for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=fal
 assert 'shouldForwardPossessionPackets' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
 assert '@WrapOperation' in packet_sender and 'method = "sendPosition"' in packet_sender
-assert 'ServerboundPlayerInputPacket' in client_smoke and 'ServerboundMovePlayerPacket' in client_smoke
 assert 'LocalPlayerPossessionPacketsMixin' in mixin_config['client']
-assert 'LocalPlayerPossessionPacketsMixin' in client_smoke
-assert 'LocalPlayer-26.2-javap.txt' in client_smoke
+assert 'ServerboundPlayerInputPacket' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+assert 'ServerboundMovePlayerPacket' in packet_sender
 debug_possession=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'verifyServerboundInputRouting(account, npcBody)' in debug_possession
 assert 'ServerboundMovePlayerPacket.PosRot' in debug_possession
