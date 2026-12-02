@@ -1,0 +1,166 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+SERVER_DIR="runs/server"
+CLIENT_DIR="runs/client"
+SERVER_LOG="$SERVER_DIR/logs/latest.log"
+SERVER_CONSOLE="build/reports/freakyfriday/connected-server-console.log"
+CLIENT_CONSOLE="build/reports/freakyfriday/connected-client-console.log"
+mkdir -p "$SERVER_DIR" "$CLIENT_DIR" "$(dirname "$SERVER_CONSOLE")"
+printf 'eula=true\n' > "$SERVER_DIR/eula.txt"
+cat > "$SERVER_DIR/server.properties" <<'EOF'
+server-port=25565
+online-mode=false
+difficulty=peaceful
+spawn-monsters=false
+spawn-animals=false
+doMobSpawning=false
+enable-rcon=true
+rcon.password=ff-connected-client
+rcon.port=25575
+broadcast-console-to-ops=false
+view-distance=8
+simulation-distance=8
+allow-flight=true
+EOF
+rm -f "$SERVER_LOG" "$SERVER_CONSOLE" "$CLIENT_CONSOLE"
+
+timeout --signal=INT --kill-after=25s 300s ./gradlew runServer --no-daemon --console=plain >"$SERVER_CONSOLE" 2>&1 &
+SERVER_PID=$!
+CLIENT_PID=""
+cleanup() {
+  if [[ -n "$CLIENT_PID" ]] && kill -0 "$CLIENT_PID" 2>/dev/null; then
+    kill -INT "$CLIENT_PID" 2>/dev/null || true
+    sleep 2
+    kill -KILL "$CLIENT_PID" 2>/dev/null || true
+  fi
+  if kill -0 "$SERVER_PID" 2>/dev/null; then
+    kill -INT "$SERVER_PID" 2>/dev/null || true
+    sleep 2
+    kill -KILL "$SERVER_PID" 2>/dev/null || true
+  fi
+}
+trap cleanup EXIT
+
+ready=0
+for _ in $(seq 1 180); do
+  if [[ -f "$SERVER_LOG" ]] && grep -q 'Done (' "$SERVER_LOG"; then ready=1; break; fi
+  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+    echo "Connected-client dedicated server exited before startup completed."
+    tail -n 180 "$SERVER_CONSOLE" || true
+    exit 1
+  fi
+  sleep 1
+done
+if [[ "$ready" -ne 1 ]]; then
+  echo "Timed out waiting for connected-client test server."
+  tail -n 180 "$SERVER_CONSOLE" || true
+  exit 1
+fi
+
+python3 - <<'PY'
+import socket, struct, time
+host, port, password = "127.0.0.1", 25575, "ff-connected-client"
+
+def exact(sock, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk: raise RuntimeError("RCON socket closed")
+        data.extend(chunk)
+    return bytes(data)
+
+def recv(sock):
+    length = struct.unpack("<i", exact(sock, 4))[0]
+    payload = exact(sock, length)
+    rid, kind = struct.unpack("<ii", payload[:8])
+    return rid, kind, payload[8:-2].decode("utf-8", "replace")
+
+def send(sock, rid, kind, command):
+    body = command.encode() + b"\0\0"
+    payload = struct.pack("<ii", rid, kind) + body
+    sock.sendall(struct.pack("<i", len(payload)) + payload)
+
+sock = socket.create_connection((host, port), timeout=10)
+sock.settimeout(20)
+send(sock, 11, 3, password)
+auth_id, _, _ = recv(sock)
+if auth_id != 11: raise SystemExit("Connected-client RCON authentication failed")
+rid = 12
+def command(cmd):
+    global rid
+    current = rid; rid += 1
+    send(sock, current, 2, cmd)
+    response_id, _, response = recv(sock)
+    if response_id != current: raise SystemExit(f"RCON response mismatch for {cmd!r}")
+    response = response.strip()
+    print(f"RCON {cmd}: {response}")
+    return response
+
+command("forceload add -8 -8 8 8")
+command("fill -8 79 -8 8 79 8 minecraft:stone")
+command("gamerule doDaylightCycle false")
+command("time set midnight")
+command("setworldspawn 0 80 0")
+command('summon minecraft:cow 2 80 0 {Tags:["ff_player_test"]}')
+print("Waiting for real offline-mode client FFTestClient...")
+deadline = time.time() + 180
+while time.time() < deadline:
+    response = command("list")
+    if "FFTestClient" in response:
+        break
+    time.sleep(1)
+else:
+    raise SystemExit("FFTestClient did not join the dedicated server.")
+command("tp FFTestClient 0 80 0")
+command("gamemode survival FFTestClient")
+command("item replace entity FFTestClient weapon.mainhand with freakyfriday:book")
+sock.close()
+PY
+
+if ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "xvfb-run is required for the connected-client integration test."
+  exit 1
+fi
+
+# This is a real NeoForge client connection, not a title-screen launch. The
+# test probe is opt-in and stops the game only after actual book selection,
+# client camera transition, routed look, real input-driven Mob movement and
+# the ordinary reverse command have all been observed.
+set +e
+timeout --signal=INT --kill-after=20s 240s \
+  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
+  JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.connectedClientTest=true" \
+  ./gradlew runClient --no-daemon --console=plain \
+    --args="--username FFTestClient --server 127.0.0.1 --port 25565" \
+    >"$CLIENT_CONSOLE" 2>&1 &
+CLIENT_PID=$!
+wait "$CLIENT_PID"
+CLIENT_STATUS=$?
+set -e
+
+COMBINED_LOG="$(mktemp)"
+cat "$CLIENT_CONSOLE" "$CLIENT_DIR/logs/latest.log" 2>/dev/null > "$COMBINED_LOG" || true
+if grep -Fq "[FreakyFriday ConnectedClientTest] FAIL " "$COMBINED_LOG"; then
+  echo "The connected-client possession probe reported a gameplay failure."
+  grep -F "[FreakyFriday ConnectedClientTest]" "$COMBINED_LOG" || true
+  tail -n 180 "$CLIENT_CONSOLE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+if ! grep -Fq "[FreakyFriday ConnectedClientTest] PASS real connected-client Player<->Mob test" "$COMBINED_LOG"; then
+  echo "The client exited without completing the connected Player/Mob acceptance probe (status=$CLIENT_STATUS)."
+  tail -n 180 "$CLIENT_CONSOLE" || true
+  tail -n 180 "$CLIENT_DIR/logs/latest.log" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+if [[ "$CLIENT_STATUS" -ne 0 ]]; then
+  echo "Connected client reported PASS but exited with unexpected status $CLIENT_STATUS."
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+grep -F "[FreakyFriday ConnectedClientTest]" "$COMBINED_LOG" || true
+rm -f "$COMBINED_LOG"
+echo "PASS real connected-client possession acceptance test."
