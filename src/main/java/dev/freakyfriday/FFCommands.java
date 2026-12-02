@@ -207,7 +207,10 @@ public final class FFCommands {
                             + " entityTicks=" + mob.tickCount
                             + " worldTick=" + mob.level().getGameTime()
                             + " x=" + mob.getX() + " y=" + mob.getY() + " z=" + mob.getZ()
+                            + " yaw=" + mob.getYRot() + " headYaw=" + mob.getYHeadRot()
+                            + " bodyYaw=" + mob.yBodyRot
                             + " vx=" + velocity.x + " vy=" + velocity.y + " vz=" + velocity.z
+                            + " noGravity=" + mob.isNoGravity()
                             + " onGround=" + mob.onGround()
                             + " horizontalCollision=" + mob.horizontalCollision
                             + " verticalCollision=" + mob.verticalCollision
