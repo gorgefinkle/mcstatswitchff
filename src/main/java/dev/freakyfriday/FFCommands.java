@@ -210,6 +210,9 @@ public final class FFCommands {
                     MindHostRegistry.startDebugMobTickCounter(mob);
                     MindHostRegistry.startDebugAiPhaseCounter(mob);
                     MindHostRegistry.startDebugPhysicalAiStepCounter(mob);
+                    // Enable the existing bounded MoveControl/LookControl/
+                    // body-facing trace for this specific controller host.
+                    DebugPlayerPossession.watchNativeGoals(mob);
                     ctx.getSource().sendSuccess(() -> Component.literal(
                         "DEBUG AI/body phase counters armed for " + mob.getUUID() + " (" + mob.getType() + ")."), true);
                     return 1;
@@ -288,7 +291,14 @@ public final class FFCommands {
                             + " controllerMobTicks=" + controllerTicks
                             + " aiPhases=" + aiPhases
                             + " physicalAiSteps=" + physicalSteps
-                            + " forwardGoalTicks=" + goalTicks), true);
+                            + " forwardGoalTicks=" + goalTicks
+                            + " aiPipeline=" + DebugPlayerPossession.nativeAiPipelineState(mob)
+                            + " moveControlTrace=" + DebugPlayerPossession.nativeMoveControlState(mob)
+                            + " moveFacingTrace=" + DebugPlayerPossession.nativeMoveControlFacingState(mob)
+                            + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob)
+                            + " lookControlTrace=" + DebugPlayerPossession.nativeLookControlState(mob)
+                            + " bodyFacingTrace=" + DebugPlayerPossession.nativeBodyFacingState(mob)
+                            + " entityMoveTrace=" + DebugPlayerPossession.nativeEntityMoveTranslationState(mob)), true);
                     return 1;
                 })))
             .then(Commands.literal("debug-exchange-zombie-creeper-loaded")
