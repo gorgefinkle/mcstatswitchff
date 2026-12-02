@@ -119,6 +119,7 @@ def command_until(value, predicate, attempts=40, interval=0.25):
 
 command("forceload add 0 0 32 0")
 command("fill -16 79 -16 32 79 16 minecraft:stone")
+command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command("summon minecraft:bat 6 80 0")
