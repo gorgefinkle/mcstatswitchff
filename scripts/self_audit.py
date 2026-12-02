@@ -94,7 +94,8 @@ assert 'minecraft.gameMode.interact' in connected_probe
 assert 'minecraft.gameMode.attack' in connected_probe
 assert 'possessionInventorySwitched' in connected_probe
 assert 'attackDamageObserved' in connected_probe
-assert 'Original Player book/inventory restored' in connected_probe
+assert 'camera and original Player book/inventory restored' in connected_probe
+assert 'if (!originalBookRestored)' in connected_probe
 
 assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
