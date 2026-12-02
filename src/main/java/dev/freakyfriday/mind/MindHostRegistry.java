@@ -153,9 +153,17 @@ public final class MindHostRegistry {
         if (first.level() != second.level()) throw new IllegalArgumentException("Both bodies must be in the same dimension");
         registerHost(first);
         registerHost(second);
-        MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
+
+        // Clear body-owned pending commands before changing the ownership
+        // ledger. If a required Mixin accessor/control implementation fails,
+        // the old controller/body assignment remains intact rather than
+        // returning an error after a partially committed swap.
         clearOutgoingMovementIntent(first);
         clearOutgoingMovementIntent(second);
+
+        // This is the commit point: after both bodies are clean, exchange the
+        // two controller assignments in one ledger operation.
+        MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
     }
 
     /**
