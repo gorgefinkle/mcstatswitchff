@@ -124,7 +124,9 @@ assert 'body.getMoveControl().setWait()' in host_registry
 assert 'freakyfriday$setPendingJump(false)' in host_registry
 assert 'body.setJumping(false)' in host_registry
 assert 'freakyfriday$setLookAtCooldown(0)' in host_registry
-assert 'body.setDeltaMovement(0.0, velocity.y, 0.0)' in host_registry
+assert 'body.setDeltaMovement(0.0, velocity.y, 0.0)' not in host_registry
+assert 'complete resolved velocity vector' in host_registry
+assert 'Do not change getDeltaMovement()' in host_registry
 for accessor in ('JumpControlStateAccessMixin', 'LookControlStateAccessMixin', 'MobGoalSelectorAccessMixin'):
     assert accessor in mixin_config['mixins']
 control_probe=(root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
