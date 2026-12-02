@@ -33,6 +33,17 @@ public final class ClientPossessionLookRouter {
         return camera instanceof Mob && camera != account;
     }
 
+    /**
+     * The authenticated LocalPlayer is an off-camera account endpoint during
+     * possession, not an additional physical body. If it is still present in
+     * ClientLevel's render list, suppress only its own local render while the
+     * actual camera is the possessed Mob.
+     */
+    public static boolean shouldHideLocalPlayerBody(Entity entity) {
+        return entity instanceof LocalPlayer account
+            && shouldForwardPossessionPackets(account);
+    }
+
     /** @return true when the local-player turn was consumed by a possessed Mob camera. */
     public static boolean route(Entity turningEntity, double mouseX, double mouseY) {
         Minecraft minecraft = Minecraft.getInstance();
