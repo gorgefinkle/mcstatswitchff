@@ -134,7 +134,9 @@ assert 'debug-exchange-with-control-probe' in control_probe
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
 assert 'debug-exchange-with-control-probe' in control_test
 for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=false',
-               'secondMoveWanted=false','secondJumping=false','secondLookTarget=false'):
+               'firstVelocityPreserved=true',
+               'secondMoveWanted=false','secondJumping=false','secondLookTarget=false',
+               'secondVelocityPreserved=true'):
     assert marker in control_test
 assert 'min(entity_deltas) >= minimum_ticks' in control_test
 assert 'Never retry this command' in control_test
