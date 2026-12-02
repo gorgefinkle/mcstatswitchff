@@ -6,7 +6,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -110,12 +109,13 @@ public final class ConnectedPossessionProbe {
                         || account.getOffhandItem().is(FreakyFriday.BOOK.get());
                     if (!holdingBook) return;
                     originalBookWasPresentBeforeSwap = true;
-                    // Scoreboard/NBT tags are not a reliable client-side
-                    // discovery channel. The isolated CI world contains one
-                    // Zombie test body, so resolve it by its synchronized type.
+                    // The isolated CI fixture spawns the Zombie at this fixed
+                    // coordinate. Entity type singleton fields are not a
+                    // stable public API surface in the 26.2 mappings.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
                         Mob.class, account.getBoundingBox().inflate(5.0D),
-                        mob -> mob.getType() == EntityType.ZOMBIE);
+                        mob -> Math.abs(mob.getX() - 2.0D) < 0.5D
+                            && Math.abs(mob.getZ()) < 0.5D);
                     if (candidates.isEmpty()) return;
                     Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
@@ -177,7 +177,9 @@ public final class ConnectedPossessionProbe {
 
                         List<Mob> attackTargets = minecraft.level.getEntitiesOfClass(
                             Mob.class, mob.getBoundingBox().inflate(5.0D),
-                            candidate -> candidate.getType() == EntityType.COW);
+                            candidate -> candidate != mob
+                                && Math.abs(candidate.getX() - 2.0D) < 0.5D
+                                && Math.abs(candidate.getZ() - 1.4D) < 0.5D);
                         if (attackTargets.isEmpty()) {
                             fail(minecraft, "Connected test could not find its synchronized Cow attack target.");
                             return;
