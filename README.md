@@ -13,7 +13,7 @@ The binding product requirements are in [docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTU
 
 **R0.14.41-alpha was rejected by real gameplay testing on December 2, 2026. Do not distribute it as a test-ready build.** The observed failures were that the client remained in the original player body while a second body moved, and a Villager/Zombie exchange produced intermittent upward movement.
 
-The source-level rejection audit is [docs/R0_14_41_REJECTION_AUDIT.md](docs/R0_14_41_REJECTION_AUDIT.md). It identifies material gaps in the former smoke tests: the Mob/Mob test verified controller counters and mapping logs rather than receiving-body behavior; the Player/Mob server fixture used an embedded connection with injected input; and the graphical client test stopped at the title screen.
+The source-level rejection audit is [docs/R0_14_41_REJECTION_AUDIT.md](docs/R0_14_41_REJECTION_AUDIT.md). The controller-versus-physical-body AI-step finding is documented in [docs/R0_14_42_AI_PHYSICS_OWNERSHIP_AUDIT.md](docs/R0_14_42_AI_PHYSICS_OWNERSHIP_AUDIT.md). It identifies material gaps in the former smoke tests: the Mob/Mob test verified controller counters and mapping logs rather than receiving-body behavior; the Player/Mob server fixture used an embedded connection with injected input; and the graphical client test stopped at the title screen.
 
 A passing compile, JAR-integrity check, Mixin load, synthetic fixture, or title-screen launch is **not** gameplay acceptance. No further user-facing JAR should be issued until a real connected-client Player/Mob test and reciprocal cross-species Mob/Mob tests pass.
 
