@@ -3,6 +3,7 @@ package dev.freakyfriday.mixin;
 import dev.freakyfriday.mind.MindBodyContext;
 import dev.freakyfriday.mind.DebugPlayerPossession;
 import dev.freakyfriday.mind.MobAiStepInvoker;
+import dev.freakyfriday.mind.MobServerAiStepInvoker;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.server.level.ServerPlayer;
@@ -44,6 +45,30 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             return;
         }
         original.call(controller, input);
+    }
+
+    /**
+     * Keep the original vanilla call position inside the receiving body's
+     * LivingEntity.aiStep, but execute the incoming controller's native
+     * Mob.serverAiStep. This preserves the exact 26.2 order: body preparation
+     * and applyInput, controller goals/navigation/controls, then body jump,
+     * travel and collision integration.
+     */
+    @WrapOperation(
+        method = "aiStep",
+        at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/entity/LivingEntity;serverAiStep()V")
+    )
+    private void freakyfriday$runIncomingMindAtNativeAiCallSite(
+            LivingEntity physicalBody, Operation<Void> original) {
+        if (MindBodyContext.isExecutingPhysicalBodyAiStep(physicalBody)
+                && physicalBody instanceof Mob
+                && MindBodyContext.controllerFor(physicalBody) instanceof Mob controller
+                && controller != physicalBody) {
+            ((MobServerAiStepInvoker) (Object) controller).freakyfriday$invokeServerAiStep();
+            return;
+        }
+        original.call(physicalBody);
     }
 
     /** Preserve controller-generated axes while the Player body runs its own aiStep. */
@@ -127,10 +152,20 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             original.call(physicalBody);
             return;
         }
-        // The Player recipient path keeps the original controller-side
-        // LivingEntity.aiStep/travel behavior. Mob recipients no longer enter
-        // this branch: their complete aiStep runs on the physical Mob below.
-        boolean recipientOwnsMobControls = physicalBody instanceof net.minecraft.world.entity.Mob;
+        if (physicalBody instanceof Mob && controller instanceof Mob) {
+            // Run the receiving Mob's own full subclass and shared aiStep.
+            // Only the native serverAiStep call *inside* LivingEntity.aiStep
+            // is redirected to the donor, at vanilla's original call site.
+            try (MindBodyContext.BodyAiStepScope ignored =
+                    MindBodyContext.physicalBodyAiStep(physicalBody)) {
+                original.call(physicalBody);
+            }
+            return;
+        }
+
+        // Fallback for any future LivingEntity pairing that is not a Mob/Mob
+        // or Mob/ServerPlayer pair. Do not silently invent a partial transfer.
+        boolean recipientOwnsMobControls = physicalBody instanceof Mob;
         if (recipientOwnsMobControls) {
             controller.xxa = physicalBody.xxa;
             controller.yya = physicalBody.yya;
