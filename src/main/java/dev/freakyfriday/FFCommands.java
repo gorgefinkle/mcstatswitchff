@@ -95,6 +95,46 @@ public final class FFCommands {
                     ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                     return result.startsWith("DEBUG ServerPlayer possession ended") ? 1 : 0;
                 }))
+            .then(Commands.literal("debug-exchange-with-control-probe")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("first", EntityArgument.entity())
+                    .then(Commands.argument("second", EntityArgument.entity()).executes(ctx -> {
+                        Entity firstEntity = EntityArgument.getEntity(ctx, "first");
+                        Entity secondEntity = EntityArgument.getEntity(ctx, "second");
+                        if (!(firstEntity instanceof Mob first) || !(secondEntity instanceof Mob second)
+                                || first == second) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                "Control-reset probe requires two different Mob bodies."));
+                            return 0;
+                        }
+                        // Plant stale commands on both bodies and exchange in
+                        // this same server-thread command, before either can tick.
+                        for (Mob body : List.of(first, second)) {
+                            body.getMoveControl().setWantedPosition(
+                                body.getX() + 8.0D, body.getY(), body.getZ(), 1.0D);
+                            body.getJumpControl().jump();
+                            body.setJumping(true);
+                            body.getLookControl().setLookAt(
+                                body.getX() + 8.0D, body.getY() + 1.0D, body.getZ());
+                        }
+                        try {
+                            MindHostRegistry.debugExchangeControllers(first, second);
+                            String firstState = "firstMoveWanted=" + first.getMoveControl().hasWanted()
+                                + " firstJumping=" + first.isJumping()
+                                + " firstLookTarget=" + first.getLookControl().isLookingAtTarget();
+                            String secondState = "secondMoveWanted=" + second.getMoveControl().hasWanted()
+                                + " secondJumping=" + second.isJumping()
+                                + " secondLookTarget=" + second.getLookControl().isLookingAtTarget();
+                            String result = "DEBUG control-probe exchange complete; "
+                                + firstState + " " + secondState;
+                            ctx.getSource().sendSuccess(() -> Component.literal(result), true);
+                            return firstState.contains("=false") && secondState.contains("=false") ? 1 : 0;
+                        } catch (RuntimeException failure) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                "Control-reset probe exchange failed: " + failure.getMessage()));
+                            return 0;
+                        }
+                    }))))
             .then(Commands.literal("debug-exchange")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .then(Commands.argument("first", EntityArgument.entity())
@@ -216,6 +256,9 @@ public final class FFCommands {
                             + " onGround=" + mob.onGround()
                             + " horizontalCollision=" + mob.horizontalCollision
                             + " verticalCollision=" + mob.verticalCollision
+                            + " moveWanted=" + mob.getMoveControl().hasWanted()
+                            + " jumping=" + mob.isJumping()
+                            + " lookTarget=" + mob.getLookControl().isLookingAtTarget()
                             + " controllerMobTicks=" + controllerTicks
                             + " aiPhases=" + aiPhases
                             + " physicalAiSteps=" + physicalSteps
