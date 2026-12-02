@@ -11,15 +11,36 @@ if [[ -z "$MC_JAR" || ! -f "$MC_JAR" ]]; then
   exit 1
 fi
 
+# Find species classes from the exact patched 26.2 jar rather than
+# assuming their package names. Mojang has reorganized species packages across
+# releases; the audit should follow the resolved bytecode layout.
+find_minecraft_class() {
+  local simple_name="$1"
+  local entry
+  entry="$(jar tf "$MC_JAR" | awk -F/ -v leaf="$simple_name.class" '$NF == leaf && $0 ~ /^net\/minecraft\// { print; exit }')"
+  if [[ -z "$entry" ]]; then
+    echo "Could not find net.minecraft class with simple name $simple_name in $MC_JAR." >&2
+    return 1
+  fi
+  entry="${entry%.class}"
+  entry="${entry//\//.}"
+  printf '%s' "$entry"
+}
+
+VILLAGER_CLASS="$(find_minecraft_class Villager)"
+ZOMBIE_CLASS="$(find_minecraft_class Zombie)"
+COW_CLASS="$(find_minecraft_class Cow)"
+echo "Resolved species bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS"
+
 # Dump the exact bytecode used by this build. These reports are diagnostic
 # inputs only; they are not gameplay tests and must never count as a swap pass.
 for class in \
   net.minecraft.world.entity.Entity \
   net.minecraft.world.entity.LivingEntity \
   net.minecraft.world.entity.Mob \
-  net.minecraft.world.entity.npc.Villager \
-  net.minecraft.world.entity.monster.zombie.Zombie \
-  net.minecraft.world.entity.animal.Cow \
+  "$VILLAGER_CLASS" \
+  "$ZOMBIE_CLASS" \
+  "$COW_CLASS" \
   net.minecraft.world.entity.ai.goal.Goal \
   net.minecraft.world.entity.ai.goal.GoalSelector \
   net.minecraft.world.entity.ai.navigation.PathNavigation \
