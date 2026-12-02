@@ -17,6 +17,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.minecraft.world.entity.ai.control.MoveControl")
 abstract class MoveControlBodyContextMixin {
     @org.spongepowered.asm.mixin.Unique private boolean freakyfriday$waypointWasActiveAtTickStart;
+    @org.spongepowered.asm.mixin.Unique private String freakyfriday$operationAtTickStart = "UNKNOWN";
+    @org.spongepowered.asm.mixin.Unique private static final java.lang.reflect.Field FREAKYFRIDAY_OPERATION_FIELD =
+        freakyfriday$findOperationField();
+
+    @org.spongepowered.asm.mixin.Unique
+    private static java.lang.reflect.Field freakyfriday$findOperationField() {
+        try {
+            java.lang.reflect.Field field = MoveControl.class.getDeclaredField("operation");
+            field.trySetAccessible();
+            return field;
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return null;
+        }
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private String freakyfriday$readOperationAtTickStart() {
+        java.lang.reflect.Field field = FREAKYFRIDAY_OPERATION_FIELD;
+        if (field == null || !DebugPlayerPossession.shouldObserveMoveControl(this.mob)) return "UNKNOWN";
+        try {
+            Object value = field.get(this);
+            return value instanceof Enum<?> state ? state.name() : "UNKNOWN";
+        } catch (IllegalAccessException | SecurityException ignored) {
+            return "UNKNOWN";
+        }
+    }
     @Shadow @Final protected Mob mob;
     @Shadow protected double wantedX;
     @Shadow protected double wantedY;
@@ -30,7 +56,7 @@ abstract class MoveControlBodyContextMixin {
             this.mob, stage,
             this.wantedX, this.wantedY, this.wantedZ, this.speedModifier,
             this.strafeForwards, this.strafeRight,
-            ((MoveControl) (Object) this).hasWanted() ? "WANTED_POSITION" : "NO_WANTED_POSITION",
+            this.freakyfriday$operationAtTickStart,
             ((MoveControl) (Object) this).hasWanted());
     }
 
@@ -48,8 +74,9 @@ abstract class MoveControlBodyContextMixin {
 
     @Inject(method = "tick", at = @At("HEAD"), require = 0)
     private void freakyfriday$traceTickHead(CallbackInfo callback) {
+        this.freakyfriday$operationAtTickStart = this.freakyfriday$readOperationAtTickStart();
         this.freakyfriday$waypointWasActiveAtTickStart =
-            ((MoveControl) (Object) this).hasWanted();
+            "MOVE_TO".equals(this.freakyfriday$operationAtTickStart);
         this.freakyfriday$record("tick:head");
     }
 
@@ -58,7 +85,9 @@ abstract class MoveControlBodyContextMixin {
         this.freakyfriday$record("tick:return");
         DebugPlayerPossession.recordMoveControlFacing(
             this.mob, this.wantedX, this.wantedZ,
-            this.freakyfriday$waypointWasActiveAtTickStart);
+            this.freakyfriday$waypointWasActiveAtTickStart,
+            this.freakyfriday$operationAtTickStart);
         this.freakyfriday$waypointWasActiveAtTickStart = false;
+        this.freakyfriday$operationAtTickStart = "UNKNOWN";
     }
 }

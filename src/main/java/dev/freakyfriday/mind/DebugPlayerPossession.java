@@ -317,6 +317,14 @@ public final class DebugPlayerPossession {
      * travel, or whether the physical body's local axes are interpreted using
      * a different owner/yaw than the native MoveControl intended.
      */
+    public static boolean shouldObserveMoveControl(Mob serviceOwner) {
+        if (serviceOwner == null || !MindBodyContext.isBound()) return false;
+        Object activeController = MindBodyContext.controllerFor(serviceOwner);
+        return activeController instanceof Mob controller
+            && controller != serviceOwner
+            && isNativeGoalWatchEnabled(controller);
+    }
+
     public static void recordMoveControlState(
             Mob serviceOwner, String stage,
             double wantedX, double wantedY, double wantedZ, double speedModifier,
@@ -381,8 +389,14 @@ public final class DebugPlayerPossession {
      * body opposite to its AI intent, so displacement is not a facing target.
      */
     public static void recordMoveControlFacing(
-            Mob serviceOwner, double wantedX, double wantedZ, boolean waypointWasActive) {
-        if (serviceOwner == null || !waypointWasActive || !MindBodyContext.isBound()) return;
+            Mob serviceOwner, double wantedX, double wantedZ,
+            boolean waypointWasActive, String operationAtTickStart) {
+        // Only MOVE_TO interprets wantedX/Z as a world-space facing waypoint.
+        // STRAFE and JUMPING can also make hasWanted() true, but their stored
+        // destination coordinates are not the current movement direction.
+        if (serviceOwner == null || !waypointWasActive
+                || !"MOVE_TO".equals(operationAtTickStart)
+                || !MindBodyContext.isBound()) return;
         Object activeController = MindBodyContext.controllerFor(serviceOwner);
         if (!(activeController instanceof Mob controller)
                 || controller == serviceOwner
@@ -406,6 +420,7 @@ public final class DebugPlayerPossession {
             + ",to=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", wantedX, wantedZ)
             + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", position.x, position.z)
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", yaw)
+            + ",operation=" + operationAtTickStart
             + ",dot=" + String.format(java.util.Locale.ROOT, "%.2f", dot);
         NATIVE_MOVE_CONTROL_FACING_TICKS.merge(id, 1, Integer::sum);
         if (dot < 0.90) {

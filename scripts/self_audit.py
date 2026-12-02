@@ -146,7 +146,7 @@ assert 'if (frame.physicalBody == physicalBody) return frame.controller;' in con
 assert 'outer A -> B, nested B -> A' in context_test
 assert 'MindBodyContextSelfTest' in core_script
 
-assert "version = '0.14.39-alpha'" in (root/'build.gradle').read_text()
+assert "version = '0.14.40-alpha'" in (root/'build.gradle').read_text()
 packet_probe=(root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'ServerboundMovePlayerPacket.PosRot' in packet_probe
 assert 'new ServerboundPlayerInputPacket(input)' in packet_probe
@@ -252,6 +252,10 @@ assert (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.j
 assert 'MoveControlBodyContextMixin' in mixin_config['mixins']
 assert 'recordMoveControlState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'recordMoveControlFacing' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'shouldObserveMoveControl' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert '"MOVE_TO".equals(operationAtTickStart)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+assert 'freakyfriday$readOperationAtTickStart' in (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.java').read_text()
+assert '"MOVE_TO".equals(this.freakyfriday$operationAtTickStart)' in (root/'src/main/java/dev/freakyfriday/mixin/MoveControlBodyContextMixin.java').read_text()
 assert 'NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeMoveControlFacingFirstInvalidState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'moveControlFacingFirstInvalid=' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
