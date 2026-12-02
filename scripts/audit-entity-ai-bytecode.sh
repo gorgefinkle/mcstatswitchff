@@ -42,7 +42,8 @@ ZOMBIE_CLASS="$(find_minecraft_class Zombie)"
 COW_CLASS="$(find_minecraft_class Cow)"
 CREEPER_CLASS="$(find_minecraft_class Creeper)"
 CHICKEN_CLASS="$(find_minecraft_class Chicken)"
-echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS Creeper=$CREEPER_CLASS Chicken=$CHICKEN_CLASS"
+MONSTER_CLASS="$(find_minecraft_class Monster)"
+echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS Creeper=$CREEPER_CLASS Chicken=$CHICKEN_CLASS Monster=$MONSTER_CLASS"
 echo "Classpath: $MC_CLASSPATH"
 
 # Dump the exact bytecode used by this build. These reports are diagnostic
@@ -56,6 +57,7 @@ for class in \
   "$COW_CLASS" \
   "$CREEPER_CLASS" \
   "$CHICKEN_CLASS" \
+  "$MONSTER_CLASS" \
   net.minecraft.world.entity.ai.goal.Goal \
   net.minecraft.world.entity.ai.goal.GoalSelector \
   net.minecraft.world.entity.ai.navigation.PathNavigation \
