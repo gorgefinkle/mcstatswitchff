@@ -103,8 +103,8 @@ command("fill -8 79 -8 8 79 8 minecraft:stone")
 command("gamerule doDaylightCycle false")
 command("time set midnight")
 command("setworldspawn 0 80 0")
-command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"]}')
-command('summon minecraft:cow 2 80 2.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
+command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
+command('summon minecraft:cow 2 80 1.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
 print("Waiting for real offline-mode client FFTestClient...")
 deadline = time.time() + 180
 while time.time() < deadline:
