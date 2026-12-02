@@ -17,6 +17,9 @@ for class in \
   net.minecraft.world.entity.Entity \
   net.minecraft.world.entity.LivingEntity \
   net.minecraft.world.entity.Mob \
+  net.minecraft.world.entity.npc.Villager \
+  net.minecraft.world.entity.monster.zombie.Zombie \
+  net.minecraft.world.entity.animal.Cow \
   net.minecraft.world.entity.ai.goal.Goal \
   net.minecraft.world.entity.ai.goal.GoalSelector \
   net.minecraft.world.entity.ai.navigation.PathNavigation \
