@@ -161,6 +161,18 @@ if [[ "$CLIENT_STATUS" -ne 0 ]]; then
   rm -f "$COMBINED_LOG"
   exit 1
 fi
+if ! grep -F "Mixing PossessedLocalPlayerRenderMixin" "$COMBINED_LOG" >/dev/null 2>&1; then
+  echo "The connected client did not apply the off-camera account-body render suppression Mixin."
+  tail -n 180 "$CLIENT_CONSOLE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+if grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" >/dev/null 2>&1; then
+  echo "The connected client log contains a Mixin or class-loading failure."
+  grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
 grep -F "[FreakyFriday ConnectedClientTest]" "$COMBINED_LOG" || true
 rm -f "$COMBINED_LOG"
 echo "PASS real connected-client possession acceptance test."
