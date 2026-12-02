@@ -1,11 +1,13 @@
 package dev.freakyfriday;
 
 import dev.freakyfriday.mind.MindHostRegistry;
+import dev.freakyfriday.mind.MindBodyBindings;
 import dev.freakyfriday.mind.MindSwapSessions;
 import dev.freakyfriday.mind.DebugPlayerPossession;
 import dev.freakyfriday.mind.PlayerPossessionState;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
@@ -363,10 +365,20 @@ public final class FFCommands {
                     int entityTicks = creeper.tickCount;
                     long worldTick = creeper.level().getGameTime();
                     long nativeTicks = MindHostRegistry.debugMobTickCount(creeper);
+                    long controllerDispatches = MindHostRegistry.debugControllerDispatchCount(creeper);
+                    UUID assignedControllerId = MindBodyBindings.controllerForBody(creeper.getUUID());
+                    Mob assignedController = MindHostRegistry.resolve(assignedControllerId);
+                    String assignedControllerType = assignedController == null
+                        ? "missing" : assignedController.getType().toString();
                     ctx.getSource().sendSuccess(() -> Component.literal(
                         "DEBUG creeper progress=" + progress + " mind=" + creeper.getUUID()
                             + " entityTicks=" + entityTicks + " nativeTicks=" + nativeTicks
-                            + " worldTick=" + worldTick), true);
+                            + " worldTick=" + worldTick
+                            + " assignedController=" + assignedControllerId
+                            + " assignedControllerType=" + assignedControllerType
+                            + " controllerDispatches=" + controllerDispatches
+                            + " lastAssignedBody=" + MindHostRegistry.debugLastAssignedBody(creeper)
+                            + " lastDispatchResult=" + MindHostRegistry.debugLastDispatchResult(creeper)), true);
                     return 1;
                 }))
             .then(Commands.literal("debug-prime-creeper")
