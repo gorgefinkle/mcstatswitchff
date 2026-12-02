@@ -233,7 +233,7 @@ import re
 def ai_sample(selector):
     response = command(f"freakyfriday debug-ai-test-status {selector}")
     fields = {}
-    for name in ("entityTicks", "worldTick", "physicalAiSteps", "aiPhases", "forwardGoalTicks"):
+    for name in ("entityTicks", "worldTick", "controllerMobTicks", "physicalAiSteps", "aiPhases", "forwardGoalTicks"):
         match = re.search(rf"\b{name}=(-?[0-9]+)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
@@ -270,10 +270,16 @@ def assert_ai_phase_counts(before, after, label):
     for index, name in ((0, "Villager"), (1, "Zombie")):
         entity_delta = after[index]["entityTicks"] - before[index]["entityTicks"]
         physical_delta = after[index]["physicalAiSteps"] - before[index]["physicalAiSteps"]
+        controller_delta = after[index]["controllerMobTicks"] - before[index]["controllerMobTicks"]
         mind_delta = after[index]["aiPhases"] - before[index]["aiPhases"]
         if entity_delta <= 0 or physical_delta != entity_delta:
             raise SystemExit(
                 f"{label}: {name} physical aiStep count {physical_delta} did not match "
+                f"entity ticks {entity_delta}"
+            )
+        if controller_delta != entity_delta:
+            raise SystemExit(
+                f"{label}: {name} native controller Mob.tick count {controller_delta} did not match "
                 f"entity ticks {entity_delta}"
             )
         if mind_delta <= 0:
@@ -325,7 +331,8 @@ if abs(villager_reverse_delta) > 0.15:
 print(
     "PASS Mob-to-Mob receiving-body Goal test: Villager body moved "
     f"{villager_body_delta:.3f} under Zombie mind; after reversal Zombie body moved "
-    f"{zombie_reverse_delta:.3f}; physical aiStep matched entity ticks; no vertical impulse."
+    f"{zombie_reverse_delta:.3f}; donor Mob.tick and physical aiStep each matched entity ticks; "
+    "facing/grounding passed and no vertical impulse."
 )
 command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 
