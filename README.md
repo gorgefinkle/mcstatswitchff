@@ -9,6 +9,8 @@
 
 The binding product requirements are in [docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md](docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md). The AI-runtime investigation is in [docs/DYNAMIC_AI_CAPTURE_STUDY.md](docs/DYNAMIC_AI_CAPTURE_STUDY.md). The Player/Mob identity design is in [docs/NPC_PLAYER_SWAP_26_2_DESIGN.md](docs/NPC_PLAYER_SWAP_26_2_DESIGN.md).
 
+<!-- Validation branch follows the current R0.14.42 source snapshot. -->
+
 ## Current engineering status — NOT TEST-READY
 
 **R0.14.41-alpha was rejected by real gameplay testing on December 2, 2026. Do not distribute it as a test-ready build.** The observed failures were that the client remained in the original player body while a second body moved, and a Villager/Zombie exchange produced intermittent upward movement.
