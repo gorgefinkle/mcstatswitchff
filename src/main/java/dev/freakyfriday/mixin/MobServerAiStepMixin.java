@@ -44,9 +44,10 @@ abstract class MobServerAiStepMixin {
     @Inject(method = "serverAiStep", at = @At("HEAD"), cancellable = true)
     private void freakyfriday$observeOrSuppressPhysicalBodyAi(CallbackInfo callback) {
         Mob mob = (Mob) (Object) this;
-        // The physical recipient's separate subclass phase must not run its
-        // autonomous server AI a second time. A player-driven body is handled
-        // more selectively below so customServerAiStep and jump physics live.
+        // Normal Mob-to-Mob dispatch replaces the receiving body's native
+        // serverAiStep call at its LivingEntity.aiStep call site. This guard is
+        // a fail-safe for any direct/re-entrant call on the body while its
+        // physical phase is active. A player-driven body is handled below.
         if (MindBodyContext.isExecutingPhysicalBodyAiStep(mob)) {
             this.freakyfriday$rotationCaptureActive = false;
             callback.cancel();
