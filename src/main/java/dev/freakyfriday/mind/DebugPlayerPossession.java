@@ -56,6 +56,10 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, Integer> NATIVE_MOVE_CONTROL_FACING_TICKS = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_MOVE_CONTROL_FACING_INVALID = new java.util.HashSet<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL_FACING = new HashMap<>();
+    // Preserve the first violating sample separately from the rolling tail.
+    // Otherwise the transient event that set the failure flag can age out
+    // before the diagnostic prints the trace.
+    private static final Map<UUID, String> NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVEMENT_TRANSLATION = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_ENTITY_MOVE = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
@@ -92,6 +96,7 @@ public final class DebugPlayerPossession {
         NATIVE_MOVE_CONTROL_FACING_TICKS.put(id, 0);
         NATIVE_MOVE_CONTROL_FACING_INVALID.remove(id);
         NATIVE_MOVE_CONTROL_FACING.remove(id);
+        NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
@@ -396,15 +401,17 @@ public final class DebugPlayerPossession {
         double length = Math.sqrt(lengthSquared);
         double dot = (forwardX * dx + forwardZ * dz) / length;
         UUID id = controller.getUUID();
-        NATIVE_MOVE_CONTROL_FACING_TICKS.merge(id, 1, Integer::sum);
-        if (dot < 0.90) NATIVE_MOVE_CONTROL_FACING_INVALID.add(id);
-
         String sample = "t=" + serviceOwner.level().getGameTime()
             + ",body=" + serviceOwner.getType()
             + ",to=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", wantedX, wantedZ)
             + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f", position.x, position.z)
             + ",yaw=" + String.format(java.util.Locale.ROOT, "%.1f", yaw)
             + ",dot=" + String.format(java.util.Locale.ROOT, "%.2f", dot);
+        NATIVE_MOVE_CONTROL_FACING_TICKS.merge(id, 1, Integer::sum);
+        if (dot < 0.90) {
+            NATIVE_MOVE_CONTROL_FACING_INVALID.add(id);
+            NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.putIfAbsent(id, sample);
+        }
         java.util.ArrayDeque<String> trace =
             NATIVE_MOVE_CONTROL_FACING.computeIfAbsent(id, ignored -> new java.util.ArrayDeque<>());
         if (trace.size() >= 6) trace.removeFirst();
@@ -416,6 +423,11 @@ public final class DebugPlayerPossession {
         UUID id = controller.getUUID();
         return NATIVE_MOVE_CONTROL_FACING_TICKS.getOrDefault(id, 0) > 0
             && !NATIVE_MOVE_CONTROL_FACING_INVALID.contains(id);
+    }
+
+    public static String nativeMoveControlFacingFirstInvalidState(Mob controller) {
+        if (controller == null) return "no-controller";
+        return NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.getOrDefault(controller.getUUID(), "none");
     }
 
     public static String nativeMoveControlFacingState(Mob controller) {
@@ -529,6 +541,7 @@ public final class DebugPlayerPossession {
         NATIVE_MOVE_CONTROL_FACING_TICKS.remove(id);
         NATIVE_MOVE_CONTROL_FACING_INVALID.remove(id);
         NATIVE_MOVE_CONTROL_FACING.remove(id);
+        NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.remove(id);
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
@@ -1338,6 +1351,10 @@ public final class DebugPlayerPossession {
             boolean chickenControllerFacingValid = DebugPlayerPossession.nativeMoveControlFacingValid(chickenMind);
             String zombieMoveControlFacingTrace = DebugPlayerPossession.nativeMoveControlFacingState(zombieBody);
             String chickenMoveControlFacingTrace = DebugPlayerPossession.nativeMoveControlFacingState(chickenMind);
+            String zombieMoveControlFacingFirstInvalid =
+                DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(zombieBody);
+            String chickenMoveControlFacingFirstInvalid =
+                DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(chickenMind);
             DebugPlayerPossession.stopNativeGoalsWatch(zombieBody);
 
@@ -1449,6 +1466,8 @@ public final class DebugPlayerPossession {
                         + ", zombieBodyYaw=" + zombieBody.yBodyRot
                         + ", chickenBodyYaw=" + chickenMind.yBodyRot
                         + ", moveControlFacing=" + zombieMoveControlFacingTrace
+                        + ", moveControlFacingFirstInvalid=" + zombieMoveControlFacingFirstInvalid
+                        + ", chickenMoveControlFacingFirstInvalid=" + chickenMoveControlFacingFirstInvalid
                         + ", travel=" + zombieMovementTranslation
                         + ", entityMove=" + zombieEntityMoveTranslation);
             }
