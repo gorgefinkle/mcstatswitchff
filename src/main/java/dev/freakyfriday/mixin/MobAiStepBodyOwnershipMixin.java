@@ -72,4 +72,3 @@ abstract class MobAiStepBodyOwnershipMixin extends LivingEntity implements MobAi
         original.call();
     }
 }
-}
