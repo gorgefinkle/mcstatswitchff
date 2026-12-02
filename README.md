@@ -1,40 +1,43 @@
-# Freaky Friday — Whole Mind Swap (R0.13 development branch)
+# Freaky Friday — Whole Mind Swap
 
-**Gameplay direction:** one book, two living bodies, exchange their complete minds/controllers. The goal is not a stat-category picker.
+**Gameplay direction:** one book, two living bodies, exchange their complete minds/controllers.
 
-- **Mob ↔ Mob:** exchange minds while the physical mob bodies remain unchanged.
-- **Player ↔ Player:** each authenticated user controls the other's physical avatar. Account UUIDs, permissions, chat identity, and credentials remain attached to the account.
-- **Player ↔ Mob:** a player controls the mob while its mind controls the vacated human body.
+- **Mob ↔ Mob:** exchange minds while physical bodies remain unchanged.
+- **Player ↔ Player:** each authenticated user controls the other's physical avatar; account identity remains attached to the account.
+- **Player ↔ Mob:** the player controls the Mob body while the displaced Mob mind controls the vacated Player body.
 - Reverse the exchange to restore the original assignments.
 
-The binding product requirements are in [docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md](docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md). The complete AI capture investigation is [docs/DYNAMIC_AI_CAPTURE_STUDY.md](docs/DYNAMIC_AI_CAPTURE_STUDY.md). The 26.2 NPC-to-player control design is [docs/NPC_PLAYER_SWAP_26_2_DESIGN.md](docs/NPC_PLAYER_SWAP_26_2_DESIGN.md).
+The binding product requirements are in [docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md](docs/UNIVERSAL_MIND_EXCHANGE_ARCHITECTURE.md). The AI-runtime investigation is in [docs/DYNAMIC_AI_CAPTURE_STUDY.md](docs/DYNAMIC_AI_CAPTURE_STUDY.md). The Player/Mob identity design is in [docs/NPC_PLAYER_SWAP_26_2_DESIGN.md](docs/NPC_PLAYER_SWAP_26_2_DESIGN.md).
 
-## Current engineering status
+## Current engineering status — NOT TEST-READY
 
-The R0.13 native-Brain and cloned-Goal experiments are not a universal solution. The active direction is complete native AI exchange by preserving the original controller hosts and virtualizing their physical-body bindings. The observation/mind mirror is diagnostic support, not a reduced replacement for the original AI runtime.
+**R0.14.41-alpha was rejected by real gameplay testing on December 2, 2026. Do not distribute it as a test-ready build.** The observed failures were that the client remained in the original player body while a second body moved, and a Villager/Zombie exchange produced intermittent upward movement.
 
-**Do not treat the existing R0.13 JAR as a universal mind-swap test build.** It does not meet the cross-species or player-to-NPC acceptance criteria. A successful synthetic test or compilation is not proof of live AI exchange.
+The source-level rejection audit is [docs/R0_14_41_REJECTION_AUDIT.md](docs/R0_14_41_REJECTION_AUDIT.md). It identifies material gaps in the former smoke tests: the Mob/Mob test verified controller counters and mapping logs rather than receiving-body behavior; the Player/Mob server fixture used an embedded connection with injected input; and the graphical client test stopped at the title screen.
 
-Every living mob pairing must be accepted, including vanilla-to-modded and modded-to-modded pairs. If a recipient body cannot express an intent, the exchange still succeeds and that intent remains with the mind for a body that can express it.
+A passing compile, JAR-integrity check, Mixin load, synthetic fixture, or title-screen launch is **not** gameplay acceptance. No further user-facing JAR should be issued until a real connected-client Player/Mob test and reciprocal cross-species Mob/Mob tests pass.
 
-## Active development target — Minecraft 26.2 only
+## Active development target
 
 - Minecraft **26.2**
 - NeoForge **26.2.0.95**
 - Java **25**
-- Gradle wrapper / ModDevGradle build
+- Gradle wrapper / ModDevGradle
 
-All implementation, mappings, runtime hooks, build verification, and live testing are focused on 26.2. The Gradle build is pinned to 26.2 and rejects any request for another Minecraft target. The dormant 26.3 source/profile files are not part of the active build or CI.
+Only Minecraft 26.2 is in the active implementation and acceptance scope. Later versions will be considered after 26.2 is proven.
 
-## 26.2 implementation order
+## Required work before release
 
-1. Complete native AI exchange for NPC ↔ NPC, preserving each controller's actual Goals, Brain, active tasks, callbacks, and modded state while swapping the physical-body binding.
-2. Prove universal cross-species, reverse, and modded-mob exchanges in-game.
-3. Implement NPC ↔ Player: NPC mind controls the player body, and authenticated player input controls the NPC body. Player account identity remains unchanged.
+1. Trace the real connected-client camera, LocalPlayer removal/visibility, packet, and entity-tracking path during Player/Mob possession.
+2. Audit body-facing AI state mediation, especially target/attention state, physical collision/ground state, velocity/travel, and tick-relative state.
+3. Replace mapping-only Mob/Mob checks with tests proving that each receiving physical body enacts the incoming mind's decisions, movement, facing, and actions.
+4. Pass reciprocal Villager/Zombie, Chicken/Zombie, Skeleton/Zombie, and Creeper/Zombie tests, including reversal and repeated exchanges.
+5. Pass player movement/look, attacks, damage, inventory, death, cancellation, and separated-body tracking with an actual connected client.
+6. Add vanilla/modded and modded/modded pairs before claiming universal compatibility.
 
-Later Minecraft versions will be ported only after both 26.2 stages pass their real acceptance tests.
+## Engineering checks
 
-Run the pure Java regression checks:
+Run pure Java regressions:
 
 ```bash
 sh scripts/test-core.sh
@@ -46,4 +49,4 @@ Build the active target:
 ./gradlew clean build --no-daemon
 ```
 
-The completed 26.2 workflow uploads the version-specific JAR and build reports. A passing build still needs live in-game testing before it can be called playable or complete.
+These commands validate engineering quality only. A build artifact remains internal until the gameplay gates above close.
