@@ -304,10 +304,11 @@ def assert_facing_east(sample, label):
 
 ai_exchange_command = f"freakyfriday debug-exchange-with-control-probe {ai_test_villager_selector} {ai_test_zombie_selector}"
 def exchange_and_assert_controls_cleared(label):
-    response = command_until(
-        ai_exchange_command,
-        lambda value: "DEBUG control-probe exchange complete;" in value
-    )
+    # Exchanges mutate the controller/body ledger. Never retry this command:
+    # a delayed response must not accidentally reverse the just-completed swap.
+    response = command(ai_exchange_command)
+    if "DEBUG control-probe exchange complete;" not in response:
+        raise SystemExit(f"{label}: exchange command failed: {response!r}")
     required = (
         "firstMoveWanted=false", "firstJumping=false", "firstLookTarget=false",
         "secondMoveWanted=false", "secondJumping=false", "secondLookTarget=false"
