@@ -1,0 +1,216 @@
+package dev.freakyfriday;
+
+import java.util.List;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Zombie;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+
+/**
+ * Opt-in CI acceptance probe that uses a real LocalPlayer connected to a real
+ * dedicated server. It exercises the book interaction, self selection,
+ * camera/look routing, input packets, and possession reversal. It is inert in
+ * normal clients unless the explicit JVM system property is enabled.
+ */
+@EventBusSubscriber(modid = FreakyFriday.MODID, value = Dist.CLIENT)
+public final class ConnectedPossessionProbe {
+    private enum Phase {
+        WAITING_FOR_WORLD,
+        WAITING_FOR_BOOK_AND_TARGET,
+        WAITING_FOR_FIRST_SELECTION,
+        WAITING_FOR_CAMERA,
+        DRIVING_MOB,
+        ENDING_POSSESSION,
+        COMPLETE,
+        FAILED
+    }
+
+    private static Phase phase = Phase.WAITING_FOR_WORLD;
+    private static int ticks;
+    private static int drivingTicks;
+    private static LocalPlayer account;
+    private static Mob possessedBody;
+    private static double startBodyX;
+    private static double startBodyY;
+    private static double startBodyZ;
+    private static float accountYawBeforeLook;
+    private static float bodyYawBeforeLook;
+    private static boolean movementKeyHeld;
+
+    private ConnectedPossessionProbe() {}
+
+    private static boolean enabled() {
+        return Boolean.getBoolean("freakyfriday.ci.connectedClientTest");
+    }
+
+    private static void log(String text) {
+        System.out.println("[FreakyFriday ConnectedClientTest] " + text);
+    }
+
+    private static void fail(Minecraft minecraft, String reason) {
+        if (phase == Phase.FAILED || phase == Phase.COMPLETE) return;
+        phase = Phase.FAILED;
+        if (movementKeyHeld) {
+            minecraft.options.keyUp.setDown(false);
+            movementKeyHeld = false;
+        }
+        log("FAIL " + reason);
+        if (minecraft.player != null && minecraft.player.connection != null
+                && minecraft.getCameraEntity() != minecraft.player) {
+            minecraft.player.connection.sendCommand("freakyfriday end");
+        }
+        minecraft.stop();
+    }
+
+    @SubscribeEvent
+    public static void tick(ClientTickEvent.Post event) {
+        if (!enabled() || phase == Phase.COMPLETE || phase == Phase.FAILED) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null || minecraft.level == null
+                || minecraft.player.connection == null || minecraft.gameMode == null) {
+            phase = Phase.WAITING_FOR_WORLD;
+            return;
+        }
+        ticks++;
+
+        try {
+            switch (phase) {
+                case WAITING_FOR_WORLD -> {
+                    account = minecraft.player;
+                    phase = Phase.WAITING_FOR_BOOK_AND_TARGET;
+                    ticks = 0;
+                    log("Connected to server as " + account.getGameProfile().name()
+                        + "; waiting for the server-provisioned book and tagged Zombie.");
+                }
+                case WAITING_FOR_BOOK_AND_TARGET -> {
+                    if (minecraft.player != account) {
+                        account = minecraft.player;
+                        ticks = 0;
+                    }
+                    if (ticks > 600) {
+                        fail(minecraft, "Timed out waiting for the book and test Zombie.");
+                        return;
+                    }
+                    boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
+                        || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                    if (!holdingBook) return;
+                    List<Zombie> candidates = minecraft.level.getEntitiesOfClass(
+                        Zombie.class, account.getBoundingBox().inflate(5.0D),
+                        zombie -> zombie.getTags().contains("ff_player_test"));
+                    if (candidates.isEmpty()) return;
+                    Zombie target = candidates.get(0);
+                    accountYawBeforeLook = account.getYRot();
+                    var interaction = minecraft.gameMode.interact(
+                        account, target, InteractionHand.MAIN_HAND);
+                    log("Sent actual EntityInteract packet to tagged Zombie "
+                        + target.getUUID() + "; result=" + interaction);
+                    phase = Phase.WAITING_FOR_FIRST_SELECTION;
+                    ticks = 0;
+                }
+                case WAITING_FOR_FIRST_SELECTION -> {
+                    // Commands and interactions share the ordered connection.
+                    // The self selection is sent only after the first right-click
+                    // has had several client/server ticks to be processed.
+                    if (ticks == 6) {
+                        account.connection.sendCommand("freakyfriday self");
+                        phase = Phase.WAITING_FOR_CAMERA;
+                        ticks = 0;
+                        log("Sent the ordinary self-selection command after the first book click.");
+                    }
+                }
+                case WAITING_FOR_CAMERA -> {
+                    Entity camera = minecraft.getCameraEntity();
+                    if (camera instanceof Mob mob && camera != account) {
+                        possessedBody = mob;
+                        startBodyX = mob.getX();
+                        startBodyY = mob.getY();
+                        startBodyZ = mob.getZ();
+                        bodyYawBeforeLook = mob.getYRot();
+
+                        // Call the exact LocalPlayer.turn path used by mouse
+                        // input. ClientEntityTurnCameraMixin must redirect it
+                        // to the camera Mob without changing the account yaw.
+                        account.turn(18.0D, 0.0D);
+                        float accountYawAfterLook = account.getYRot();
+                        float bodyYawAfterLook = mob.getYRot();
+                        if (Math.abs(accountYawAfterLook - accountYawBeforeLook) > 0.01F) {
+                            fail(minecraft, "Mouse-look routing changed the LocalPlayer/account yaw.");
+                            return;
+                        }
+                        if (Math.abs(bodyYawAfterLook - bodyYawBeforeLook) < 0.1F) {
+                            fail(minecraft, "Mouse-look routing did not rotate the possessed Mob camera.");
+                            return;
+                        }
+
+                        minecraft.options.keyUp.setDown(true);
+                        movementKeyHeld = true;
+                        drivingTicks = 0;
+                        phase = Phase.DRIVING_MOB;
+                        ticks = 0;
+                        log("Camera changed to Mob " + mob.getUUID()
+                            + "; LocalPlayer yaw stayed isolated and camera Mob yaw changed.");
+                    } else if (ticks > 160) {
+                        fail(minecraft, "Server never changed the actual client camera to the selected Mob.");
+                    }
+                }
+                case DRIVING_MOB -> {
+                    drivingTicks++;
+                    if (drivingTicks == 60) {
+                        minecraft.options.keyUp.setDown(false);
+                        movementKeyHeld = false;
+                        log("Released forward input after 60 connected-client ticks.");
+                    }
+                    if (drivingTicks >= 90) {
+                        double dx = possessedBody.getX() - startBodyX;
+                        double dy = possessedBody.getY() - startBodyY;
+                        double dz = possessedBody.getZ() - startBodyZ;
+                        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        if (distance < 0.25D) {
+                            fail(minecraft, "Real client input did not move the possessed Mob body; displacement="
+                                + distance + " from " + startBodyX + "," + startBodyY + "," + startBodyZ
+                                + " to " + possessedBody.getX() + "," + possessedBody.getY() + "," + possessedBody.getZ());
+                            return;
+                        }
+                        if (minecraft.getCameraEntity() != possessedBody) {
+                            fail(minecraft, "Camera stopped following the possessed Mob during movement.");
+                            return;
+                        }
+                        account.connection.sendCommand("freakyfriday end");
+                        phase = Phase.ENDING_POSSESSION;
+                        ticks = 0;
+                        log("PASS controlled Mob displaced by " + distance
+                            + "; now requesting ordinary possession reversal.");
+                    }
+                }
+                case ENDING_POSSESSION -> {
+                    if (minecraft.getCameraEntity() == minecraft.player) {
+                        if (minecraft.player == null || minecraft.player.isRemoved()) {
+                            fail(minecraft, "Account LocalPlayer was not restored as the active camera entity.");
+                            return;
+                        }
+                        phase = Phase.COMPLETE;
+                        log("PASS real connected-client Player<->Mob test: camera restored to account; "
+                            + "book click/self selection, Mob mouse-look routing, forward input, server movement, "
+                            + "and end/reversal all completed. bodyDisplacement="
+                            + Math.sqrt(Math.pow(possessedBody.getX() - startBodyX, 2)
+                                + Math.pow(possessedBody.getY() - startBodyY, 2)
+                                + Math.pow(possessedBody.getZ() - startBodyZ, 2)));
+                        minecraft.stop();
+                    } else if (ticks > 160) {
+                        fail(minecraft, "Possession end did not restore the account camera.");
+                    }
+                }
+                default -> { }
+            }
+        } catch (Throwable failure) {
+            fail(minecraft, "Exception in connected-client probe: " + failure);
+        }
+    }
+}
