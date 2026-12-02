@@ -213,7 +213,7 @@ print("PASS Creeper concrete Mob.tick ran exactly once per entity tick while on 
       f"worldTicks={baseline_before[4]}->{baseline[4]}->{during_swap[4]}->{after_reverse[4]}")
 
 # Deterministic Mob-to-Mob runtime test: a Goal remains on the original
-# Villager mind, while its movement command must act on the receiving Zombie.
+# Zombie mind, while its movement command must act on the receiving Villager.
 for selector in (ai_test_zombie_selector, ai_test_villager_selector):
     command_until(
         f"freakyfriday debug-clear-ai-goals {selector}",
@@ -224,7 +224,7 @@ for selector in (ai_test_zombie_selector, ai_test_villager_selector):
         lambda response: "DEBUG AI/body phase counters armed" in response
     )
 command_until(
-    f"freakyfriday debug-add-forward-goal {ai_test_villager_selector}",
+    f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
 
@@ -278,8 +278,8 @@ def assert_ai_phase_counts(before, after, label):
             )
         if mind_delta <= 0:
             raise SystemExit(f"{label}: {name} native mind serverAiStep did not advance")
-    if after[0]["forwardGoalTicks"] <= before[0]["forwardGoalTicks"]:
-        raise SystemExit(f"{label}: Villager mind's native GoalSelector did not tick its Goal")
+    if after[1]["forwardGoalTicks"] <= before[1]["forwardGoalTicks"]:
+        raise SystemExit(f"{label}: Zombie mind's native GoalSelector did not tick its Goal")
 
 def assert_no_upward_impulse(before, after, label):
     for index, name in ((0, "Villager body"), (1, "Zombie body")):
@@ -299,35 +299,35 @@ def assert_facing_east(sample, label):
 ai_exchange_command = f"freakyfriday debug-exchange {ai_test_villager_selector} {ai_test_zombie_selector}"
 command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
 swapped_before = ai_pair_sample()
-swapped_after = ai_pair_after_ticks(swapped_before, "Villager mind controlling Zombie body")
-assert_ai_phase_counts(swapped_before, swapped_after, "Villager mind controlling Zombie body")
-assert_no_upward_impulse(swapped_before, swapped_after, "Villager mind controlling Zombie body")
+swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
+assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body")
+assert_no_upward_impulse(swapped_before, swapped_after, "Zombie mind controlling Villager body")
 villager_body_delta = swapped_after[0]["x"] - swapped_before[0]["x"]
 zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
-if zombie_body_delta < 0.25:
-    raise SystemExit(f"Villager mind failed to move the receiving Zombie body east: {zombie_body_delta:.3f}")
-assert_facing_east(swapped_after[1], "Zombie body under Villager mind")
-if abs(villager_body_delta) > 0.15:
-    raise SystemExit(f"Villager movement leaked onto the vacated Villager body: {villager_body_delta:.3f}")
+if villager_body_delta < 0.25:
+    raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
+assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
+if abs(zombie_body_delta) > 0.15:
+    raise SystemExit(f"Zombie movement leaked onto the vacated Zombie body: {zombie_body_delta:.3f}")
 
 command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
 reverse_before = ai_pair_sample()
-reverse_after = ai_pair_after_ticks(reverse_before, "Villager mind after reversal")
-assert_ai_phase_counts(reverse_before, reverse_after, "Villager mind after reversal")
-assert_no_upward_impulse(reverse_before, reverse_after, "Villager mind after reversal")
+reverse_after = ai_pair_after_ticks(reverse_before, "Zombie mind after reversal")
+assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal")
+assert_no_upward_impulse(reverse_before, reverse_after, "Zombie mind after reversal")
 villager_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
 zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
-if villager_reverse_delta < 0.25:
-    raise SystemExit(f"Reversed Villager mind failed to move its restored body: {villager_reverse_delta:.3f}")
-assert_facing_east(reverse_after[0], "Villager body after reversal")
-if abs(zombie_reverse_delta) > 0.15:
-    raise SystemExit(f"Movement continued leaking onto the Zombie body after reversal: {zombie_reverse_delta:.3f}")
+if zombie_reverse_delta < 0.25:
+    raise SystemExit(f"Reversed Zombie mind failed to move its restored Zombie body: {zombie_reverse_delta:.3f}")
+assert_facing_east(reverse_after[1], "Zombie body after reversal")
+if abs(villager_reverse_delta) > 0.15:
+    raise SystemExit(f"Movement continued leaking onto the Villager body after reversal: {villager_reverse_delta:.3f}")
 print(
-    "PASS Mob-to-Mob receiving-body Goal test: Zombie body moved "
-    f"{zombie_body_delta:.3f} under Villager mind; after reversal Villager body moved "
-    f"{villager_reverse_delta:.3f}; physical aiStep matched entity ticks; no vertical impulse."
+    "PASS Mob-to-Mob receiving-body Goal test: Villager body moved "
+    f"{villager_body_delta:.3f} under Zombie mind; after reversal Zombie body moved "
+    f"{zombie_reverse_delta:.3f}; physical aiStep matched entity ticks; no vertical impulse."
 )
-command(f"freakyfriday debug-remove-forward-goal {ai_test_villager_selector}")
+command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 
 # Exercise the same possession transaction used by the book's NPC-to-player
 # route, with a real ServerPlayer registered on the live dedicated server.
