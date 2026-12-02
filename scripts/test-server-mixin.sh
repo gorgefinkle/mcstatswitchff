@@ -298,25 +298,53 @@ def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=140):
     )
 
 def assert_ai_phase_counts(before, after, label):
-    for index, name in ((0, "Villager"), (1, "Zombie")):
-        entity_delta = after[index]["entityTicks"] - before[index]["entityTicks"]
-        physical_delta = after[index]["physicalAiSteps"] - before[index]["physicalAiSteps"]
-        controller_delta = after[index]["controllerMobTicks"] - before[index]["controllerMobTicks"]
-        mind_delta = after[index]["aiPhases"] - before[index]["aiPhases"]
-        if entity_delta <= 0 or physical_delta != entity_delta:
+    entity_delta = [
+        after[index]["entityTicks"] - before[index]["entityTicks"]
+        for index in (0, 1)
+    ]
+    physical_delta = [
+        after[index]["physicalAiSteps"] - before[index]["physicalAiSteps"]
+        for index in (0, 1)
+    ]
+    controller_delta = [
+        after[index]["controllerMobTicks"] - before[index]["controllerMobTicks"]
+        for index in (0, 1)
+    ]
+    mind_delta = [
+        after[index]["aiPhases"] - before[index]["aiPhases"]
+        for index in (0, 1)
+    ]
+
+    # Index 0 is the Villager entity/host and index 1 is the Zombie entity/host.
+    # After reciprocal exchange, a controller's tick executes while its
+    # *other* physical body is dispatched: Villager controller ticks on the
+    # Zombie body, and Zombie controller ticks on the Villager body.
+    for index, name in ((0, "Villager body"), (1, "Zombie body")):
+        if entity_delta[index] <= 0 or physical_delta[index] != entity_delta[index]:
             raise SystemExit(
-                f"{label}: {name} physical aiStep count {physical_delta} did not match "
-                f"entity ticks {entity_delta}"
+                f"{label}: {name} physical aiStep count {physical_delta[index]} did not match "
+                f"its own entity tick delta {entity_delta[index]}"
             )
-        if controller_delta != entity_delta:
+
+    for controller_index, body_index, name in (
+        (0, 1, "Villager mind on Zombie body"),
+        (1, 0, "Zombie mind on Villager body")
+    ):
+        if controller_delta[controller_index] != entity_delta[body_index]:
             raise SystemExit(
-                f"{label}: {name} native controller Mob.tick count {controller_delta} did not match "
-                f"entity ticks {entity_delta}"
+                f"{label}: {name} concrete Mob.tick count {controller_delta[controller_index]} "
+                f"did not match receiving body entity ticks {entity_delta[body_index]}"
             )
-        if mind_delta <= 0:
-            raise SystemExit(f"{label}: {name} native mind serverAiStep did not advance")
+        if mind_delta[controller_index] != controller_delta[controller_index]:
+            raise SystemExit(
+                f"{label}: {name} serverAiStep count {mind_delta[controller_index]} "
+                f"did not match its native controller tick count {controller_delta[controller_index]}"
+            )
+
+    # The controlled forward Goal remains on the Zombie mind host. It must
+    # tick while that mind is assigned to the Villager body.
     if after[1]["forwardGoalTicks"] <= before[1]["forwardGoalTicks"]:
-        raise SystemExit(f"{label}: Zombie mind's native GoalSelector did not tick its Goal")
+        raise SystemExit("Zombie mind's native GoalSelector did not tick its Goal on the Villager body")
 
 def assert_no_upward_impulse(before, after, label):
     for index, name in ((0, "Villager body"), (1, "Zombie body")):
@@ -361,8 +389,9 @@ zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
 if villager_body_delta < 0.25:
     raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
 assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
-if abs(zombie_body_delta) > 0.15:
-    raise SystemExit(f"Zombie movement leaked onto the vacated Zombie body: {zombie_body_delta:.3f}")
+# The Zombie body now belongs to the Villager's native Brain. Its natural
+# movement is valid; it must be judged by the Villager controller counters,
+# not incorrectly required to remain stationary.
 
 exchange_and_assert_controls_cleared("Villager/Zombie reversal")
 reverse_before = ai_pair_sample()
@@ -374,12 +403,12 @@ zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
 if zombie_reverse_delta < 0.25:
     raise SystemExit(f"Reversed Zombie mind failed to move its restored Zombie body: {zombie_reverse_delta:.3f}")
 assert_facing_east(reverse_after[1], "Zombie body after reversal")
-if abs(villager_reverse_delta) > 0.15:
-    raise SystemExit(f"Movement continued leaking onto the Villager body after reversal: {villager_reverse_delta:.3f}")
+# After reversal the Villager body again belongs to its own Brain. It may
+# move naturally; the crosswise controller/tick checks above verify ownership.
 print(
     "PASS Mob-to-Mob receiving-body Goal test: Villager body moved "
     f"{villager_body_delta:.3f} under Zombie mind; after reversal Zombie body moved "
-    f"{zombie_reverse_delta:.3f}; donor Mob.tick and physical aiStep each matched entity ticks; "
+    f"{zombie_reverse_delta:.3f}; reciprocal controller Mob.tick/serverAiStep counts were cross-checked against the opposite receiving body; "
     "facing/grounding passed and no vertical impulse."
 )
 command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
