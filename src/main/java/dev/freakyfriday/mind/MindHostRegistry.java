@@ -166,7 +166,24 @@ public final class MindHostRegistry {
      * state rather than being silently cancelled by a mind exchange.
      */
     private static void clearOutgoingMovementIntent(Mob body) {
+        // Navigation and MoveControl hold separate transient commands. Stopping
+        // the path alone does not reset MoveControl's MOVE_TO/STRAFE operation.
         body.getNavigation().stop();
+        body.getMoveControl().setWait();
+
+        // JumpControl also caches a one-tick command, while LivingEntity keeps
+        // the resolved jumping input bit. Drop both commands but preserve the
+        // body's already-resolved vertical velocity and noJumpDelay cooldown.
+        ((JumpControlStateAccess) (Object) body.getJumpControl())
+            .freakyfriday$setPendingJump(false);
+        body.setJumping(false);
+
+        // LookControl retains a short-lived target independent of body yaw.
+        // Keep the physical body's current orientation, but discard the
+        // outgoing mind's pending look target.
+        ((LookControlStateAccess) (Object) body.getLookControl())
+            .freakyfriday$setLookAtCooldown(0);
+
         body.setSpeed(0.0F);
         body.xxa = 0.0F;
         body.yya = 0.0F;
