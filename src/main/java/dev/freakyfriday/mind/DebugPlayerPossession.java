@@ -54,6 +54,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_LOOK_CONTROL = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_MOVE_CONTROL_FACING_TICKS = new HashMap<>();
+    private static final Map<UUID, Double> NATIVE_MOVE_CONTROL_FACING_LATEST_DOT = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_MOVE_CONTROL_FACING_INVALID = new java.util.HashSet<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVE_CONTROL_FACING = new HashMap<>();
     // Preserve the first violating sample separately from the rolling tail.
@@ -102,6 +103,7 @@ public final class DebugPlayerPossession {
         NATIVE_LOOK_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL.remove(id);
         NATIVE_MOVE_CONTROL_FACING_TICKS.put(id, 0);
+        NATIVE_MOVE_CONTROL_FACING_LATEST_DOT.remove(id);
         NATIVE_MOVE_CONTROL_FACING_INVALID.remove(id);
         NATIVE_MOVE_CONTROL_FACING.remove(id);
         NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.remove(id);
@@ -424,6 +426,7 @@ public final class DebugPlayerPossession {
             + ",operation=" + operationAtTickStart
             + ",dot=" + String.format(java.util.Locale.ROOT, "%.2f", dot);
         NATIVE_MOVE_CONTROL_FACING_TICKS.merge(id, 1, Integer::sum);
+        NATIVE_MOVE_CONTROL_FACING_LATEST_DOT.put(id, dot);
         if (dot < 0.90) {
             NATIVE_MOVE_CONTROL_FACING_INVALID.add(id);
             NATIVE_MOVE_CONTROL_FACING_FIRST_INVALID.putIfAbsent(id, sample);
@@ -434,11 +437,19 @@ public final class DebugPlayerPossession {
         trace.addLast(sample);
     }
 
+    /**
+     * Current facing validity is based on the newest MOVE_TO sample. A body's
+     * first tick after exchange may still be turning from its previous physical
+     * orientation; that historical transition is retained separately in
+     * nativeMoveControlFacingFirstInvalidState for diagnosis, but must not
+     * permanently poison a body that now correctly faces its waypoint.
+     */
     public static boolean nativeMoveControlFacingValid(Mob controller) {
         if (controller == null) return false;
         UUID id = controller.getUUID();
+        Double latestDot = NATIVE_MOVE_CONTROL_FACING_LATEST_DOT.get(id);
         return NATIVE_MOVE_CONTROL_FACING_TICKS.getOrDefault(id, 0) > 0
-            && !NATIVE_MOVE_CONTROL_FACING_INVALID.contains(id);
+            && latestDot != null && latestDot >= 0.90;
     }
 
     public static String nativeMoveControlFacingFirstInvalidState(Mob controller) {
