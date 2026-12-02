@@ -131,6 +131,13 @@ for accessor in ('JumpControlStateAccessMixin', 'LookControlStateAccessMixin', '
     assert accessor in mixin_config['mixins']
 control_probe=(root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'debug-exchange-with-control-probe' in control_probe
+assert 'DebugPlayerPossession.watchNativeGoals(mob)' in control_probe
+for trace_name in ('nativeAiPipelineState','nativeMoveControlState',
+                   'nativeMoveControlFacingState','nativeMoveControlFacingFirstInvalidState',
+                   'nativeLookControlState','nativeBodyFacingState',
+                   'nativeEntityMoveTranslationState'):
+    assert trace_name in control_probe
+assert 'moveControlFacingValid=' in control_probe and 'bodyFacingValid=' in control_probe
 assert 'health=' in control_probe and 'alive=' in control_probe and 'removed=' in control_probe
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
 assert 'debug-exchange-with-control-probe' in control_test
@@ -142,6 +149,10 @@ for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=fal
     assert marker in control_test
 assert 'min(entity_deltas) >= minimum_ticks' in control_test
 assert 'Never retry this command' in control_test
+assert 'assert_native_control_facing' in control_test
+assert '"moveFacingFirstInvalid"' in control_test
+assert '"entityMoveTrace"' in control_test
+assert 'native controller Mob.tick count' not in control_test
 assert 'NoAI:1b' in control_test
 assert 'NoAI:0b' in control_test
 assert 'health=' in control_test and 'alive=' in control_test and 'removed=' in control_test
