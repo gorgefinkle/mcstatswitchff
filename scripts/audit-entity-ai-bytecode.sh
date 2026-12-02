@@ -35,7 +35,12 @@ for class in \
   net.minecraft.client.multiplayer.ClientPacketListener \
   net.minecraft.client.multiplayer.ClientLevel \
   net.minecraft.client.Minecraft \
-  net.minecraft.client.renderer.entity.EntityRenderDispatcher; do
+  net.minecraft.client.renderer.entity.EntityRenderDispatcher \
+  net.minecraft.client.renderer.entity.LivingEntityRenderer \
+  net.minecraft.client.renderer.entity.player.PlayerRenderer \
+  net.minecraft.network.protocol.game.ClientboundSetCameraPacket \
+  net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket \
+  net.minecraft.network.protocol.game.ClientboundAddEntityPacket; do
   safe="$(printf '%s' "$class" | tr '.' '_')"
   javap -classpath "$MC_JAR" -p -c -s "$class" > "$REPORT_DIR/$safe.javap.txt"
 done
