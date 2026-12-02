@@ -14,10 +14,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 
 /**
- * Runs controller AI and recipient-specific AI in separate phases:
- * - Mob.serverAiStep() runs through the native controller tick before this hook;
- * - a ServerPlayer recipient uses its own Player.aiStep/travel with controller axes;
- * - Mob recipients retain the split controller/body aiStep phases.
+ * Separates controller decision-making from recipient physics:
+ * - Mob-to-Mob runs the controller's native serverAiStep against recipient-owned controls;
+ * - the recipient then runs its complete own LivingEntity/Mob aiStep and travel;
+ * - ServerPlayer possession retains its legacy route pending connected-client validation.
  */
 @Mixin(LivingEntity.class)
 abstract class LivingEntityAiStepBodyBridgeMixin {
@@ -127,12 +127,9 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             original.call(physicalBody);
             return;
         }
-        // Mob MoveControl writes movement axes onto the recipient Mob,
-        // while the donor's LivingEntity.aiStep reads its own xxa/yya/zza
-        // fields directly. Feed those recipient axes into the controller for
-        // this one physical travel phase, then copy the decayed values back.
-        // When the body is a ServerPlayer, its Mob controller owns its own
-        // MoveControl and must keep the axes it generated itself.
+        // The Player recipient path keeps the original controller-side
+        // LivingEntity.aiStep/travel behavior. Mob recipients no longer enter
+        // this branch: their complete aiStep runs on the physical Mob below.
         boolean recipientOwnsMobControls = physicalBody instanceof net.minecraft.world.entity.Mob;
         if (recipientOwnsMobControls) {
             controller.xxa = physicalBody.xxa;
@@ -154,9 +151,8 @@ abstract class LivingEntityAiStepBodyBridgeMixin {
             controller.aiStep();
         }
 
-        // The controller's redirected travel/move calls have already moved
-        // the ServerPlayer body. A second Player.aiStep would consume the same
-        // physical velocity again and cause damping/rubber-banding.
+        // The legacy Player route already ran controller-side shared physics;
+        // a second Player.aiStep would consume the same physical velocity again.
         if (physicalBody instanceof ServerPlayer) return;
 
         try (MindBodyContext.BodyAiStepScope ignored =
