@@ -6,6 +6,25 @@ RUN_DIR="runs/server"
 LOG_FILE="$RUN_DIR/logs/latest.log"
 CONSOLE_LOG="build/reports/freakyfriday/server-mixin-smoke-console.log"
 mkdir -p "$RUN_DIR" "$(dirname "$CONSOLE_LOG")"
+
+# This harness intentionally probes the newly compiled dispatch diagnostics.
+# Verify the class file Gradle just produced contains the current command
+# implementation before starting runServer; otherwise the run may silently
+# execute a stale mod class from a previous development output.
+COMMANDS_CLASS="$(find build/classes -path '*/dev/freakyfriday/FFCommands.class' -print -quit)"
+if [[ -z "$COMMANDS_CLASS" || ! -f "$COMMANDS_CLASS" ]]; then
+  echo "Could not locate compiled FFCommands.class after Gradle build."
+  exit 1
+fi
+for marker in controllerDispatches assignedBodyTicks lastDispatchResult; do
+  if ! grep -aFq "$marker" "$COMMANDS_CLASS"; then
+    echo "Compiled FFCommands.class is stale or missing native dispatch marker: $marker"
+    javap -classpath "$(dirname "$(dirname "$(dirname "$(dirname "$COMMANDS_CLASS")")")")" -p -c dev.freakyfriday.FFCommands || true
+    exit 1
+  fi
+done
+echo "Verified current FFCommands class contains controller/body dispatch diagnostics: $COMMANDS_CLASS"
+
 printf 'eula=true\n' > "$RUN_DIR/eula.txt"
 cat > "$RUN_DIR/server.properties" <<'EOF'
 online-mode=false
