@@ -740,7 +740,13 @@ public class MoveControl {
 }''',
 'net/minecraft/world/entity/FlyingMob.java':'''package net.minecraft.world.entity; import net.minecraft.server.level.ServerLevel; public abstract class FlyingMob extends Mob { public FlyingMob(ServerLevel level){super("flying",level);} }
 ''',
-'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control; public class LookControl { public void tick(){} }
+'net/minecraft/world/entity/ai/control/LookControl.java':'''package net.minecraft.world.entity.ai.control;
+public class LookControl {
+ private int lookAtCooldown;
+ public void tick(){}
+ public void setLookAt(double x,double y,double z){lookAtCooldown=2;}
+ public boolean isLookingAtTarget(){return lookAtCooldown>0;}
+}
 ''',
 'net/minecraft/world/entity/ai/control/JumpControl.java':'''package net.minecraft.world.entity.ai.control;
 import net.minecraft.world.entity.Mob;
