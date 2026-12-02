@@ -211,6 +211,108 @@ print("PASS Creeper concrete Mob.tick ran exactly once per entity tick while on 
       f"nativeTicks={baseline_before[3]}->{baseline[3]}->{during_swap[3]}->{after_reverse[3]}, "
       f"worldTicks={baseline_before[4]}->{baseline[4]}->{during_swap[4]}->{after_reverse[4]}")
 
+# Deterministic Mob-to-Mob runtime test: a Goal remains on the original
+# Villager mind, while its movement command must act on the receiving Zombie.
+for selector in (ai_test_zombie_selector, ai_test_villager_selector):
+    command_until(
+        f"freakyfriday debug-clear-ai-goals {selector}",
+        lambda response: "DEBUG cleared both native goal selectors" in response
+    )
+    command_until(
+        f"freakyfriday debug-watch-ai-test {selector}",
+        lambda response: "DEBUG AI/body phase counters armed" in response
+    )
+command_until(
+    f"freakyfriday debug-add-forward-goal {ai_test_villager_selector}",
+    lambda response: "DEBUG forward movement goal installed" in response
+)
+
+import re
+
+def ai_sample(selector):
+    response = command(f"freakyfriday debug-ai-test-status {selector}")
+    fields = {}
+    for name in ("entityTicks", "worldTick", "physicalAiSteps", "aiPhases", "forwardGoalTicks"):
+        match = re.search(rf"\b{name}=(-?[0-9]+)", response)
+        if not match:
+            raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
+        fields[name] = int(match.group(1))
+    for name in ("x", "y", "z", "vx", "vy", "vz"):
+        match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
+        if not match:
+            raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
+        fields[name] = float(match.group(1))
+    return fields
+
+def ai_pair_sample():
+    return ai_sample(ai_test_villager_selector), ai_sample(ai_test_zombie_selector)
+
+def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=100):
+    last = before
+    for _ in range(attempts):
+        last = ai_pair_sample()
+        world_delta = min(
+            last[0]["worldTick"] - before[0]["worldTick"],
+            last[1]["worldTick"] - before[1]["worldTick"]
+        )
+        if world_delta >= minimum_ticks:
+            return last
+        time.sleep(0.2)
+    raise SystemExit(f"{label}: insufficient server ticks; before={before!r}, after={last!r}")
+
+def assert_ai_phase_counts(before, after, label):
+    for index, name in ((0, "Villager"), (1, "Zombie")):
+        entity_delta = after[index]["entityTicks"] - before[index]["entityTicks"]
+        physical_delta = after[index]["physicalAiSteps"] - before[index]["physicalAiSteps"]
+        mind_delta = after[index]["aiPhases"] - before[index]["aiPhases"]
+        if entity_delta <= 0 or physical_delta != entity_delta:
+            raise SystemExit(
+                f"{label}: {name} physical aiStep count {physical_delta} did not match "
+                f"entity ticks {entity_delta}"
+            )
+        if mind_delta <= 0:
+            raise SystemExit(f"{label}: {name} native mind serverAiStep did not advance")
+    if after[0]["forwardGoalTicks"] <= before[0]["forwardGoalTicks"]:
+        raise SystemExit(f"{label}: Villager mind's native GoalSelector did not tick its Goal")
+
+def assert_no_upward_impulse(before, after, label):
+    for index, name in ((0, "Villager body"), (1, "Zombie body")):
+        dy = after[index]["y"] - before[index]["y"]
+        vy = after[index]["vy"]
+        if abs(dy) > 0.12 or abs(vy) > 0.12:
+            raise SystemExit(f"{label}: unexplained vertical movement on {name}: dy={dy:.3f}, vy={vy:.3f}")
+
+ai_exchange_command = f"freakyfriday debug-exchange {ai_test_villager_selector} {ai_test_zombie_selector}"
+command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+swapped_before = ai_pair_sample()
+swapped_after = ai_pair_after_ticks(swapped_before, "Villager mind controlling Zombie body")
+assert_ai_phase_counts(swapped_before, swapped_after, "Villager mind controlling Zombie body")
+assert_no_upward_impulse(swapped_before, swapped_after, "Villager mind controlling Zombie body")
+villager_body_delta = swapped_after[0]["x"] - swapped_before[0]["x"]
+zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
+if zombie_body_delta < 0.25:
+    raise SystemExit(f"Villager mind failed to move the receiving Zombie body east: {zombie_body_delta:.3f}")
+if abs(villager_body_delta) > 0.15:
+    raise SystemExit(f"Villager movement leaked onto the vacated Villager body: {villager_body_delta:.3f}")
+
+command_until(ai_exchange_command, lambda response: "DEBUG controller/body assignment exchanged." in response)
+reverse_before = ai_pair_sample()
+reverse_after = ai_pair_after_ticks(reverse_before, "Villager mind after reversal")
+assert_ai_phase_counts(reverse_before, reverse_after, "Villager mind after reversal")
+assert_no_upward_impulse(reverse_before, reverse_after, "Villager mind after reversal")
+villager_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
+zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
+if villager_reverse_delta < 0.25:
+    raise SystemExit(f"Reversed Villager mind failed to move its restored body: {villager_reverse_delta:.3f}")
+if abs(zombie_reverse_delta) > 0.15:
+    raise SystemExit(f"Movement continued leaking onto the Zombie body after reversal: {zombie_reverse_delta:.3f}")
+print(
+    "PASS Mob-to-Mob receiving-body Goal test: Zombie body moved "
+    f"{zombie_body_delta:.3f} under Villager mind; after reversal Villager body moved "
+    f"{villager_reverse_delta:.3f}; physical aiStep matched entity ticks; no vertical impulse."
+)
+command(f"freakyfriday debug-remove-forward-goal {ai_test_villager_selector}")
+
 # Exercise the same possession transaction used by the book's NPC-to-player
 # route, with a real ServerPlayer registered on the live dedicated server.
 # The fixture injects a forward input sample because CI has no remote client.
