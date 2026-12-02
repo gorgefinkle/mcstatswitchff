@@ -270,6 +270,28 @@ def ai_sample(selector):
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
+
+    # Traces are diagnostic strings and may contain embedded '=' characters.
+    # Bound each one by the next explicitly emitted status key.
+    trace_fields = (
+        ("moveFacingFirstInvalid", "aiPipeline"),
+        ("aiPipeline", "moveControlTrace"),
+        ("moveControlTrace", "moveFacingTrace"),
+        ("moveFacingTrace", "lookControlTrace"),
+        ("lookControlTrace", "bodyFacingTrace"),
+        ("bodyFacingTrace", "entityMoveTrace"),
+        ("entityMoveTrace", None),
+    )
+    for name, next_name in trace_fields:
+        marker = f" {name}="
+        start = response.find(marker)
+        if start < 0:
+            raise SystemExit(f"Missing {name} trace in AI/body diagnostic: {response!r}")
+        start += len(marker)
+        end = len(response) if next_name is None else response.find(f" {next_name}=", start)
+        if end < 0:
+            raise SystemExit(f"Missing trace terminator {next_name} after {name}: {response!r}")
+        fields[name] = response[start:end].strip()
     return fields
 
 def ai_pair_sample():
