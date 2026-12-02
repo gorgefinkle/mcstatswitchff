@@ -1321,14 +1321,10 @@ public final class DebugPlayerPossession {
             }
             Vec3 chickenVelocityAfterExchange = chickenMind.getDeltaMovement();
             Vec3 zombieVelocityAfterExchange = zombieBody.getDeltaMovement();
-            if (Math.abs(chickenVelocityAfterExchange.x) > 1.0E-7
-                    || Math.abs(chickenVelocityAfterExchange.z) > 1.0E-7
-                    || Math.abs(zombieVelocityAfterExchange.x) > 1.0E-7
-                    || Math.abs(zombieVelocityAfterExchange.z) > 1.0E-7
-                    || Math.abs(chickenVelocityAfterExchange.y - chickenVelocityBeforeExchange.y) > 1.0E-7
-                    || Math.abs(zombieVelocityAfterExchange.y - zombieVelocityBeforeExchange.y) > 1.0E-7) {
+            if (chickenVelocityAfterExchange.distanceToSqr(chickenVelocityBeforeExchange) > 1.0E-14
+                    || zombieVelocityAfterExchange.distanceToSqr(zombieVelocityBeforeExchange) > 1.0E-14) {
                 throw new IllegalStateException(
-                    "Outgoing horizontal momentum leaked across exchange or vertical velocity was not preserved; "
+                    "Resolved physical velocity changed across controller exchange; "
                         + "chickenVelocity=" + chickenVelocityBeforeExchange + "->" + chickenVelocityAfterExchange
                         + ", zombieVelocity=" + zombieVelocityBeforeExchange + "->" + zombieVelocityAfterExchange);
             }
