@@ -136,6 +136,71 @@ public final class FFCommands {
                         return 0;
                     }
                 }))
+            .then(Commands.literal("debug-watch-ai-test")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("AI test watch requires a Mob."));
+                        return 0;
+                    }
+                    MindHostRegistry.startDebugAiPhaseCounter(mob);
+                    MindHostRegistry.startDebugPhysicalAiStepCounter(mob);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG AI/body phase counters armed for " + mob.getUUID() + " (" + mob.getType() + ")."), true);
+                    return 1;
+                })))
+            .then(Commands.literal("debug-add-forward-goal")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("Forward movement probe requires a Mob controller."));
+                        return 0;
+                    }
+                    MindHostRegistry.installDebugForwardMovementGoal(mob);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG forward movement goal installed on mind " + mob.getUUID() + "."), true);
+                    return 1;
+                })))
+            .then(Commands.literal("debug-remove-forward-goal")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("Forward movement probe removal requires a Mob."));
+                        return 0;
+                    }
+                    MindHostRegistry.removeDebugForwardMovementGoal(mob);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG forward movement goal removed from mind " + mob.getUUID() + "."), true);
+                    return 1;
+                })))
+            .then(Commands.literal("debug-ai-test-status")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("AI test status requires a Mob."));
+                        return 0;
+                    }
+                    var velocity = mob.getDeltaMovement();
+                    long aiPhases = MindHostRegistry.debugAiPhaseCount(mob);
+                    long physicalSteps = MindHostRegistry.debugPhysicalAiStepCount(mob);
+                    long goalTicks = MindHostRegistry.debugForwardMovementGoalTicks(mob);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG aiTest uuid=" + mob.getUUID()
+                            + " type=" + mob.getType()
+                            + " x=" + mob.getX() + " y=" + mob.getY() + " z=" + mob.getZ()
+                            + " vx=" + velocity.x + " vy=" + velocity.y + " vz=" + velocity.z
+                            + " onGround=" + mob.onGround()
+                            + " horizontalCollision=" + mob.horizontalCollision
+                            + " verticalCollision=" + mob.verticalCollision
+                            + " aiPhases=" + aiPhases
+                            + " physicalAiSteps=" + physicalSteps
+                            + " forwardGoalTicks=" + goalTicks), true);
+                    return 1;
+                })))
             .then(Commands.literal("debug-exchange-zombie-creeper-loaded")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .executes(ctx -> {
