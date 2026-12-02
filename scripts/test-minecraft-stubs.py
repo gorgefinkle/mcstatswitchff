@@ -97,6 +97,7 @@ public final class Vec3 {
 public class MoveControl {
  public double wantedX,wantedY,wantedZ,wantedSpeed;public boolean wanted;
  public void tick(){}
+ public void setWait(){wanted=false;}
  public boolean hasWanted(){return wanted;}
  public void setWantedPosition(double x,double y,double z,double speed){wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;wanted=true;}
 }
@@ -731,6 +732,7 @@ public class MoveControl {
  public double wantedX,wantedY,wantedZ,wantedSpeed;
  public boolean wanted;
  public void tick(){}
+ public void setWait(){wanted=false;}
  public boolean hasWanted(){return wanted;}
  public void setWantedPosition(double x,double y,double z,double speed){
   wantedX=x;wantedY=y;wantedZ=z;wantedSpeed=speed;wanted=true;
