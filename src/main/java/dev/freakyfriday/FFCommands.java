@@ -375,7 +375,7 @@ public final class FFCommands {
                     Entity assignedBodyEntity = assignedBodyId == null
                         ? null : ((ServerLevel) creeper.level()).getEntity(assignedBodyId);
                     String assignedBodyType = assignedBodyEntity == null
-                        ? "missing" : assignedBodyEntity.getType().toString();
+                        ? "missing" : assignedBodyEntity.getClass().getSimpleName();
                     int assignedBodyTicks = assignedBodyEntity == null
                         ? -1 : assignedBodyEntity.tickCount;
                     ctx.getSource().sendSuccess(() -> Component.literal(
