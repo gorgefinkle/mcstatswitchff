@@ -108,30 +108,20 @@ abstract class MobServerAiStepMixin {
         }
 
         if (freakyfriday$isPlayerDrivenBody(controller)) {
+            // Preserve the legacy player-input route. It still uses the
+            // controller's shared travel phase and is not changed by the
+            // Mob-to-Mob physical-step split.
             PlayerInputBridge.applyMovementInput(controller);
             return;
         }
-        if (!MindBodyContext.isExecutingController(controller)) return;
-        DebugPlayerPossession.recordControllerMovement(controller);
-        Object assignedBody = MindBodyContext.bodyFor(controller);
-        if (assignedBody instanceof Mob physicalBody && physicalBody != controller) {
-            controller.xxa = physicalBody.xxa;
-            controller.yya = physicalBody.yya;
-            controller.zza = physicalBody.zza;
-
-            // LivingEntity.travel may read Entity's raw yRot field directly,
-            // bypassing Entity.getYRot(). The controller must use the physical
-            // recipient's freshly resolved heading for this one travel phase;
-            // MobAiStepBodyOwnershipMixin restores the controller's own hidden
-            // rotation immediately after its shared AI step returns.
-            EntityRotationAccessor controllerRotation = (EntityRotationAccessor) (Object) controller;
-            EntityRotationAccessor bodyRotation = (EntityRotationAccessor) (Object) physicalBody;
-            controllerRotation.freakyfriday$setRawYaw(bodyRotation.freakyfriday$getRawYaw());
-            controllerRotation.freakyfriday$setRawPitch(bodyRotation.freakyfriday$getRawPitch());
-            controller.yBodyRot = physicalBody.yBodyRot;
-            controller.yHeadRot = physicalBody.yHeadRot;
-            DebugPlayerPossession.recordMovementTranslation(
-                controller, physicalBody, "serverAiStep:after-copy", null);
+        if (MindBodyContext.isExecutingController(controller)) {
+            // For Mob recipients, navigation and control services are already
+            // the receiving body's owner-bound instances. Their tick methods
+            // write movement axes, jump intent and look rotation directly to
+            // the physical body. Do not copy this physical state back into the
+            // donor controller: the recipient now performs its own complete
+            // LivingEntity/Mob aiStep and travel phase.
+            DebugPlayerPossession.recordControllerMovement(controller);
         }
     }
 
