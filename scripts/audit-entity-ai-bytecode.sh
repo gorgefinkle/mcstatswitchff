@@ -30,7 +30,8 @@ find_minecraft_class() {
 VILLAGER_CLASS="$(find_minecraft_class Villager)"
 ZOMBIE_CLASS="$(find_minecraft_class Zombie)"
 COW_CLASS="$(find_minecraft_class Cow)"
-echo "Resolved species bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS"
+PLAYER_RENDERER_CLASS="$(find_minecraft_class PlayerRenderer)"
+echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS PlayerRenderer=$PLAYER_RENDERER_CLASS"
 
 # Dump the exact bytecode used by this build. These reports are diagnostic
 # inputs only; they are not gameplay tests and must never count as a swap pass.
@@ -58,7 +59,7 @@ for class in \
   net.minecraft.client.Minecraft \
   net.minecraft.client.renderer.entity.EntityRenderDispatcher \
   net.minecraft.client.renderer.entity.LivingEntityRenderer \
-  net.minecraft.client.renderer.entity.player.PlayerRenderer \
+  "$PLAYER_RENDERER_CLASS" \
   net.minecraft.network.protocol.game.ClientboundSetCameraPacket \
   net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket \
   net.minecraft.network.protocol.game.ClientboundAddEntityPacket; do
