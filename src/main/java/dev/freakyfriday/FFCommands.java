@@ -128,7 +128,12 @@ public final class FFCommands {
                             String result = "DEBUG control-probe exchange complete; "
                                 + firstState + " " + secondState;
                             ctx.getSource().sendSuccess(() -> Component.literal(result), true);
-                            return firstState.contains("=false") && secondState.contains("=false") ? 1 : 0;
+                            boolean resetComplete =
+                                !first.getMoveControl().hasWanted() && !first.isJumping()
+                                    && !first.getLookControl().isLookingAtTarget()
+                                    && !second.getMoveControl().hasWanted() && !second.isJumping()
+                                    && !second.getLookControl().isLookingAtTarget();
+                            return resetComplete ? 1 : 0;
                         } catch (RuntimeException failure) {
                             ctx.getSource().sendFailure(Component.literal(
                                 "Control-reset probe exchange failed: " + failure.getMessage()));
