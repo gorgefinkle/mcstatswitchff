@@ -35,6 +35,9 @@ public final class MindHostRegistry {
     // Disabled in normal play; only operator diagnostics opt a Mob into counting.
     private static final Set<UUID> DEBUG_TICK_WATCH = new HashSet<>();
     private static final Map<UUID, Long> DEBUG_NATIVE_MOB_TICKS = new HashMap<>();
+    private static final Map<UUID, Long> DEBUG_CONTROLLER_DISPATCHES = new HashMap<>();
+    private static final Map<UUID, String> DEBUG_LAST_ASSIGNED_BODY = new HashMap<>();
+    private static final Map<UUID, String> DEBUG_LAST_DISPATCH_RESULT = new HashMap<>();
     // Allocated only for explicit player-possession diagnostics. The normal
     // server AI hot path performs just one Set membership check for watched IDs.
     private static final Set<UUID> DEBUG_AI_PHASE_WATCH = new HashSet<>();
@@ -86,6 +89,13 @@ public final class MindHostRegistry {
         }
 
         Mob controller = resolve(controllerId);
+        if (DEBUG_TICK_WATCH.contains(controllerId)) {
+            DEBUG_CONTROLLER_DISPATCHES.merge(controllerId, 1L, Long::sum);
+            DEBUG_LAST_ASSIGNED_BODY.put(controllerId,
+                physicalBody.getType() + "/" + physicalBody.getUUID());
+            DEBUG_LAST_DISPATCH_RESULT.put(controllerId,
+                controller == null ? "resolve-null" : controller.isRemoved() ? "controller-removed" : "controller-resolved");
+        }
         if (controller == null || controller.isRemoved()) {
             // Keep the body ticking safely. The missing host is logged and
             // the ownership mapping is retained for recovery; never reset it
@@ -100,6 +110,8 @@ public final class MindHostRegistry {
         prepareControllerTick(controller, physicalBody);
 
         try (MindBodyContext.Scope ignored = MindBodyContext.bind(controller, physicalBody)) {
+            if (DEBUG_TICK_WATCH.contains(controllerId))
+                DEBUG_LAST_DISPATCH_RESULT.put(controllerId, "controller.tick-entered");
             // First run the donor's concrete tick override. MobTickBodyBridgeMixin
             // suppresses only this controller invocation's LivingEntity super-tick,
             // preserving subclass-owned mind state without double-ticking the body.
@@ -240,6 +252,9 @@ public final class MindHostRegistry {
         UUID id = mob.getUUID();
         DEBUG_TICK_WATCH.add(id);
         DEBUG_NATIVE_MOB_TICKS.put(id, 0L);
+        DEBUG_CONTROLLER_DISPATCHES.put(id, 0L);
+        DEBUG_LAST_ASSIGNED_BODY.put(id, "none");
+        DEBUG_LAST_DISPATCH_RESULT.put(id, "none");
         debugTickCountingActive = true;
     }
 
@@ -254,6 +269,21 @@ public final class MindHostRegistry {
     public static long debugMobTickCount(Mob mob) {
         if (mob == null) return -1L;
         return DEBUG_NATIVE_MOB_TICKS.getOrDefault(mob.getUUID(), -1L);
+    }
+
+    public static long debugControllerDispatchCount(Mob controller) {
+        if (controller == null) return -1L;
+        return DEBUG_CONTROLLER_DISPATCHES.getOrDefault(controller.getUUID(), 0L);
+    }
+
+    public static String debugLastAssignedBody(Mob controller) {
+        if (controller == null) return "none";
+        return DEBUG_LAST_ASSIGNED_BODY.getOrDefault(controller.getUUID(), "none");
+    }
+
+    public static String debugLastDispatchResult(Mob controller) {
+        if (controller == null) return "none";
+        return DEBUG_LAST_DISPATCH_RESULT.getOrDefault(controller.getUUID(), "none");
     }
 
     /** Enable per-host AI-phase counting for an explicit live-server diagnostic. */
