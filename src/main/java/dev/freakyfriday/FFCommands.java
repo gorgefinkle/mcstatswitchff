@@ -424,10 +424,25 @@ public final class FFCommands {
                     int entityTicks = creeper.tickCount;
                     long worldTick = creeper.level().getGameTime();
                     long nativeTicks = MindHostRegistry.debugMobTickCount(creeper);
+                    long controllerDispatches = MindHostRegistry.debugControllerDispatchCount(creeper);
+                    UUID assignedBodyId = MindBodyBindings.bodyForController(creeper.getUUID());
+                    Entity assignedBodyEntity = assignedBodyId == null
+                        ? null : ((ServerLevel) creeper.level()).getEntity(assignedBodyId);
+                    int assignedBodyTicks = assignedBodyEntity == null
+                        ? -1 : assignedBodyEntity.tickCount;
+                    String assignedBodyType = assignedBodyEntity == null
+                        ? "missing" : assignedBodyEntity.getClass().getSimpleName();
                     ctx.getSource().sendSuccess(() -> Component.literal(
-                        "DEBUG creeper progress=" + progress + " mind=" + creeper.getUUID()
+                        "DEBUG creeperDispatchProbe=0.14.42 progress=" + progress
+                            + " mind=" + creeper.getUUID()
                             + " entityTicks=" + entityTicks + " nativeTicks=" + nativeTicks
-                            + " worldTick=" + worldTick), true);
+                            + " worldTick=" + worldTick
+                            + " assignedBody=" + assignedBodyId
+                            + " assignedBodyType=" + assignedBodyType
+                            + " assignedBodyTicks=" + assignedBodyTicks
+                            + " controllerDispatches=" + controllerDispatches
+                            + " lastAssignedBody=" + MindHostRegistry.debugLastAssignedBody(creeper)
+                            + " lastDispatchResult=" + MindHostRegistry.debugLastDispatchResult(creeper)), true);
                     return 1;
                 })))
             .then(Commands.literal("debug-tick")
