@@ -320,7 +320,7 @@ def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=140):
         f"before={before!r}, after={last!r}"
     )
 
-def assert_ai_phase_counts(before, after, label):
+def assert_ai_phase_counts(before, after, label, reciprocal_swap):
     entity_delta = [
         after[index]["entityTicks"] - before[index]["entityTicks"]
         for index in (0, 1)
@@ -338,21 +338,33 @@ def assert_ai_phase_counts(before, after, label):
         for index in (0, 1)
     ]
 
-    # Index 0 is the Villager entity/host and index 1 is the Zombie entity/host.
-    # After reciprocal exchange, a controller's tick executes while its
-    # *other* physical body is dispatched: Villager controller ticks on the
-    # Zombie body, and Zombie controller ticks on the Villager body.
     for index, name in ((0, "Villager body"), (1, "Zombie body")):
-        if entity_delta[index] <= 0 or physical_delta[index] != entity_delta[index]:
+        if entity_delta[index] <= 0:
+            raise SystemExit(f"{label}: {name} received no entity ticks")
+        expected_physical = entity_delta[index] if reciprocal_swap else 0
+        if physical_delta[index] != expected_physical:
+            expectation = "one recipient aiStep per body tick" if reciprocal_swap else "no recipient-scope aiStep after native ownership restoration"
             raise SystemExit(
-                f"{label}: {name} physical aiStep count {physical_delta[index]} did not match "
-                f"its own entity tick delta {entity_delta[index]}"
+                f"{label}: {name} physical recipient-scope aiStep count {physical_delta[index]} "
+                f"did not match expected {expected_physical} ({expectation}); "
+                f"entityDelta={entity_delta[index]}"
             )
 
-    for controller_index, body_index, name in (
-        (0, 1, "Villager mind on Zombie body"),
-        (1, 0, "Zombie mind on Villager body")
-    ):
+    if reciprocal_swap:
+        # During a reciprocal exchange each controller's concrete Mob.tick
+        # and serverAiStep execute while the OTHER body is dispatched.
+        controller_pairs = (
+            (0, 1, "Villager mind on Zombie body"),
+            (1, 0, "Zombie mind on Villager body")
+        )
+    else:
+        # After reversal each native controller has returned to its own body.
+        controller_pairs = (
+            (0, 0, "Villager mind restored to Villager body"),
+            (1, 1, "Zombie mind restored to Zombie body")
+        )
+
+    for controller_index, body_index, name in controller_pairs:
         if controller_delta[controller_index] != entity_delta[body_index]:
             raise SystemExit(
                 f"{label}: {name} concrete Mob.tick count {controller_delta[controller_index]} "
@@ -364,11 +376,9 @@ def assert_ai_phase_counts(before, after, label):
                 f"did not match its native controller tick count {controller_delta[controller_index]}"
             )
 
-    # The controlled forward Goal remains on the Zombie mind host. It must
-    # tick while that mind is assigned to the Villager body.
     if after[1]["forwardGoalTicks"] <= before[1]["forwardGoalTicks"]:
-        raise SystemExit("Zombie mind's native GoalSelector did not tick its Goal on the Villager body")
-
+        owner = "Villager body" if reciprocal_swap else "restored Zombie body"
+        raise SystemExit(f"Zombie mind's native GoalSelector did not tick its Goal on the {owner}")
 def assert_no_upward_impulse(before, after, label):
     for index, name in ((0, "Villager body"), (1, "Zombie body")):
         dy = after[index]["y"] - before[index]["y"]
@@ -419,7 +429,7 @@ def exchange_and_assert_controls_cleared(label):
 exchange_and_assert_controls_cleared("Initial Villager/Zombie exchange")
 swapped_before = ai_pair_sample()
 swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
-assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body")
+assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body", reciprocal_swap=True)
 assert_no_upward_impulse(swapped_before, swapped_after, "Zombie mind controlling Villager body")
 villager_body_delta = swapped_after[0]["x"] - swapped_before[0]["x"]
 zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
@@ -434,7 +444,7 @@ assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager
 exchange_and_assert_controls_cleared("Villager/Zombie reversal")
 reverse_before = ai_pair_sample()
 reverse_after = ai_pair_after_ticks(reverse_before, "Zombie mind after reversal")
-assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal")
+assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
 assert_no_upward_impulse(reverse_before, reverse_after, "Zombie mind after reversal")
 villager_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
 zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
