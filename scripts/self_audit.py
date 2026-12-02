@@ -134,6 +134,13 @@ assert 'debug-exchange-with-control-probe' in control_test
 for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=false',
                'secondMoveWanted=false','secondJumping=false','secondLookTarget=false'):
     assert marker in control_test
+assert 'min(entity_deltas) >= minimum_ticks' in control_test
+assert 'Never retry this command' in control_test
+assert 'exchange_response = command(exchange_command)' in control_test
+assert 'reverse_response = command(exchange_command)' in control_test
+exchange_impl = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert exchange_impl.index('clearOutgoingMovementIntent(first)') < exchange_impl.index('MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID())')
+assert exchange_impl.index('clearOutgoingMovementIntent(second)') < exchange_impl.index('MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID())')
 assert 'shouldForwardPossessionPackets' in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 packet_sender=(root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
 assert '@WrapOperation' in packet_sender and 'method = "sendPosition"' in packet_sender
