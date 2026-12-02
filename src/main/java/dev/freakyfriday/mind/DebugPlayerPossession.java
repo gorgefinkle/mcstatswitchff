@@ -81,6 +81,14 @@ public final class DebugPlayerPossession {
 
     private DebugPlayerPossession() {}
 
+    /** Return only the newest few samples for compact RCON-safe diagnostics. */
+    private static String recentTrace(java.util.ArrayDeque<String> trace, int maxSamples) {
+        if (trace == null || trace.isEmpty()) return "none";
+        java.util.ArrayList<String> recent = new java.util.ArrayList<>(trace);
+        int start = Math.max(0, recent.size() - Math.max(1, maxSamples));
+        return String.join(" | ", recent.subList(start, recent.size()));
+    }
+
     /** Diagnostic-only watch of native target/goal selector state for a chosen controller. */
     public static void watchNativeGoals(Mob controller) {
         if (controller == null) return;
@@ -154,12 +162,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeAiPipelineState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_AI_PIPELINE.get(controller.getUUID());
-        if (trace == null || trace.isEmpty()) return "none";
-        java.util.ArrayList<String> recent = new java.util.ArrayList<>(trace);
-        int start = Math.max(0, recent.size() - 7);
-        return String.join(" | ", recent.subList(start, recent.size()));
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_AI_PIPELINE.get(controller.getUUID()), 2);
     }
 
     /** Records the real MeleeAttackGoal.canUse result and its recipient-side prerequisites. */
@@ -257,9 +261,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeBodyFacingState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_BODY_FACING.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_BODY_FACING.get(controller.getUUID()), 2);
     }
 
     /**
@@ -306,9 +309,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeLookControlState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_LOOK_CONTROL.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_LOOK_CONTROL.get(controller.getUUID()), 2);
     }
 
     /**
@@ -378,9 +380,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeMoveControlState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_MOVE_CONTROL.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_MOVE_CONTROL.get(controller.getUUID()), 2);
     }
 
     /**
@@ -446,9 +447,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeMoveControlFacingState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_MOVE_CONTROL_FACING.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_MOVE_CONTROL_FACING.get(controller.getUUID()), 2);
     }
 
 
@@ -489,9 +489,8 @@ public final class DebugPlayerPossession {
     }
 
     public static String nativeEntityMoveTranslationState(Mob controller) {
-        if (controller == null) return "no-controller";
-        var trace = NATIVE_ENTITY_MOVE.get(controller.getUUID());
-        return trace == null || trace.isEmpty() ? "none" : String.join(" | ", trace);
+        return controller == null ? "no-controller"
+            : recentTrace(NATIVE_ENTITY_MOVE.get(controller.getUUID()), 2);
     }
 
     public static void recordMovementTranslation(
