@@ -19,7 +19,7 @@ if [[ -z "$COMMANDS_CLASS" || ! -f "$COMMANDS_CLASS" ]]; then
   echo "Could not locate compiled FFCommands.class after Gradle build."
   exit 1
 fi
-for marker in controllerDispatches assignedBodyTicks lastDispatchResult; do
+for marker in creeperDispatchProbe=0.14.42 controllerDispatches assignedBodyTicks lastDispatchResult; do
   if ! grep -aFq "$marker" "$COMMANDS_CLASS"; then
     echo "Compiled FFCommands.class is stale or missing native dispatch marker: $marker"
     javap -classpath "$(dirname "$(dirname "$(dirname "$(dirname "$COMMANDS_CLASS")")")")" -p -c dev.freakyfriday.FFCommands || true
@@ -185,7 +185,7 @@ command_until(prime_command, lambda response: "DEBUG primed Creeper mind " in re
 progress_command = f"freakyfriday debug-creeper-progress {creeper_selector}"
 def sample(response):
     import re
-    progress_match = re.search(r"DEBUG creeper progress=([0-9.]+)", response)
+    progress_match = re.search(r"DEBUG creeperDispatchProbe=0\.14\.42 progress=([0-9.]+)", response)
     mind_match = re.search(r"mind=([0-9a-f-]+)", response)
     entity_match = re.search(r"entityTicks=([0-9]+)", response)
     native_match = re.search(r"nativeTicks=([0-9]+)", response)
