@@ -133,6 +133,15 @@ bat_selector = "@e[type=minecraft:bat,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
 
+# The reciprocal test pair must not attack or kill one another during the
+# Creeper baseline period. Clear only their native GoalSelectors immediately;
+# the Zombie gets the controlled test Goal below, and the Villager Brain still
+# runs from customServerAiStep during the real reciprocal-body phase.
+for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
+    response = command(f"freakyfriday debug-clear-ai-goals {test_selector}")
+    if "DEBUG cleared both native goal selectors" not in response:
+        raise SystemExit(f"Could not isolate reciprocal Mob test pair: {response!r}")
+
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
 # visible and eventually fails the smoke instead of being silently ignored.
@@ -242,12 +251,12 @@ def ai_sample(selector):
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = int(match.group(1))
-    for name in ("x", "y", "z", "yaw", "headYaw", "bodyYaw", "vx", "vy", "vz"):
+    for name in ("x", "y", "z", "yaw", "headYaw", "bodyYaw", "vx", "vy", "vz", "health"):
         match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
-    for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision"):
+    for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision", "alive", "removed"):
         match = re.search(rf"\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
