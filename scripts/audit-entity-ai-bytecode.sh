@@ -40,8 +40,7 @@ find_minecraft_class() {
 VILLAGER_CLASS="$(find_minecraft_class Villager)"
 ZOMBIE_CLASS="$(find_minecraft_class Zombie)"
 COW_CLASS="$(find_minecraft_class Cow)"
-PLAYER_RENDERER_CLASS="$(find_minecraft_class PlayerRenderer)"
-echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS PlayerRenderer=$PLAYER_RENDERER_CLASS"
+echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS"
 echo "Classpath: $MC_CLASSPATH"
 
 # Dump the exact bytecode used by this build. These reports are diagnostic
@@ -70,7 +69,6 @@ for class in \
   net.minecraft.client.Minecraft \
   net.minecraft.client.renderer.entity.EntityRenderDispatcher \
   net.minecraft.client.renderer.entity.LivingEntityRenderer \
-  "$PLAYER_RENDERER_CLASS" \
   net.minecraft.network.protocol.game.ClientboundSetCameraPacket \
   net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket \
   net.minecraft.network.protocol.game.ClientboundAddEntityPacket; do
