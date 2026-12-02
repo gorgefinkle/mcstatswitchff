@@ -5,6 +5,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 RUN_DIR="runs/server"
 LOG_FILE="$RUN_DIR/logs/latest.log"
 CONSOLE_LOG="build/reports/freakyfriday/server-mixin-smoke-console.log"
+# Never let a prior run-directory mod jar or generated run config shadow the
+# freshly compiled sourceSet selected by this Gradle run configuration.
+rm -rf "$RUN_DIR"
 mkdir -p "$RUN_DIR" "$(dirname "$CONSOLE_LOG")"
 
 # This harness intentionally probes the newly compiled dispatch diagnostics.
@@ -70,6 +73,10 @@ if [[ "$ready" -ne 1 ]]; then
   tail -n 160 "$CONSOLE_LOG" || true
   exit 1
 fi
+
+echo "Dedicated server run directory: $RUN_DIR"
+find "$RUN_DIR/mods" -maxdepth 1 -type f -name '*.jar' -printf '%f %s bytes\n' 2>/dev/null || true
+grep -E "Freaky Friday|Loading mod|Mod file" "$LOG_FILE" | tail -n 25 || true
 
 python3 - <<'PY'
 import socket
