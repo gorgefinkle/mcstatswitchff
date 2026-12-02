@@ -11,20 +11,30 @@ if [[ -z "$MC_JAR" || ! -f "$MC_JAR" ]]; then
   exit 1
 fi
 
-# Find species classes from the exact patched 26.2 jar rather than
-# assuming their package names. Mojang has reorganized species packages across
-# releases; the audit should follow the resolved bytecode layout.
+# Resolve all classes against the patched Minecraft artifacts as a set.
+# The 26.2 client renderer classes may live in the client artifact rather than
+# the common patched jar. Keep the actual classpath identical for every javap.
+MC_CLASSPATH="$(find build/moddev/artifacts -type f -name '*.jar' -print | paste -sd: -)"
+if [[ -z "$MC_CLASSPATH" ]]; then
+  echo "No Minecraft bytecode artifacts found under build/moddev/artifacts." >&2
+  exit 1
+fi
+
 find_minecraft_class() {
   local simple_name="$1"
+  local candidate
   local entry
-  entry="$(jar tf "$MC_JAR" | awk -F/ -v leaf="$simple_name.class" '$NF == leaf && $0 ~ /^net\/minecraft\// { print; exit }')"
-  if [[ -z "$entry" ]]; then
-    echo "Could not find net.minecraft class with simple name $simple_name in $MC_JAR." >&2
-    return 1
-  fi
-  entry="${entry%.class}"
-  entry="${entry//\//.}"
-  printf '%s' "$entry"
+  while IFS= read -r candidate; do
+    entry="$(jar tf "$candidate" | awk -F/ -v leaf="$simple_name.class" '$NF == leaf && $0 ~ /^net\/minecraft\// { print; exit }')"
+    if [[ -n "$entry" ]]; then
+      entry="${entry%.class}"
+      entry="${entry//\//.}"
+      printf '%s' "$entry"
+      return 0
+    fi
+  done < <(find build/moddev/artifacts -type f -name '*.jar' -print | sort)
+  echo "Could not find net.minecraft class with simple name $simple_name in resolved Minecraft artifacts." >&2
+  return 1
 }
 
 VILLAGER_CLASS="$(find_minecraft_class Villager)"
@@ -32,6 +42,7 @@ ZOMBIE_CLASS="$(find_minecraft_class Zombie)"
 COW_CLASS="$(find_minecraft_class Cow)"
 PLAYER_RENDERER_CLASS="$(find_minecraft_class PlayerRenderer)"
 echo "Resolved bytecode: Villager=$VILLAGER_CLASS Zombie=$ZOMBIE_CLASS Cow=$COW_CLASS PlayerRenderer=$PLAYER_RENDERER_CLASS"
+echo "Classpath: $MC_CLASSPATH"
 
 # Dump the exact bytecode used by this build. These reports are diagnostic
 # inputs only; they are not gameplay tests and must never count as a swap pass.
@@ -64,7 +75,7 @@ for class in \
   net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket \
   net.minecraft.network.protocol.game.ClientboundAddEntityPacket; do
   safe="$(printf '%s' "$class" | tr '.' '_')"
-  javap -classpath "$MC_JAR" -p -c -s "$class" > "$REPORT_DIR/$safe.javap.txt"
+  javap -classpath "$MC_CLASSPATH" -p -c -s "$class" > "$REPORT_DIR/$safe.javap.txt"
 done
 
 {
