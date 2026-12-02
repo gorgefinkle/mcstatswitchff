@@ -123,8 +123,8 @@ command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command("summon minecraft:bat 6 80 0")
-command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"]}')
-command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"]}')
+command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
+command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
@@ -141,6 +141,14 @@ for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
     response = command(f"freakyfriday debug-clear-ai-goals {test_selector}")
     if "DEBUG cleared both native goal selectors" not in response:
         raise SystemExit(f"Could not isolate reciprocal Mob test pair: {response!r}")
+
+# Re-enable the isolated test Mobs only after their autonomous GoalSelectors
+# have been removed. This leaves the Villager Brain available for testing but
+# prevents a startup Zombie target from attacking the Villager during setup.
+for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
+    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b}}")
+    if "Modified entity data" not in response and "No changes" not in response:
+        raise SystemExit(f"Could not re-enable isolated test Mob {tag}: {response!r}")
 
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
