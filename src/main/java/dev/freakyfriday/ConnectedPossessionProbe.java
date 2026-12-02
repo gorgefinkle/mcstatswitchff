@@ -8,6 +8,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -119,7 +120,8 @@ public final class ConnectedPossessionProbe {
                     Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
                     var interaction = minecraft.gameMode.interact(
-                        account, target, InteractionHand.MAIN_HAND);
+                        account, target, new EntityHitResult(target, target.position()),
+                        InteractionHand.MAIN_HAND);
                     log("Sent actual EntityInteract packet to the test Zombie "
                         + target.getUUID() + "; result=" + interaction);
                     phase = Phase.WAITING_FOR_FIRST_SELECTION;
