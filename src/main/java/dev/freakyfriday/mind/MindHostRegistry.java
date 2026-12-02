@@ -273,6 +273,13 @@ public final class MindHostRegistry {
         return DEBUG_PHYSICAL_AI_STEPS.getOrDefault(body.getUUID(), -1L);
     }
 
+    /** Remove all native goal entries from an isolated operator test mind. */
+    public static void clearGoalsForDebugTest(Mob mob) {
+        if (mob == null) throw new IllegalArgumentException("A Mob is required");
+        mob.goalSelector.removeAllGoals(goal -> true);
+        mob.targetSelector.removeAllGoals(goal -> true);
+    }
+
     /** Install a deterministic one-way movement goal on the original mind host for live tests only. */
     public static void installDebugForwardMovementGoal(Mob controller) {
         if (controller == null) throw new IllegalArgumentException("A Mob is required");
