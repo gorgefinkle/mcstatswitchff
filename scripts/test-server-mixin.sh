@@ -122,8 +122,8 @@ command("fill -16 79 -16 32 79 16 minecraft:stone")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command("summon minecraft:bat 6 80 0")
-command('summon minecraft:zombie 15 80 0 {Tags:["ff_ai_test_zombie"],NoGravity:1b}')
-command('summon minecraft:villager 18 80 0 {Tags:["ff_ai_test_villager"],NoGravity:1b}')
+command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoGravity:1b}')
+command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoGravity:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
