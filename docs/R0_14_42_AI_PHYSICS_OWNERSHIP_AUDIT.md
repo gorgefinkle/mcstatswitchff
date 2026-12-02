@@ -75,9 +75,9 @@ The old MobAiStepBodyOwnershipMixin server-AI invoker remains available for the 
 ### New runtime probes
 
 The branch now includes operator-only test support:
-- A deterministic Goal stored in the donor's native GoalSelector, which writes a forward movement target through the receiving body's MoveControl.
-- Commands to clear only the isolated test pair's goal selectors, arm per-mind serverAiStep counters and per-body completed aiStep counters, install/remove the movement Goal, and sample entity/world ticks, position, velocity, collision, and Goal ticks.
-- A dedicated-server test that exchanges Villager ↔ Zombie, verifies the Zombie body moves under the Villager mind while the vacated Villager body remains still, reverses the exchange and verifies the Villager body moves again, checks that each body's complete aiStep count matches its entity tick count, and rejects unexplained vertical movement.
+- A deterministic Goal stored in the donor Zombie's native GoalSelector, which writes a forward movement target through the receiving body's MoveControl.
+- Commands to clear only the isolated test pair's goal selectors, arm per-mind serverAiStep counters and per-body completed aiStep counters, install/remove the movement Goal, and sample entity/world ticks, position, facing, velocity, gravity, grounding, collision, and Goal ticks.
+- A dedicated-server test that exchanges Zombie ↔ Villager, verifies the Villager body moves under the Zombie mind while the vacated Zombie body remains still, reverses the exchange and verifies the Zombie body moves again, checks that each body's complete aiStep count matches its entity tick count, validates facing, and rejects unexplained vertical movement. The test mind is deliberately a Zombie so Villager Brain navigation cannot compete with the deterministic Goal; the receiving Villager still executes its own physical Mob/LivingEntity tick.
 
 **Status: unverified implementation.** This is a deterministic server-side runtime test of the mind-to-body execution boundary, not proof that natural cross-species behavior is fully compatible. It does not test the connected client, camera/body identity, inventory, attacks, death, or modded entities. A passing CI build or this controlled Goal test does not authorize release. The Villager/Zombie natural-AI scenario and Player/Mob connected-client path remain acceptance blockers.
 
