@@ -72,10 +72,10 @@ public final class MindBodyContext {
     /**
      * Marks the complete physical recipient aiStep phase. During this phase,
      * its full shared LivingEntity/Mob physics and subclass behavior execute
-     * against the receiving body, while MobServerAiStepMixin suppresses only
-     * the body's old autonomous goal/navigation/control phase. The incoming
-     * controller's serverAiStep is invoked at the original call site within
-     * this body's own LivingEntity.aiStep, preserving native vanilla ordering.
+     * against the receiving body. LivingEntityAiStepBodyBridgeMixin routes the
+     * serverAiStep call at its native position to the incoming controller;
+     * MobServerAiStepMixin remains a fail-safe against a second autonomous
+     * serverAiStep on the physical body.
      */
     public static BodyAiStepScope physicalBodyAiStep(Object physicalBody) {
         Objects.requireNonNull(physicalBody, "physicalBody");
