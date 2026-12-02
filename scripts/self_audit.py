@@ -140,6 +140,9 @@ for marker in ('firstMoveWanted=false','firstJumping=false','firstLookTarget=fal
     assert marker in control_test
 assert 'min(entity_deltas) >= minimum_ticks' in control_test
 assert 'Never retry this command' in control_test
+assert 'NoAI:1b' in control_test
+assert 'NoAI:0b' in control_test
+assert 'health=' in control_test and 'alive=' in control_test and 'removed=' in control_test
 assert 'exchange_response = command(exchange_command)' in control_test
 assert 'reverse_response = command(exchange_command)' in control_test
 exchange_impl = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
