@@ -22,7 +22,16 @@ for class in \
   net.minecraft.world.entity.ai.control.MoveControl \
   net.minecraft.world.entity.ai.control.LookControl \
   net.minecraft.world.entity.ai.control.JumpControl \
-  net.minecraft.world.entity.ai.sensing.Sensing; do
+  net.minecraft.world.entity.ai.sensing.Sensing \
+  net.minecraft.server.level.ServerPlayer \
+  net.minecraft.server.network.ServerGamePacketListenerImpl \
+  net.minecraft.server.level.ServerLevel \
+  net.minecraft.server.players.PlayerList \
+  net.minecraft.client.player.LocalPlayer \
+  net.minecraft.client.multiplayer.ClientPacketListener \
+  net.minecraft.client.multiplayer.ClientLevel \
+  net.minecraft.client.Minecraft \
+  net.minecraft.client.renderer.entity.EntityRenderDispatcher; do
   safe="$(printf '%s' "$class" | tr '.' '_')"
   javap -classpath "$MC_JAR" -p -c -s "$class" > "$REPORT_DIR/$safe.javap.txt"
 done
