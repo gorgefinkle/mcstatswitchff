@@ -1122,7 +1122,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                   'PlayerPossessionTickMixin.java','ServerPlayerPossessionCameraMixin.java',
                   'ServerPlayerPossessionPacketMixin.java','PlayerListPossessionMixin.java',
                   'EntityRemovalInvoker.java','InventoryScreenPossessionPreviewMixin.java',
-                  'ServerPlayerSurrogateInventoryMixin.java'}
+                  'ServerPlayerSurrogateInventoryMixin.java','ConnectedPossessionProbe.java'}
 # Compile the real PlayerInputBridge against the API stubs: its movement,
 # look and species-tick behavior is explicitly exercised by PlayerPossessionHarness.
 input_bridge_stub = STUB/'dev/freakyfriday/mind'/'PlayerInputBridge.java'
