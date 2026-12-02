@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 
@@ -38,6 +39,9 @@ public final class MindHostRegistry {
     // server AI hot path performs just one Set membership check for watched IDs.
     private static final Set<UUID> DEBUG_AI_PHASE_WATCH = new HashSet<>();
     private static final Map<UUID, Long> DEBUG_NATIVE_AI_PHASES = new HashMap<>();
+    private static final Set<UUID> DEBUG_PHYSICAL_AI_STEP_WATCH = new HashSet<>();
+    private static final Map<UUID, Long> DEBUG_PHYSICAL_AI_STEPS = new HashMap<>();
+    private static final Map<UUID, DebugForwardMovementGoal> DEBUG_FORWARD_GOALS = new HashMap<>();
     private static boolean debugTickCountingActive;
     private static boolean hookActivationLogged;
 
@@ -246,6 +250,51 @@ public final class MindHostRegistry {
     public static long debugAiPhaseCount(Mob mob) {
         if (mob == null) return -1L;
         return DEBUG_NATIVE_AI_PHASES.getOrDefault(mob.getUUID(), -1L);
+    }
+
+    /** Watch complete physical LivingEntity.aiStep executions for one Mob. */
+    public static void startDebugPhysicalAiStepCounter(Mob mob) {
+        if (mob == null) throw new IllegalArgumentException("A Mob is required");
+        UUID id = mob.getUUID();
+        DEBUG_PHYSICAL_AI_STEP_WATCH.add(id);
+        DEBUG_PHYSICAL_AI_STEPS.put(id, 0L);
+    }
+
+    /** Called after the recipient's complete shared aiStep body returns successfully. */
+    public static void countDebugPhysicalAiStep(LivingEntity body) {
+        if (body == null || !MindBodyContext.isExecutingPhysicalBodyAiStep(body)) return;
+        UUID id = body.getUUID();
+        if (DEBUG_PHYSICAL_AI_STEP_WATCH.contains(id))
+            DEBUG_PHYSICAL_AI_STEPS.merge(id, 1L, Long::sum);
+    }
+
+    public static long debugPhysicalAiStepCount(Mob body) {
+        if (body == null) return -1L;
+        return DEBUG_PHYSICAL_AI_STEPS.getOrDefault(body.getUUID(), -1L);
+    }
+
+    /** Install a deterministic one-way movement goal on the original mind host for live tests only. */
+    public static void installDebugForwardMovementGoal(Mob controller) {
+        if (controller == null) throw new IllegalArgumentException("A Mob is required");
+        registerHost(controller);
+        removeDebugForwardMovementGoal(controller);
+        DebugForwardMovementGoal goal = new DebugForwardMovementGoal(controller);
+        controller.goalSelector.addGoal(Integer.MIN_VALUE, goal);
+        DEBUG_FORWARD_GOALS.put(controller.getUUID(), goal);
+        LOGGER.info("Freaky Friday DEBUG installed forward movement probe on controller {} ({})",
+            controller.getUUID(), controller.getType());
+    }
+
+    public static void removeDebugForwardMovementGoal(Mob controller) {
+        if (controller == null) return;
+        controller.goalSelector.removeAllGoals(goal -> goal instanceof DebugForwardMovementGoal);
+        DEBUG_FORWARD_GOALS.remove(controller.getUUID());
+    }
+
+    public static long debugForwardMovementGoalTicks(Mob controller) {
+        if (controller == null) return -1L;
+        DebugForwardMovementGoal goal = DEBUG_FORWARD_GOALS.get(controller.getUUID());
+        return goal == null ? -1L : goal.ticks();
     }
 
     public static void observeServerAiPhase(Mob host) {
