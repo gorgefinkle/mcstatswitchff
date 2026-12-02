@@ -167,11 +167,11 @@ public final class MindHostRegistry {
     }
 
     /**
-     * Navigation paths, MoveControl speed, movement axes, and horizontal
-     * momentum are transient commands from the outgoing mind. They must not
-     * be reinterpreted as input from the incoming mind. Preserve vertical
-     * velocity so gravity, falling, and an existing jump remain physical-body
-     * state rather than being silently cancelled by a mind exchange.
+     * Navigation paths, MoveControl operations, movement axes, pending jump
+     * commands, and pending look targets are transient commands from the
+     * outgoing mind. Clear those commands, but preserve the physical body's
+     * complete resolved velocity vector. Horizontal momentum is body state too:
+     * an exchange must not abruptly erase inertia or silently stop a fall/jump.
      */
     private static void clearOutgoingMovementIntent(Mob body) {
         // Navigation and MoveControl hold separate transient commands. Stopping
@@ -196,8 +196,8 @@ public final class MindHostRegistry {
         body.xxa = 0.0F;
         body.yya = 0.0F;
         body.zza = 0.0F;
-        Vec3 velocity = body.getDeltaMovement();
-        body.setDeltaMovement(0.0, velocity.y, 0.0);
+        // Do not change getDeltaMovement(): the vector is already-resolved
+        // physical momentum, not a pending navigation/MoveControl command.
     }
 
     /**
