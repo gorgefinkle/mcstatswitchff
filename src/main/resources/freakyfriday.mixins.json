@@ -18,6 +18,7 @@
     "PlayerListPossessionMixin",
     "ServerPlayerPossessionPacketMixin",
     "MobAiStepBodyOwnershipMixin",
+    "LivingEntityPhysicalAiStepMixin",
     "MobHeadRotationBodyMixin",
     "LookControlBodyContextMixin",
     "MoveControlBodyContextMixin",
