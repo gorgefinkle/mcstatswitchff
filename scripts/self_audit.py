@@ -104,7 +104,13 @@ for quickplay_class in ('net.minecraft.client.gui.Gui',
                         'net.minecraft.client.main.GameConfig',
                         'net.minecraft.client.main.GameConfig$QuickPlayData',
                         'net.minecraft.client.gui.screens.LoadingOverlay',
-                        'net.minecraft.client.quickplay.QuickPlayLog'):
+                        'net.minecraft.client.quickplay.QuickPlayLog',
+                        'net.minecraft.client.quickplay.QuickPlay',
+                        'net.minecraft.client.main.GameConfig$QuickPlayMultiplayerData',
+                        'net.minecraft.client.main.GameConfig$QuickPlayVariant',
+                        'net.minecraft.client.multiplayer.ServerAddress',
+                        'net.minecraft.client.gui.screens.ConnectScreen',
+                        'net.minecraft.client.multiplayer.ServerData'):
     assert quickplay_class in bytecode_audit, f'missing Quick Play startup bytecode dump: {quickplay_class}'
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
@@ -242,6 +248,7 @@ assert 'surrogate.doTick()' in packet_source
 assert 'PlayerPossessionState.isSurrogate(player)' in inventory_guard
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'sample_after_world_ticks' in (root/'scripts/test-server-mixin.sh').read_text()
+assert 'def ai_pair_after_ticks(before, label, minimum_ticks=24, attempts=180):' in control_test
 assert 'sock.settimeout(15)' in (root/'scripts/test-server-mixin.sh').read_text()
 
 
