@@ -59,8 +59,18 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-python3 - <<'PY'
-import socket, struct, time
+FF_CLIENT_PID="$CLIENT_PID" FF_CLIENT_CONSOLE="$CLIENT_CONSOLE" python3 - <<'PY'
+import os, socket, struct, time
+from pathlib import Path
+client_pid = int(os.environ['FF_CLIENT_PID'])
+client_console = Path(os.environ['FF_CLIENT_CONSOLE'])
+def ensure_client_alive():
+    try:
+        stat = Path(f'/proc/{client_pid}/stat').read_text().split()
+    except FileNotFoundError:
+        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
+    if len(stat) > 2 and stat[2] in ('Z', 'X'):
+        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
 host, port, password = "127.0.0.1", 25575, "ff-connected-client"
 
 def exact(sock, size):
@@ -120,8 +130,7 @@ fi
 timeout --signal=INT --kill-after=20s 240s \
   xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
   JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.connectedClientTest=true" \
-  ./gradlew runClient --no-daemon --console=plain \
-    --args="--username FFTestClient --server 127.0.0.1 --port 25565" \
+  ./gradlew -PffConnectedClientTest=true runClient --no-daemon --console=plain \
     >"$CLIENT_CONSOLE" 2>&1 &
 CLIENT_PID=$!
 
@@ -167,6 +176,7 @@ def command(cmd):
 print("Waiting for real offline-mode client FFTestClient...")
 deadline = time.time() + 180
 while time.time() < deadline:
+    ensure_client_alive()
     response = command("list")
     if "FFTestClient" in response:
         break
