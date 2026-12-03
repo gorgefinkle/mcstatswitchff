@@ -394,7 +394,7 @@ def ai_pair_sample():
         )
     return pair
 
-def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=140):
+def ai_pair_after_ticks(before, label, minimum_ticks=24, attempts=180):
     last = before
     for _ in range(attempts):
         last = ai_pair_sample()
