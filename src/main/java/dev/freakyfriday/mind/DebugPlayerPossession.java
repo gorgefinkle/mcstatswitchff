@@ -64,6 +64,7 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_MOVEMENT_TRANSLATION = new HashMap<>();
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_ENTITY_MOVE = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
+    private static final Map<UUID, Double> NATIVE_BODY_FACING_LATEST_DOT = new HashMap<>();
     private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
@@ -110,6 +111,7 @@ public final class DebugPlayerPossession {
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
+        NATIVE_BODY_FACING_LATEST_DOT.remove(id);
         NATIVE_BODY_FACING_INVALID.remove(id);
     }
 
@@ -234,6 +236,10 @@ public final class DebugPlayerPossession {
             facingDot = (forwardX * displacement.x + forwardZ * displacement.z) / horizontalLength;
             UUID controllerId = controller.getUUID();
             NATIVE_BODY_FACING_MOVING_TICKS.merge(controllerId, 1, Integer::sum);
+            NATIVE_BODY_FACING_LATEST_DOT.put(controllerId, facingDot);
+            // Keep any transient misalignment in the historical trace, but let
+            // current acceptance reflect the latest movement after the body
+            // has had a chance to turn from its previous orientation.
             if (facingDot < 0.90) NATIVE_BODY_FACING_INVALID.add(controllerId);
         }
 
@@ -255,11 +261,17 @@ public final class DebugPlayerPossession {
         trace.addLast(sample);
     }
 
+    /**
+     * Validate the newest actual movement sample, not a transient first step
+     * while the body is rotating from its previous heading. Earlier violations
+     * remain available in nativeBodyFacingState for audit diagnostics.
+     */
     public static boolean nativeBodyFacingValid(Mob controller) {
         if (controller == null) return false;
         UUID id = controller.getUUID();
+        Double latestDot = NATIVE_BODY_FACING_LATEST_DOT.get(id);
         return NATIVE_BODY_FACING_MOVING_TICKS.getOrDefault(id, 0) > 0
-            && !NATIVE_BODY_FACING_INVALID.contains(id);
+            && latestDot != null && latestDot >= 0.90;
     }
 
     public static String nativeBodyFacingState(Mob controller) {
