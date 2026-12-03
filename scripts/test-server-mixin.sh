@@ -148,14 +148,14 @@ command("fill -16 79 -16 32 79 16 minecraft:stone")
 command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
-command('summon minecraft:bat 24 80 0 {Tags:["ff_bat_possession_test"]}')
+command("summon minecraft:bat 24 80 0")
 command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
 command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
 creeper_selector = "@e[type=minecraft:creeper,limit=1]"
-bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"
+bat_selector = "@e[type=minecraft:bat,x=24,y=80,z=0,distance=..16,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
 
