@@ -189,7 +189,8 @@ for marker in ('creeperDispatchProbe=0.14.42','controllerDispatches','assignedBo
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
 assert 'fill -16 80 -16 32 84 16 minecraft:air' in control_test
 assert 'summon minecraft:bat 24 80 0 {NoAI:1b}' in control_test
-assert 'tag @e[type=minecraft:bat,x=24,y=80,z=0,sort=nearest,limit=1] add ff_bat_possession_test' in control_test
+assert 'time.sleep(0.25)' in control_test
+assert 'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test' in control_test
 assert 'bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"' in control_test
 assert 'data merge entity {bat_selector} {{NoAI:0b}}' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
