@@ -579,6 +579,7 @@ public final class DebugPlayerPossession {
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
+        NATIVE_BODY_FACING_LATEST_DOT.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
