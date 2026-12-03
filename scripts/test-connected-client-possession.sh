@@ -122,7 +122,7 @@ python3 - <<'PY'
 from pathlib import Path
 
 matches = []
-for path in Path("build").rglob("*programArgs*"):
+for path in Path("build").rglob("*ProgramArgs*"):
     if not path.is_file():
         continue
     content = path.read_text(errors="replace")
