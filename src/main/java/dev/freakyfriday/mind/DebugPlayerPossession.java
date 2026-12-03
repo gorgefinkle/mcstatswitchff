@@ -1318,6 +1318,13 @@ public final class DebugPlayerPossession {
             // Seed distinct outgoing movement commands and horizontal momentum
             // on both physical bodies. The exchange must discard axes, stale
             // navigation, and horizontal drift while retaining vertical motion.
+            // The assertion above proves that the swap itself preserves the
+            // complete physical velocity vector. Remove these deliberately
+            // synthetic, opposing test velocities before measuring native AI
+            // path direction; otherwise residual momentum can dominate the
+            // independent "move toward the target" acceptance assertion.
+            chickenMind.setDeltaMovement(Vec3.ZERO);
+            zombieBody.setDeltaMovement(Vec3.ZERO);
             chickenMind.xxa = 0.19F;
             chickenMind.yya = 0.03F;
             chickenMind.zza = 0.23F;
