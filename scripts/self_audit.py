@@ -108,7 +108,7 @@ for quickplay_class in ('net.minecraft.client.gui.Gui',
                         'net.minecraft.client.quickplay.QuickPlay',
                         'net.minecraft.client.main.GameConfig$QuickPlayMultiplayerData',
                         'net.minecraft.client.main.GameConfig$QuickPlayVariant',
-                        'net.minecraft.client.multiplayer.ServerAddress',
+                        'net.minecraft.client.multiplayer.resolver.ServerAddress',
                         'net.minecraft.client.gui.screens.ConnectScreen',
                         'net.minecraft.client.multiplayer.ServerData'):
     assert quickplay_class in bytecode_audit, f'missing Quick Play startup bytecode dump: {quickplay_class}'
