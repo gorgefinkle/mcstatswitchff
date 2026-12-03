@@ -36,6 +36,9 @@
     "ClientEntityTurnCameraMixin",
     "PossessedLocalPlayerRenderMixin",
     "LocalPlayerPossessionPacketsMixin",
-    "InventoryScreenPossessionPreviewMixin"
+    "InventoryScreenPossessionPreviewMixin",
+    "ClientGameLoadProbeMixin",
+    "QuickPlayConnectProbeMixin",
+    "QuickPlayConnectScreenProbeMixin"
   ]
 }
