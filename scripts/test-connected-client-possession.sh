@@ -59,7 +59,6 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-python3 - <<'PY'
 import socket, struct, time
 host, port, password = "127.0.0.1", 25575, "ff-connected-client"
 
@@ -105,6 +104,65 @@ command("time set midnight")
 command("setworldspawn 0 80 0")
 command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
 command('summon minecraft:cow 2 80 1.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
+
+sock.close()
+PY
+
+if ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "xvfb-run is required for the connected-client integration test."
+  exit 1
+fi
+
+# Start the real NeoForge client before polling the dedicated server for its
+# login. The client probe waits for the server-provisioned book and Zombie,
+# while this script grants permissions and provisions the account after join.
+timeout --signal=INT --kill-after=20s 240s \
+  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
+  JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.connectedClientTest=true" \
+  ./gradlew runClient --no-daemon --console=plain \
+    --args="--username FFTestClient --server 127.0.0.1 --port 25565" \
+    >"$CLIENT_CONSOLE" 2>&1 &
+CLIENT_PID=$!
+
+python3 - <<'PY'
+import socket, struct, time
+host, port, password = "127.0.0.1", 25575, "ff-connected-client"
+
+def exact(sock, size):
+    data = bytearray()
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk: raise RuntimeError("RCON socket closed")
+        data.extend(chunk)
+    return bytes(data)
+
+def recv(sock):
+    length = struct.unpack("<i", exact(sock, 4))[0]
+    payload = exact(sock, length)
+    rid, kind = struct.unpack("<ii", payload[:8])
+    return rid, kind, payload[8:-2].decode("utf-8", "replace")
+
+def send(sock, rid, kind, command):
+    body = command.encode() + b"\0\0"
+    payload = struct.pack("<ii", rid, kind) + body
+    sock.sendall(struct.pack("<i", len(payload)) + payload)
+
+sock = socket.create_connection((host, port), timeout=10)
+sock.settimeout(20)
+send(sock, 11, 3, password)
+auth_id, _, _ = recv(sock)
+if auth_id != 11: raise SystemExit("Connected-client RCON authentication failed")
+rid = 12
+def command(cmd):
+    global rid
+    current = rid; rid += 1
+    send(sock, current, 2, cmd)
+    response_id, _, response = recv(sock)
+    if response_id != current: raise SystemExit(f"RCON response mismatch for {cmd!r}")
+    response = response.strip()
+    print(f"RCON {cmd}: {response}")
+    return response
+
 print("Waiting for real offline-mode client FFTestClient...")
 deadline = time.time() + 180
 while time.time() < deadline:
@@ -125,23 +183,10 @@ command("item replace entity FFTestClient weapon.mainhand with freakyfriday:book
 sock.close()
 PY
 
-if ! command -v xvfb-run >/dev/null 2>&1; then
-  echo "xvfb-run is required for the connected-client integration test."
-  exit 1
-fi
-
-# This is a real NeoForge client connection, not a title-screen launch. The
-# test probe is opt-in and stops the game only after actual book selection,
-# client camera transition, routed look, real input-driven Mob movement and
-# the ordinary reverse command have all been observed.
+# The actual client must self-terminate only after the connected possession
+# probe has completed its ordinary book selection, body actions, movement and
+# reversal. A launch without the explicit PASS marker is not accepted.
 set +e
-timeout --signal=INT --kill-after=20s 240s \
-  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
-  JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.connectedClientTest=true" \
-  ./gradlew runClient --no-daemon --console=plain \
-    --args="--username FFTestClient --server 127.0.0.1 --port 25565" \
-    >"$CLIENT_CONSOLE" 2>&1 &
-CLIENT_PID=$!
 wait "$CLIENT_PID"
 CLIENT_STATUS=$?
 set -e
