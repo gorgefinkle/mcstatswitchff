@@ -96,6 +96,12 @@ assert '--args=' not in connected_test
 assert 'ensure_client_alive()' in connected_test
 assert "Path(f'/proc/{client_pid}/stat')" in connected_test
 assert "stat[2] in ('Z', 'X')" in connected_test
+initial_rcon_setup = connected_test.split('CLIENT_PID=$!', 1)[0]
+post_launch_rcon = connected_test.split('CLIENT_PID=$!', 1)[1]
+assert 'ensure_client_alive' not in initial_rcon_setup
+assert 'FF_CLIENT_PID="$CLIENT_PID" FF_CLIENT_CONSOLE="$CLIENT_CONSOLE" python3' in post_launch_rcon
+assert 'def ensure_client_alive():' in post_launch_rcon
+assert post_launch_rcon.index('    ensure_client_alive()') < post_launch_rcon.index('response = command("list")')
 assert 'minecraft:zombie' in connected_test and 'minecraft:cow' in connected_test
 assert connected_test.index('CLIENT_PID=$!') < connected_test.index('print("Waiting for real offline-mode client FFTestClient...")')
 assert connected_test.index('wait "$CLIENT_PID"') > connected_test.index('FFTestClient did not join the dedicated server.')
