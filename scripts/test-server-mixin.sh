@@ -143,7 +143,7 @@ def command_until(value, predicate, attempts=40, interval=0.25):
         f"Timed out waiting for RCON command to succeed: {value!r}; last response={last!r}"
     )
 
-command("forceload add 0 0 32 0")
+command("forceload add -16 0 32 0")
 command("fill -16 79 -16 32 79 16 minecraft:stone")
 command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
