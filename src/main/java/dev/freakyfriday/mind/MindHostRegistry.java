@@ -84,7 +84,13 @@ public final class MindHostRegistry {
         UUID bodyId = physicalBody.getUUID();
         UUID controllerId = MindBodyBindings.controllerForBody(bodyId);
         if (bodyId.equals(controllerId)) {
+            Vec3 positionBeforeTick = physicalBody.position();
             physicalBody.tick();
+            // Keep the facing probe current after a controller is returned to
+            // its own body; otherwise reversal could reuse the last swapped
+            // recipient's body-facing sample.
+            DebugPlayerPossession.recordBodyFacing(
+                physicalBody, physicalBody, physicalBody.position().subtract(positionBeforeTick));
             return;
         }
 
