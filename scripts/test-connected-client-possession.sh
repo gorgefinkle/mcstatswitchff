@@ -114,6 +114,29 @@ if ! command -v xvfb-run >/dev/null 2>&1; then
   exit 1
 fi
 
+# Materialize and inspect ModDevGradle's generated program-argument file
+# before launching the graphical process. This catches run-model configuration
+# drift instead of timing out while the client silently idles at the title screen.
+./gradlew -PffConnectedClientTest=true prepareClientRun --no-daemon --console=plain
+python3 - <<'PY'
+from pathlib import Path
+
+matches = []
+for path in Path("build").rglob("*programArgs*"):
+    if not path.is_file():
+        continue
+    content = path.read_text(errors="replace")
+    if "--quickPlayMultiplayer" in content or "--server" in content or "--port" in content:
+        print(f"Generated program arguments ({path}):")
+        print(content)
+        matches.append((path, content))
+if not any("--quickPlayMultiplayer" in content and "127.0.0.1:25565" in content
+           for _, content in matches):
+    raise SystemExit("Client run argument file is missing --quickPlayMultiplayer 127.0.0.1:25565")
+if any("--server" in content or "--port" in content for _, content in matches):
+    raise SystemExit("Client run argument file still contains removed --server/--port arguments")
+PY
+
 # Start the real NeoForge client before polling the dedicated server for its
 # login. The client probe waits for the server-provisioned book and Zombie,
 # while this script grants permissions and provisions the account after join.
