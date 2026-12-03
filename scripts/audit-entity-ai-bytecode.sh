@@ -83,7 +83,7 @@ for class in \
   net.minecraft.client.quickplay.QuickPlay \
   'net.minecraft.client.main.GameConfig$QuickPlayMultiplayerData' \
   'net.minecraft.client.main.GameConfig$QuickPlayVariant' \
-  net.minecraft.client.multiplayer.ServerAddress \
+  net.minecraft.client.multiplayer.resolver.ServerAddress \
   net.minecraft.client.gui.screens.ConnectScreen \
   net.minecraft.client.multiplayer.ServerData \
   net.minecraft.client.renderer.entity.EntityRenderDispatcher \
