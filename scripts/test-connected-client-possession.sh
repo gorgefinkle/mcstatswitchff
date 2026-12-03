@@ -59,18 +59,8 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
-FF_CLIENT_PID="$CLIENT_PID" FF_CLIENT_CONSOLE="$CLIENT_CONSOLE" python3 - <<'PY'
-import os, socket, struct, time
-from pathlib import Path
-client_pid = int(os.environ['FF_CLIENT_PID'])
-client_console = Path(os.environ['FF_CLIENT_CONSOLE'])
-def ensure_client_alive():
-    try:
-        stat = Path(f'/proc/{client_pid}/stat').read_text().split()
-    except FileNotFoundError:
-        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
-    if len(stat) > 2 and stat[2] in ('Z', 'X'):
-        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
+python3 - <<'PY'
+import socket, struct, time
 host, port, password = "127.0.0.1", 25575, "ff-connected-client"
 
 def exact(sock, size):
@@ -134,8 +124,18 @@ timeout --signal=INT --kill-after=20s 240s \
     >"$CLIENT_CONSOLE" 2>&1 &
 CLIENT_PID=$!
 
-python3 - <<'PY'
-import socket, struct, time
+FF_CLIENT_PID="$CLIENT_PID" FF_CLIENT_CONSOLE="$CLIENT_CONSOLE" python3 - <<'PY'
+import os, socket, struct, time
+from pathlib import Path
+client_pid = int(os.environ['FF_CLIENT_PID'])
+client_console = Path(os.environ['FF_CLIENT_CONSOLE'])
+def ensure_client_alive():
+    try:
+        stat = Path(f'/proc/{client_pid}/stat').read_text().split()
+    except FileNotFoundError:
+        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
+    if len(stat) > 2 and stat[2] in ('Z', 'X'):
+        raise SystemExit('NeoForge client launcher exited before FFTestClient joined.\\n' + client_console.read_text(errors='replace')[-12000:])
 host, port, password = "127.0.0.1", 25575, "ff-connected-client"
 
 def exact(sock, size):
