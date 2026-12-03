@@ -343,6 +343,12 @@ assert 'world_delta >= minimum_ticks and min(entity_deltas) >= minimum_ticks' in
 assert '(0, 1, "Villager mind on Zombie body")' in server_smoke
 assert '(1, 0, "Zombie mind on Villager body")' in server_smoke
 assert 'controller_delta[controller_index] != entity_delta[body_index]' in server_smoke
+ff_commands = (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'Commands.literal("debug-ai-test-pair-status")' in ff_commands
+assert 'aiTestPairStatus(first) + " || " + aiTestPairStatus(second)' in ff_commands
+assert 'freakyfriday debug-ai-test-pair-status' in server_smoke
+assert 'parse_ai_sample(parts[0], include_traces=False)' in server_smoke
+assert 'pair[0]["worldTick"] != pair[1]["worldTick"]' in server_smoke
 assert 'expected_physical = entity_delta[index] if reciprocal_swap else 0' in server_smoke
 assert 'reciprocal_swap=True' in server_smoke
 assert 'reciprocal_swap=False' in server_smoke
