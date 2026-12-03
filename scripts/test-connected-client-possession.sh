@@ -141,7 +141,7 @@ PY
 # login. The client probe waits for the server-provisioned book and Zombie,
 # while this script grants permissions and provisions the account after join.
 timeout --signal=INT --kill-after=20s 240s \
-  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 \
+  xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 ALSOFT_DRIVERS=null ALSOFT_LOGLEVEL=3 \
   JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.connectedClientTest=true" \
   ./gradlew -PffConnectedClientTest=true runClient --no-daemon --console=plain \
     >"$CLIENT_CONSOLE" 2>&1 &
