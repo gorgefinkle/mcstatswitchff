@@ -145,17 +145,25 @@ def command_until(value, predicate, attempts=40, interval=0.25):
 
 command("forceload add -16 0 32 0")
 command("fill -16 79 -16 32 79 16 minecraft:stone")
+# Clear five full blocks of headroom so this fixture never inherits random
+# terrain/building collision from the generated spawn chunks.
+command("fill -16 80 -16 32 84 16 minecraft:air")
 command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
-command("summon minecraft:bat 24 80 0")
+command('summon minecraft:bat 24 80 0 {NoAI:1b}')
+bat_tag_response = command(
+    'tag @e[type=minecraft:bat,x=24,y=80,z=0,distance=..2,limit=1] add ff_bat_possession_test'
+)
+if "Added tag ff_bat_possession_test" not in bat_tag_response:
+    raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
 command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
 command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
 creeper_selector = "@e[type=minecraft:creeper,limit=1]"
-bat_selector = "@e[type=minecraft:bat,x=24,y=80,z=0,distance=..16,limit=1]"
+bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
 
@@ -635,6 +643,9 @@ print("PASS live ServerPlayer possession cleanup: account camera and controller 
 # A Bat has a species-specific resting flag and flight logic. Possessing one
 # must release its native resting state and let the generic input bridge drive
 # real vertical movement, not merely recognize a flight-capable controller.
+bat_ai_response = command(f"data merge entity {bat_selector} {{NoAI:0b}}")
+if "Modified entity data" not in bat_ai_response and "No changes" not in bat_ai_response:
+    raise SystemExit(f"Could not enable the isolated Bat before its flight test: {bat_ai_response!r}")
 bat_possess_response = command(f"freakyfriday debug-player-possess {bat_selector}")
 if "DEBUG ServerPlayer fixture failed" in bat_possess_response:
     raise SystemExit(f"Bat possession fixture failed: {bat_possess_response!r}")
