@@ -65,7 +65,6 @@ public final class DebugPlayerPossession {
     private static final Map<UUID, java.util.ArrayDeque<String>> NATIVE_ENTITY_MOVE = new HashMap<>();
     private static final Map<UUID, Integer> NATIVE_BODY_FACING_MOVING_TICKS = new HashMap<>();
     private static final Map<UUID, Double> NATIVE_BODY_FACING_LATEST_DOT = new HashMap<>();
-    private static final java.util.Set<UUID> NATIVE_BODY_FACING_INVALID = new java.util.HashSet<>();
     private static final java.util.Set<UUID> NATIVE_GOAL_WATCH = new java.util.HashSet<>();
     private static volatile float LAST_CONTROLLER_XXA;
     private static volatile float LAST_CONTROLLER_YYA;
@@ -112,7 +111,6 @@ public final class DebugPlayerPossession {
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.put(id, 0);
         NATIVE_BODY_FACING_LATEST_DOT.remove(id);
-        NATIVE_BODY_FACING_INVALID.remove(id);
     }
 
     public static boolean isNativeGoalWatchEnabled(Mob controller) {
@@ -240,7 +238,6 @@ public final class DebugPlayerPossession {
             // Keep any transient misalignment in the historical trace, but let
             // current acceptance reflect the latest movement after the body
             // has had a chance to turn from its previous orientation.
-            if (facingDot < 0.90) NATIVE_BODY_FACING_INVALID.add(controllerId);
         }
 
         // Retain only the actual misaligned movement ticks. These samples let
@@ -582,7 +579,6 @@ public final class DebugPlayerPossession {
         NATIVE_MOVEMENT_TRANSLATION.remove(id);
         NATIVE_ENTITY_MOVE.remove(id);
         NATIVE_BODY_FACING_MOVING_TICKS.remove(id);
-        NATIVE_BODY_FACING_INVALID.remove(id);
     }
 
     private record Session(ServerPlayer account, ServerPlayer player, Mob npcBody,
