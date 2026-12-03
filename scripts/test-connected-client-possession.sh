@@ -59,6 +59,7 @@ if [[ "$ready" -ne 1 ]]; then
   exit 1
 fi
 
+python3 - <<'PY'
 import socket, struct, time
 host, port, password = "127.0.0.1", 25575, "ff-connected-client"
 
@@ -174,7 +175,7 @@ else:
     raise SystemExit("FFTestClient did not join the dedicated server.")
 # The real interaction and self-selection flow is permission-gated. Grant the
 # dedicated test account operator permission after it joins, then let the
-# server propagate the updated command tree before the client starts the probe.
+# server propagate the updated command tree before the client probe continues.
 command("op FFTestClient")
 time.sleep(1.0)
 command("tp FFTestClient 0 80 0")
