@@ -73,6 +73,13 @@ for class in \
   net.minecraft.client.multiplayer.ClientPacketListener \
   net.minecraft.client.multiplayer.ClientLevel \
   net.minecraft.client.Minecraft \
+  net.minecraft.client.gui.Gui \
+  net.minecraft.client.GameLoadCookie \
+  net.minecraft.client.main.Main \
+  net.minecraft.client.main.GameConfig \
+  'net.minecraft.client.main.GameConfig$QuickPlayData' \
+  net.minecraft.client.gui.screens.LoadingOverlay \
+  net.minecraft.client.quickplay.QuickPlayLog \
   net.minecraft.client.renderer.entity.EntityRenderDispatcher \
   net.minecraft.client.renderer.entity.LivingEntityRenderer \
   net.minecraft.network.protocol.game.ClientboundSetCameraPacket \
