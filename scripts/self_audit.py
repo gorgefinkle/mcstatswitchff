@@ -343,6 +343,9 @@ assert 'chickenVelocityAfterExchange.z - chickenVelocityBeforeExchange.z' in vel
 assert 'zombieVelocityAfterExchange.x - zombieVelocityBeforeExchange.x' in velocity_fixture
 assert 'zombieVelocityAfterExchange.y - zombieVelocityBeforeExchange.y' in velocity_fixture
 assert 'zombieVelocityAfterExchange.z - zombieVelocityBeforeExchange.z' in velocity_fixture
+assert velocity_fixture.index('Resolved physical velocity changed across controller exchange') < velocity_fixture.index('chickenMind.setDeltaMovement(Vec3.ZERO)')
+assert velocity_fixture.index('chickenMind.setDeltaMovement(Vec3.ZERO)') < velocity_fixture.index('for (int tick = 0; tick < 100; tick++)')
+assert 'zombieBody.setDeltaMovement(Vec3.ZERO)' in velocity_fixture
 assert '+ " originalAccountRestored=" + originalRestored' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'exchangeMobControllers(first, second);' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'Outgoing movement axes leaked across exchange' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
