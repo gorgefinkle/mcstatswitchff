@@ -39,7 +39,20 @@ neoForge {
     version = profile.getProperty('neo_version')
     validateAccessTransformers = true
     runs {
-        client { client(); gameDirectory = project.file('runs/client') }
+        client {
+            client()
+            gameDirectory = project.file('runs/client')
+            // ModDevGradle run arguments are configured on the run model,
+            // not forwarded through Gradle's application --args switch.
+            // Keep the ordinary runClient profile unchanged outside CI.
+            if (project.providers.gradleProperty('ffConnectedClientTest').isPresent()) {
+                programArguments = [
+                    '--username', 'FFTestClient',
+                    '--server', '127.0.0.1',
+                    '--port', '25565'
+                ]
+            }
+        }
         server { server(); gameDirectory = project.file('runs/server'); programArgument '--nogui' }
     }
     mods { freakyfriday { sourceSet(sourceSets.main) } }
