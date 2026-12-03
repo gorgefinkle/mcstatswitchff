@@ -435,6 +435,7 @@ assert 'nativeBodyFacingState' in (root/'src/main/java/dev/freakyfriday/mind/Deb
 assert 'nativeBodyFacingValid' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 body_facing = (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'NATIVE_BODY_FACING_LATEST_DOT.put(controllerId, facingDot)' in body_facing
+assert 'NATIVE_BODY_FACING_LATEST_DOT.remove(id)' in body_facing
 assert 'latestDot != null && latestDot >= 0.90' in body_facing
 assert 'NATIVE_BODY_FACING_INVALID' not in body_facing
 assert 'lastEndReason' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
