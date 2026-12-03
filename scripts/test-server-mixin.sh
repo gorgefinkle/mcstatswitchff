@@ -152,8 +152,11 @@ command("time set midnight")
 command("summon minecraft:zombie 0 80 0")
 command("summon minecraft:creeper 3 80 0")
 command('summon minecraft:bat 24 80 0 {NoAI:1b}')
+# Let the summon become selector-visible while NoAI keeps the test Bat
+# stationary. The type-only selector avoids fragile position-filter semantics.
+time.sleep(0.25)
 bat_tag_response = command(
-    'tag @e[type=minecraft:bat,x=24,y=80,z=0,sort=nearest,limit=1] add ff_bat_possession_test'
+    'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test'
 )
 if "Added tag ff_bat_possession_test" not in bat_tag_response:
     raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
