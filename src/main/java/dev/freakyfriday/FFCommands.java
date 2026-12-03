@@ -354,7 +354,7 @@ public final class FFCommands {
                         String result = aiTestPairStatus(first) + " || " + aiTestPairStatus(second);
                         ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                         return 1;
-                    })))
+                    }))))
             .then(Commands.literal("debug-exchange-zombie-creeper-loaded")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .executes(ctx -> {
