@@ -158,7 +158,7 @@ time.sleep(0.25)
 bat_tag_response = command(
     'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test'
 )
-if "Added tag ff_bat_possession_test" not in bat_tag_response:
+if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not in bat_tag_response:
     raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
 command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
 command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
