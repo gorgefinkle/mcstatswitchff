@@ -92,6 +92,9 @@ assert "providers.gradleProperty('ffConnectedClientTest')" in build_source
 assert "'--username', 'FFTestClient'" in build_source
 assert "'--quickPlayMultiplayer', '127.0.0.1:25565'" in build_source
 assert "'--server'" not in build_source and "'--port'" not in build_source
+assert 'rglob("*ProgramArgs*")' in connected_test
+assert 'rglob("*programArgs*")' not in connected_test
+assert 'prepareClientRun' in connected_test
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
 assert '--args=' not in connected_test
