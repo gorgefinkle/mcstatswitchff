@@ -485,6 +485,11 @@ for probe_mixin in ('ClientGameLoadProbeMixin','QuickPlayConnectProbeMixin','Qui
     assert (root/f'src/main/java/dev/freakyfriday/mixin/{probe_mixin}.java').exists()
 probe_sources = '\\n'.join((root/f'src/main/java/dev/freakyfriday/mixin/{name}.java').read_text()
                             for name in ('ClientGameLoadProbeMixin','QuickPlayConnectProbeMixin','QuickPlayConnectScreenProbeMixin'))
+stub_harness = (root/'scripts/test-minecraft-stubs.py').read_text()
+for client_probe in ('ClientGameLoadProbeMixin.java','QuickPlayConnectProbeMixin.java',
+                     'QuickPlayConnectScreenProbeMixin.java'):
+    assert client_probe in stub_harness and 'real_api_only' in stub_harness
+
 for marker in ('onGameLoadFinished','QuickPlay.connect','ConnectScreen.startConnecting',
                'freakyfriday.ci.connectedClientTest','[FreakyFriday CI]'):
     assert marker in probe_sources, f'Quick Play probe missing diagnostic marker: {marker}'
