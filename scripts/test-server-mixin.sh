@@ -361,7 +361,7 @@ def parse_ai_sample(response, include_traces=True):
                 raise SystemExit(f"Missing trace terminator {next_name} after {name}: {response!r}")
             fields[name] = response[trace_start:trace_end].strip()
     else:
-        match = re.search(r"\\bmoveFacingFirstInvalid=([^ ]+)", response)
+        match = re.search(r"\bmoveFacingFirstInvalid=([^ ]+)", response)
         if not match:
             raise SystemExit(f"Missing moveFacingFirstInvalid in paired AI/body diagnostic: {response!r}")
         fields["moveFacingFirstInvalid"] = match.group(1)
