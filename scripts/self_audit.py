@@ -170,6 +170,8 @@ creeper_probe_block=creeper_probe_source.split('Commands.literal("debug-creeper-
 for marker in ('creeperDispatchProbe=0.14.42','controllerDispatches','assignedBodyTicks','lastDispatchResult'):
     assert marker in creeper_probe_block, f'Creeper dispatch diagnostic missing from its live command handler: {marker}'
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
+assert 'summon minecraft:bat 24 80 0 {Tags:["ff_bat_possession_test"]}' in control_test
+assert 'bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
 assert 'lambda response: "DEBUG creeperDispatchProbe=0.14.42 progress=" in response' in control_test
 assert 'debug-exchange-with-control-probe' in control_test
