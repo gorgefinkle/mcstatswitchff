@@ -318,51 +318,73 @@ command_until(
 
 import re
 
-def ai_sample(selector):
-    response = command(f"freakyfriday debug-ai-test-status {selector}")
+def parse_ai_sample(response, include_traces=True):
     fields = {}
     for name in ("entityTicks", "worldTick", "controllerMobTicks", "physicalAiSteps", "aiPhases", "forwardGoalTicks"):
-        match = re.search(rf"\b{name}=(-?[0-9]+)", response)
+        match = re.search(rf"\\b{name}=(-?[0-9]+)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = int(match.group(1))
     for name in ("x", "y", "z", "yaw", "headYaw", "bodyYaw", "vx", "vy", "vz", "health"):
-        match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
+        match = re.search(rf"\\b{name}=(-?[0-9]+(?:\\.[0-9]+)?)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
     for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision",
                  "alive", "removed", "moveControlFacingValid", "bodyFacingValid"):
-        match = re.search(rf"\b{name}=(true|false)", response)
+        match = re.search(rf"\\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
 
     # Traces are diagnostic strings and may contain embedded '=' characters.
-    # Bound each one by the next explicitly emitted status key.
-    trace_fields = (
-        ("moveFacingFirstInvalid", "aiPipeline"),
-        ("aiPipeline", "moveControlTrace"),
-        ("moveControlTrace", "moveFacingTrace"),
-        ("moveFacingTrace", "lookControlTrace"),
-        ("lookControlTrace", "bodyFacingTrace"),
-        ("bodyFacingTrace", "entityMoveTrace"),
-        ("entityMoveTrace", None),
-    )
-    for name, next_name in trace_fields:
-        marker = f" {name}="
-        start = response.find(marker)
-        if start < 0:
-            raise SystemExit(f"Missing {name} trace in AI/body diagnostic: {response!r}")
-        start += len(marker)
-        end = len(response) if next_name is None else response.find(f" {next_name}=", start)
-        if end < 0:
-            raise SystemExit(f"Missing trace terminator {next_name} after {name}: {response!r}")
-        fields[name] = response[start:end].strip()
+    # Atomic pair snapshots omit the long trace strings to keep the RCON packet
+    # compact; fetch a full single-body snapshot only when a facing check fails.
+    if include_traces:
+        trace_fields = (
+            ("moveFacingFirstInvalid", "aiPipeline"),
+            ("aiPipeline", "moveControlTrace"),
+            ("moveControlTrace", "moveFacingTrace"),
+            ("moveFacingTrace", "lookControlTrace"),
+            ("lookControlTrace", "bodyFacingTrace"),
+            ("bodyFacingTrace", "entityMoveTrace"),
+            ("entityMoveTrace", None),
+        )
+        for name, next_name in trace_fields:
+            marker = f" {name}="
+            trace_start = response.find(marker)
+            if trace_start < 0:
+                raise SystemExit(f"Missing {name} trace in AI/body diagnostic: {response!r}")
+            trace_start += len(marker)
+            trace_end = len(response) if next_name is None else response.find(f" {next_name}=", trace_start)
+            if trace_end < 0:
+                raise SystemExit(f"Missing trace terminator {next_name} after {name}: {response!r}")
+            fields[name] = response[trace_start:trace_end].strip()
+    else:
+        match = re.search(r"\\bmoveFacingFirstInvalid=([^ ]+)", response)
+        if not match:
+            raise SystemExit(f"Missing moveFacingFirstInvalid in paired AI/body diagnostic: {response!r}")
+        fields["moveFacingFirstInvalid"] = match.group(1)
     return fields
 
+def ai_sample(selector):
+    return parse_ai_sample(command(f"freakyfriday debug-ai-test-status {selector}"))
+
 def ai_pair_sample():
-    return ai_sample(ai_test_villager_selector), ai_sample(ai_test_zombie_selector)
+    response = command(
+        f"freakyfriday debug-ai-test-pair-status {ai_test_villager_selector} {ai_test_zombie_selector}"
+    )
+    parts = response.split(" || ")
+    if len(parts) != 2:
+        raise SystemExit(f"Expected one atomic paired AI/body snapshot, got: {response!r}")
+    pair = (parse_ai_sample(parts[0], include_traces=False),
+            parse_ai_sample(parts[1], include_traces=False))
+    if pair[0]["worldTick"] != pair[1]["worldTick"]:
+        raise SystemExit(
+            "Paired AI/body diagnostics were not captured in one world tick: "
+            f"Villager={pair[0]['worldTick']} Zombie={pair[1]['worldTick']}"
+        )
+    return pair
 
 def ai_pair_after_ticks(before, label, minimum_ticks=12, attempts=140):
     last = before
@@ -461,19 +483,23 @@ def assert_facing_east(sample, label):
     if difference > 35.0:
         raise SystemExit(f"{label}: receiving body did not turn toward its eastward movement target; yaw={yaw:.1f}")
 
-def assert_native_control_facing(controller_sample, label):
+def assert_native_control_facing(controller_sample, label, selector):
+    if controller_sample["moveControlFacingValid"] and controller_sample["bodyFacingValid"]:
+        return
+    # Only fetch the verbose trace when the compact atomic snapshot finds a
+    # real failure. This leaves successful pair snapshots small and tick-atomic.
+    detail = ai_sample(selector)
     if not controller_sample["moveControlFacingValid"]:
         raise SystemExit(
             f"{label}: MoveControl body yaw did not face its native MOVE_TO waypoint; "
             f"firstInvalid={controller_sample['moveFacingFirstInvalid']} "
-            f"trace={controller_sample['moveFacingTrace']}"
+            f"trace={detail['moveFacingTrace']}"
         )
-    if not controller_sample["bodyFacingValid"]:
-        raise SystemExit(
-            f"{label}: resolved physical-body yaw did not face its movement; "
-            f"bodyTrace={controller_sample['bodyFacingTrace']} "
-            f"moveTrace={controller_sample['entityMoveTrace']}"
-        )
+    raise SystemExit(
+        f"{label}: resolved physical-body yaw did not face its movement; "
+        f"bodyTrace={detail['bodyFacingTrace']} "
+        f"moveTrace={detail['entityMoveTrace']}"
+    )
 
 ai_exchange_command = f"freakyfriday debug-exchange-with-control-probe {ai_test_villager_selector} {ai_test_zombie_selector}"
 def exchange_and_assert_controls_cleared(label):
@@ -503,7 +529,7 @@ zombie_body_delta = swapped_after[1]["x"] - swapped_before[1]["x"]
 if villager_body_delta < 0.25:
     raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
 assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
-assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager body")
+assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager body", ai_test_zombie_selector)
 # The Zombie body now belongs to the Villager's native Brain. Its natural
 # movement is valid; it must be judged by the Villager controller counters,
 # not incorrectly required to remain stationary.
@@ -518,7 +544,7 @@ zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
 if zombie_reverse_delta < 0.25:
     raise SystemExit(f"Reversed Zombie mind failed to move its restored Zombie body: {zombie_reverse_delta:.3f}")
 assert_facing_east(reverse_after[1], "Zombie body after reversal")
-assert_native_control_facing(reverse_after[1], "Zombie mind after reversal")
+assert_native_control_facing(reverse_after[1], "Zombie mind after reversal", ai_test_zombie_selector)
 # After reversal the Villager body again belongs to its own Brain. It may
 # move naturally; the crosswise controller/tick checks above verify ownership.
 print(
