@@ -321,18 +321,18 @@ import re
 def parse_ai_sample(response, include_traces=True):
     fields = {}
     for name in ("entityTicks", "worldTick", "controllerMobTicks", "physicalAiSteps", "aiPhases", "forwardGoalTicks"):
-        match = re.search(rf"\\b{name}=(-?[0-9]+)", response)
+        match = re.search(rf"\b{name}=(-?[0-9]+)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = int(match.group(1))
     for name in ("x", "y", "z", "yaw", "headYaw", "bodyYaw", "vx", "vy", "vz", "health"):
-        match = re.search(rf"\\b{name}=(-?[0-9]+(?:\\.[0-9]+)?)", response)
+        match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
     for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision",
                  "alive", "removed", "moveControlFacingValid", "bodyFacingValid"):
-        match = re.search(rf"\\b{name}=(true|false)", response)
+        match = re.search(rf"\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
