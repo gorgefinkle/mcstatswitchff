@@ -480,6 +480,14 @@ assert 'EntityRemovalInvoker' in mixin_config['mixins']
 assert 'ServerPlayerSurrogateInventoryMixin' in mixin_config['mixins']
 assert (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerSurrogateInventoryMixin.java').exists()
 assert 'InventoryScreenPossessionPreviewMixin' in mixin_config['client']
+for probe_mixin in ('ClientGameLoadProbeMixin','QuickPlayConnectProbeMixin','QuickPlayConnectScreenProbeMixin'):
+    assert probe_mixin in mixin_config['client'], f'CI Quick Play probe not registered: {probe_mixin}'
+    assert (root/f'src/main/java/dev/freakyfriday/mixin/{probe_mixin}.java').exists()
+probe_sources = '\\n'.join((root/f'src/main/java/dev/freakyfriday/mixin/{name}.java').read_text()
+                            for name in ('ClientGameLoadProbeMixin','QuickPlayConnectProbeMixin','QuickPlayConnectScreenProbeMixin'))
+for marker in ('onGameLoadFinished','QuickPlay.connect','ConnectScreen.startConnecting',
+               'freakyfriday.ci.connectedClientTest','[FreakyFriday CI]'):
+    assert marker in probe_sources, f'Quick Play probe missing diagnostic marker: {marker}'
 assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
 assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
