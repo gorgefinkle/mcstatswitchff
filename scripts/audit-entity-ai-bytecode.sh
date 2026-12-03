@@ -80,6 +80,12 @@ for class in \
   'net.minecraft.client.main.GameConfig$QuickPlayData' \
   net.minecraft.client.gui.screens.LoadingOverlay \
   net.minecraft.client.quickplay.QuickPlayLog \
+  net.minecraft.client.quickplay.QuickPlay \
+  'net.minecraft.client.main.GameConfig$QuickPlayMultiplayerData' \
+  'net.minecraft.client.main.GameConfig$QuickPlayVariant' \
+  net.minecraft.client.multiplayer.ServerAddress \
+  net.minecraft.client.gui.screens.ConnectScreen \
+  net.minecraft.client.multiplayer.ServerData \
   net.minecraft.client.renderer.entity.EntityRenderDispatcher \
   net.minecraft.client.renderer.entity.LivingEntityRenderer \
   net.minecraft.network.protocol.game.ClientboundSetCameraPacket \
