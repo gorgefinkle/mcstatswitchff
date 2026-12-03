@@ -44,6 +44,40 @@ public final class FFCommands {
             .toList();
     }
 
+    /**
+     * Compact paired status used for atomic counter sampling. Keep this payload
+     * deliberately small so one RCON response can describe both bodies without
+     * truncation; verbose traces remain available through debug-ai-test-status.
+     */
+    private static String aiTestPairStatus(Mob mob) {
+        var velocity = mob.getDeltaMovement();
+        return "DEBUG aiTest uuid=" + mob.getUUID()
+            + " type=" + mob.getType()
+            + " entityTicks=" + mob.tickCount
+            + " worldTick=" + mob.level().getGameTime()
+            + " x=" + mob.getX() + " y=" + mob.getY() + " z=" + mob.getZ()
+            + " yaw=" + mob.getYRot() + " headYaw=" + mob.getYHeadRot()
+            + " bodyYaw=" + mob.yBodyRot
+            + " vx=" + velocity.x + " vy=" + velocity.y + " vz=" + velocity.z
+            + " noGravity=" + mob.isNoGravity()
+            + " onGround=" + mob.onGround()
+            + " horizontalCollision=" + mob.horizontalCollision
+            + " verticalCollision=" + mob.verticalCollision
+            + " moveWanted=" + mob.getMoveControl().hasWanted()
+            + " jumping=" + mob.isJumping()
+            + " lookTarget=" + mob.getLookControl().isLookingAtTarget()
+            + " health=" + mob.getHealth()
+            + " alive=" + mob.isAlive()
+            + " removed=" + mob.isRemoved()
+            + " controllerMobTicks=" + MindHostRegistry.debugMobTickCount(mob)
+            + " aiPhases=" + MindHostRegistry.debugAiPhaseCount(mob)
+            + " physicalAiSteps=" + MindHostRegistry.debugPhysicalAiStepCount(mob)
+            + " forwardGoalTicks=" + MindHostRegistry.debugForwardMovementGoalTicks(mob)
+            + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
+            + " bodyFacingValid=" + DebugPlayerPossession.nativeBodyFacingValid(mob)
+            + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob);
+    }
+
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         event.getDispatcher().register(Commands.literal("freakyfriday")
@@ -306,6 +340,21 @@ public final class FFCommands {
                             + " entityMoveTrace=" + DebugPlayerPossession.nativeEntityMoveTranslationState(mob)), true);
                     return 1;
                 })))
+            .then(Commands.literal("debug-ai-test-pair-status")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("first", EntityArgument.entity())
+                    .then(Commands.argument("second", EntityArgument.entity()).executes(ctx -> {
+                        Entity firstEntity = EntityArgument.getEntity(ctx, "first");
+                        Entity secondEntity = EntityArgument.getEntity(ctx, "second");
+                        if (!(firstEntity instanceof Mob first) || !(secondEntity instanceof Mob second)) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                "AI test paired status requires two Mob entities."));
+                            return 0;
+                        }
+                        String result = aiTestPairStatus(first) + " || " + aiTestPairStatus(second);
+                        ctx.getSource().sendSuccess(() -> Component.literal(result), true);
+                        return 1;
+                    })))
             .then(Commands.literal("debug-exchange-zombie-creeper-loaded")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .executes(ctx -> {
