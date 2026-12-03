@@ -95,6 +95,8 @@ assert "'--server'" not in build_source and "'--port'" not in build_source
 assert 'rglob("*ProgramArgs*")' in connected_test
 assert 'rglob("*programArgs*")' not in connected_test
 assert 'prepareClientRun' in connected_test
+assert 'ALSOFT_DRIVERS=null' in connected_test
+assert 'ALSOFT_LOGLEVEL=3' in connected_test
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
 assert '--args=' not in connected_test
