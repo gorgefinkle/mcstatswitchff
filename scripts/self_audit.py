@@ -349,6 +349,7 @@ assert 'aiTestPairStatus(first) + " || " + aiTestPairStatus(second)' in ff_comma
 assert 'freakyfriday debug-ai-test-pair-status' in server_smoke
 assert 'parse_ai_sample(parts[0], include_traces=False)' in server_smoke
 assert 'pair[0]["worldTick"] != pair[1]["worldTick"]' in server_smoke
+assert 'command("forceload add -16 0 32 0")' in server_smoke
 assert r'rf"\b{name}=(-?[0-9]+)"' in server_smoke
 assert r'rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)"' in server_smoke
 assert r'r"\bmoveFacingFirstInvalid=([^ ]+)"' in server_smoke
