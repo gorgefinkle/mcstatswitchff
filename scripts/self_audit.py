@@ -97,6 +97,15 @@ assert 'rglob("*programArgs*")' not in connected_test
 assert 'prepareClientRun' in connected_test
 assert 'ALSOFT_DRIVERS=null' in connected_test
 assert 'ALSOFT_LOGLEVEL=3' in connected_test
+bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
+for quickplay_class in ('net.minecraft.client.gui.Gui',
+                        'net.minecraft.client.GameLoadCookie',
+                        'net.minecraft.client.main.Main',
+                        'net.minecraft.client.main.GameConfig',
+                        'net.minecraft.client.main.GameConfig$QuickPlayData',
+                        'net.minecraft.client.gui.screens.LoadingOverlay',
+                        'net.minecraft.client.quickplay.QuickPlayLog'):
+    assert quickplay_class in bytecode_audit, f'missing Quick Play startup bytecode dump: {quickplay_class}'
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
 assert '--args=' not in connected_test
