@@ -431,6 +431,7 @@ assert 'InventoryScreenPossessionPreviewMixin' in mixin_config['client']
 assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
 assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert 'recordBodyFacing(\n                physicalBody, physicalBody, physicalBody.position().subtract(positionBeforeTick))' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'nativeBodyFacingState' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'nativeBodyFacingValid' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 body_facing = (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
