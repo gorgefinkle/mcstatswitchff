@@ -87,6 +87,15 @@ assert 'build/libs/*.jar' not in workflow_source, 'CI must not publish test JAR 
 assert 'freakyfriday-mc26.2-failure-diagnostics' in workflow_source
 connected_test = (root/'scripts/test-connected-client-possession.sh').read_text()
 connected_probe = (root/'src/main/java/dev/freakyfriday/ConnectedPossessionProbe.java').read_text()
+build_source = (root/'build.gradle').read_text()
+assert "providers.gradleProperty('ffConnectedClientTest')" in build_source
+assert "'--username', 'FFTestClient'" in build_source
+assert "programArguments = [" in build_source
+assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
+assert '--args=' not in connected_test
+assert 'ensure_client_alive()' in connected_test
+assert "Path(f'/proc/{client_pid}/stat')" in connected_test
+assert "stat[2] in ('Z', 'X')" in connected_test
 assert 'minecraft:zombie' in connected_test and 'minecraft:cow' in connected_test
 assert connected_test.index('CLIENT_PID=$!') < connected_test.index('print("Waiting for real offline-mode client FFTestClient...")')
 assert connected_test.index('wait "$CLIENT_PID"') > connected_test.index('FFTestClient did not join the dedicated server.')
