@@ -149,7 +149,7 @@ existing = options.read_text(errors="replace").splitlines() if options.exists() 
 existing = [line for line in existing if not line.startswith("onboardAccessibility:")]
 existing.append("onboardAccessibility:false")
 options.parent.mkdir(parents=True, exist_ok=True)
-options.write_text("\\n".join(existing) + "\\n")
+options.write_text(chr(10).join(existing) + chr(10))
 saved = options.read_text()
 if "onboardAccessibility:false" not in saved.splitlines():
     raise SystemExit("Failed to disable the first-run accessibility onboarding screen.")
