@@ -196,6 +196,12 @@ assert 'debugSeedNearestHostileMemory' in mind_host_source
 assert 'debugBrainNearestHostileTargets' in mind_host_source
 assert 'brainNearestHostileIsAssignedBody' in commands_source
 assert 'brainNearestHostileIsAssignedBody' in server_test
+assert 'private static void clearBrainSelfReferences(Mob controller, LivingEntity incomingBody)' in mind_host_source
+assert 'public static void prepareControllerForBody(Mob controller, LivingEntity incomingBody)' in mind_host_source
+possession_state_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert 'prepareControllerForBody(npcBody, account)' in possession_state_source
+assert 'prepareControllerForBody(npcBody, surrogate)' in possession_state_source
+assert 'prepareControllerForBody(session.npcBody(), session.npcBody())' in possession_state_source
 assert 'firstBrainHostileSeeded=true' in server_test
 assert 'firstBrainSelfHostileCleared=true' in server_test
 bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
