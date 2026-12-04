@@ -580,6 +580,45 @@ def exchange_and_assert_controls_cleared(
             raise SystemExit(f"{label}: exchange body-state/perception assertion failed: {marker}: {response!r}")
     return response
 
+# Control: prove the same Farmer Brain can reach its WORK job site on
+# its own native Villager body before testing it on a Zombie and after reversal.
+# This distinguishes a swap regression from a bad/invalid vanilla Brain fixture.
+command(f"tp {ai_test_zombie_selector} 30 80 8")
+command(f"tp {ai_test_villager_selector} 12 80 8")
+native_brain_seed_response = command(
+    f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
+)
+if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in native_brain_seed_response
+        or "workActive=true" not in native_brain_seed_response):
+    raise SystemExit(f"Could not activate native baseline Villager WORK Brain: {native_brain_seed_response!r}")
+native_brain_before = ai_pair_sample()
+native_brain_after = ai_pair_after_ticks(
+    native_brain_before, "native Villager WORK Brain baseline")
+native_brain_distance_before = (
+    (native_brain_before[0]["x"] - brain_target_x) ** 2
+    + (native_brain_before[0]["z"] - brain_target_z) ** 2
+) ** 0.5
+native_brain_distance_after = (
+    (native_brain_after[0]["x"] - brain_target_x) ** 2
+    + (native_brain_after[0]["z"] - brain_target_z) ** 2
+) ** 0.5
+if (native_brain_distance_after > native_brain_distance_before - 0.15
+        or not native_brain_after[0]["brainWalkTargetPresent"]
+        or "work" not in native_brain_after[0]["brainActiveActivities"]):
+    raise SystemExit(
+        "Native Villager Brain fixture did not move its own body toward WORK job site: "
+        f"{native_brain_distance_before:.3f} -> {native_brain_distance_after:.3f}; "
+        f"before={native_brain_before[0]!r}; after={native_brain_after[0]!r}"
+    )
+print(
+    "PASS native Villager WORK Brain control: original body moved toward job site by "
+    f"{native_brain_distance_before - native_brain_distance_after:.3f} blocks."
+)
+# Reset only fixture positions before the exchange. The sanitizer should
+# clear all old body-relative WALK_TARGET/path state as the mind moves.
+command(f"tp {ai_test_zombie_selector} 12 80 8")
+command(f"tp {ai_test_villager_selector} 12 80 12")
+
 exchange_and_assert_controls_cleared(
     "Initial Villager/Zombie exchange", require_brain_cleanup=True)
 brain_seed_response = command(
