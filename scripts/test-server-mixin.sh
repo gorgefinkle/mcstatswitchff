@@ -661,6 +661,10 @@ command_until(
 
 exchange_and_assert_controls_cleared(
     "Initial Villager/Zombie exchange", require_brain_cleanup=True)
+# The Villager physical body is now driven by the Zombie mind. Move it out
+# of the Zombie body's direct path to the WORK target so two reciprocal bodies
+# do not occupy the same narrow navigation corridor during path creation.
+command(f"tp {ai_test_villager_selector} 18 80 12")
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
