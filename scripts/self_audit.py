@@ -126,6 +126,14 @@ for quickplay_class in ('net.minecraft.client.gui.Gui',
                         'net.minecraft.client.multiplayer.ServerData'):
     assert quickplay_class in bytecode_audit, f'missing Quick Play startup bytecode dump: {quickplay_class}'
 assert 'net.minecraft.client.multiplayer.MultiPlayerGameMode' in bytecode_audit
+for interaction_class in ('net.minecraft.world.entity.player.Player',
+                          'net.minecraft.network.protocol.game.ServerboundInteractPacket'):
+    assert interaction_class in bytecode_audit
+assert "grep -q 'private final int cameraId;'" in bytecode_audit
+assert "grep -q 'private final java.util.Map.*availableBehaviorsByPriority;'" in bytecode_audit
+assert "grep -q 'private int remainingCooldown;'" in bytecode_audit
+assert "grep -q 'private net.minecraft.world.level.pathfinder.Path path;'" in bytecode_audit
+assert "grep -q 'private net.minecraft.core.BlockPos lastTargetPos;'" in bytecode_audit
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
 assert '--args=' not in connected_test
