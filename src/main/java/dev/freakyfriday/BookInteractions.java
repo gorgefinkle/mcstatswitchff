@@ -1,7 +1,5 @@
 package dev.freakyfriday;
 
-import com.mojang.logging.LogUtils;
-import org.slf4j.Logger;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -20,8 +18,6 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * so MultiPlayerGameMode forwards the interaction packet to the server.
  */
 public final class BookInteractions {
-    private static final Logger LOGGER = LogUtils.getLogger();
-
     private BookInteractions() {}
 
     @SubscribeEvent
@@ -34,10 +30,14 @@ public final class BookInteractions {
         if (!holdingBook) return;
 
         if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
-            LOGGER.info("FFBOOK EntityInteract event side={} player={} playerClass={} target={} targetUuid={} mainBook={} offBook={} canceledBefore={}",
-                player.level().isClientSide() ? "client" : "server",
-                player.getName().getString(), player.getClass().getName(),
-                target.getType(), target.getUUID(), holdingMain, holdingOff, event.isCanceled());
+            System.out.println("[FFBOOK] EntityInteract event side="
+                + (player.level().isClientSide() ? "client" : "server")
+                + " playerUuid=" + player.getUUID()
+                + " playerClass=" + player.getClass().getName()
+                + " targetUuid=" + target.getUUID()
+                + " targetClass=" + target.getClass().getName()
+                + " mainBook=" + holdingMain + " offBook=" + holdingOff
+                + " canceledBefore=" + event.isCanceled());
         }
 
         if (player instanceof ServerPlayer serverPlayer) {
