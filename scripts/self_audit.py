@@ -262,6 +262,11 @@ assert 'minecraft.gameMode.attack' in connected_probe
 assert 'possessionInventorySwitched' in connected_probe
 assert 'attackDamageObserved' in connected_probe
 assert 'camera and original Player book/inventory restored' in connected_probe
+assert 'selectedTargetEntityId = target.getId()' in connected_probe
+assert 'cameraWait ticks=' in connected_probe
+assert 'minecraft.level.getEntity(selectedTargetEntityId)' in connected_probe
+assert 'selectedStillTracked=' in connected_probe
+assert 'cameraIsSelected=' in connected_probe
 assert 'if (!originalBookRestored)' in connected_probe
 assert 'getEntityRenderDispatcher().shouldRender(' in connected_probe
 assert 'surrogateBodies.size() != 1' in connected_probe
