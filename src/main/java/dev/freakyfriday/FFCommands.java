@@ -402,7 +402,8 @@ public final class FFCommands {
                         GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), target);
                         var brain = villager.getBrain();
                         brain.setMemory(MemoryModuleType.JOB_SITE, jobSite);
-                        boolean workActive = brain.setActiveActivityIfPossible(Activity.WORK);
+                        brain.setActiveActivityIfPossible(Activity.WORK);
+                        boolean workActive = brain.getActiveActivities().contains(Activity.WORK);
                         brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1.0F, 1));
                         ctx.getSource().sendSuccess(() -> Component.literal(
                             "DEBUG seeded native Villager WORK Brain WALK_TARGET mind="
