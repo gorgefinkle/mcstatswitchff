@@ -93,6 +93,7 @@ public final class FFCommands {
             + " aiPhases=" + MindHostRegistry.debugAiPhaseCount(mob)
             + " physicalAiSteps=" + MindHostRegistry.debugPhysicalAiStepCount(mob)
             + " forwardGoalTicks=" + MindHostRegistry.debugForwardMovementGoalTicks(mob)
+            + " brainWalkTargetPresent=" + !brainWalkTarget.equals("empty")
             + " brainWalkTarget=" + brainWalkTarget
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
