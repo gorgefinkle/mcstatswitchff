@@ -137,6 +137,14 @@ assert 'data get entity @e[tag=ff_player_test,limit=1] NoAI' in connected_test
 assert 'ff_npc_test_target' in connected_test
 assert 'NPC mind did not move the displaced Player surrogate toward the Villager target' in connected_probe
 assert 'Authenticated LocalPlayer account moved while input was driving the Mob body' in connected_probe
+commands_source = (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+server_test = (root/'scripts/test-server-mixin.sh').read_text()
+assert 'debug-seed-villager-brain-walk-target' in commands_source
+assert 'MemoryModuleType.WALK_TARGET' in commands_source
+assert 'new WalkTarget(target, 1.0F, 1)' in commands_source
+assert 'debug-seed-villager-brain-walk-target' in server_test
+assert 'Villager mind\'s native Brain WALK_TARGET did not move the receiving Zombie body' in server_test
+assert 'brain_distance_before - brain_distance_after' in server_test
 assert 'data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}' in connected_probe
 assert 'Math.abs(candidate.getZ() - 1.4D) < 0.5D' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
