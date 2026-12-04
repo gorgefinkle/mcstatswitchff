@@ -365,6 +365,12 @@ def parse_ai_sample(response, include_traces=True):
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
 
+    for name in ("brainWalkTargetBlock", "brainActiveActivities"):
+        match = re.search(rf"\b{name}=([^ ]+)", response)
+        if not match:
+            raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
+        fields[name] = match.group(1)
+
     match = re.search(r"\bassignedNavigation=([^ ]+)", response)
     if match:
         fields["assignedNavigation"] = match.group(1)
@@ -572,6 +578,15 @@ brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
                          + (swapped_before[1]["z"] - brain_target_z) ** 2) ** 0.5
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
                         + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
+expected_brain_target = "BlockPos{x=12,y=80,z=15}"
+if (swapped_before[0]["brainWalkTargetBlock"] != expected_brain_target
+        or swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target):
+    raise SystemExit(
+        "Villager Brain WALK_TARGET was replaced/retargeted during exchange: "
+        f"expected={expected_brain_target}; beforeTarget={swapped_before[0]['brainWalkTargetBlock']}; "
+        f"afterTarget={swapped_after[0]['brainWalkTargetBlock']}; "
+        f"activities={swapped_after[0]['brainActiveActivities']}"
+    )
 if not swapped_before[0]["brainWalkTargetPresent"] or not swapped_after[0]["brainWalkTargetPresent"]:
     raise SystemExit(
         "Villager Brain WALK_TARGET memory was not retained while its mind was exchanged: "
