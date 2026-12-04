@@ -176,6 +176,13 @@ for marker in ('firstNormalTypedSeesSecond=true','firstMindHidesSecond=true',
                'secondNormalTypedSeesFirst=true','secondMindHidesFirst=true',
                'secondMindTypedHidesFirst=true'):
     assert marker in server_test
+book_event_source = (root/'src/main/java/dev/freakyfriday/BookInteractions.java').read_text()
+book_item_source = (root/'src/main/java/dev/freakyfriday/FreakyFridayBookItem.java').read_text()
+assert 'if (!(player instanceof ServerPlayer serverPlayer)) return;' in book_event_source
+assert 'event.setCanceled(true)' in book_event_source
+assert 'if (player.level().isClientSide()) return InteractionResult.PASS;' in book_item_source
+assert 'return InteractionResult.SUCCESS;' in book_item_source
+assert 'return InteractionResult.PASS;' in book_item_source
 assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
 assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_test
 assert 'def run_generic_reciprocal_pair' in server_test
