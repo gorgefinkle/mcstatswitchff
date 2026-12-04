@@ -28,6 +28,8 @@
     "MoveControlBodyContextMixin",
     "BrainBehaviorRegistryAccessMixin",
     "MoveToTargetSinkStateAccessMixin",
+    "PathNavigationOwnerAccessMixin",
+    "MoveToTargetSinkPathProbeMixin",
     "EntityRotationAccessor",
     "EntityRemovalInvoker"
   ],
