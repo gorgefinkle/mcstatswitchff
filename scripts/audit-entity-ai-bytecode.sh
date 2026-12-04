@@ -60,6 +60,14 @@ for class in \
   "$MONSTER_CLASS" \
   net.minecraft.world.entity.ai.goal.Goal \
   net.minecraft.world.entity.ai.goal.GoalSelector \
+  net.minecraft.world.entity.ai.Brain \
+  net.minecraft.world.entity.ai.ActivityData \
+  net.minecraft.world.entity.ai.behavior.VillagerGoalPackages \
+  net.minecraft.world.entity.ai.behavior.MoveToTargetSink \
+  net.minecraft.world.entity.ai.memory.MemoryModuleType \
+  net.minecraft.world.entity.ai.memory.WalkTarget \
+  net.minecraft.world.entity.ai.memory.MemoryStatus \
+  net.minecraft.world.entity.schedule.Activity \
   net.minecraft.world.entity.ai.navigation.PathNavigation \
   net.minecraft.world.entity.ai.control.MoveControl \
   net.minecraft.world.entity.ai.control.LookControl \
