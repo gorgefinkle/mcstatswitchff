@@ -333,15 +333,14 @@ public final class Villager extends Mob {
  public Brain<Villager> getBrain(){return brain;}
 }''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
-import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;
-public class Player extends LivingEntity {private ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
+import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;import net.minecraft.network.chat.Component;import java.util.*;
+public class Player extends LivingEntity {private ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object()); public final List<String> messages=new ArrayList<>();
 public Player(String name,ServerLevel l){super(name,l);}public ItemStack getMainHandItem(){return main;}
-public ItemStack getOffhandItem(){return off;}public void setMainHand(Object o){main=new ItemStack(o);}public void setOffhand(Object o){off=new ItemStack(o);} }''',
+public ItemStack getOffhandItem(){return off;}public void setMainHand(Object o){main=new ItemStack(o);}public void setOffhand(Object o){off=new ItemStack(o);}public void sendSystemMessage(Component c){messages.add(c.getString());} }''',
 'net/minecraft/server/level/ServerPlayer.java':'''package net.minecraft.server.level;
-import net.minecraft.world.entity.player.Player;import net.minecraft.network.chat.Component;import java.util.*;
-public final class ServerPlayer extends Player {public final List<String> messages=new ArrayList<>();
-public ServerPlayer(String name,ServerLevel l){super(name,l);}public ServerLevel serverLevel(){return level();}
-public void sendSystemMessage(Component c){messages.add(c.getString());}}''',
+import net.minecraft.world.entity.player.Player;
+public final class ServerPlayer extends Player {
+public ServerPlayer(String name,ServerLevel l){super(name,l);}public ServerLevel serverLevel(){return level();}}''',
 'dev/freakyfriday/FreakyFriday.java':'''package dev.freakyfriday;public final class FreakyFriday{public static final Ref BOOK=new Ref();
 public static final class Ref {private final Object item=new Object();public Object get(){return item;}}}''',
 }
