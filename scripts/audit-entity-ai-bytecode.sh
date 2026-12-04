@@ -54,6 +54,8 @@ for class in \
   net.minecraft.world.entity.Mob \
   net.minecraft.world.entity.boss.enderdragon.EnderDragon \
   net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager \
+  net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance \
   net.minecraft.world.level.Level \
   net.minecraft.world.level.LevelReader \
   net.minecraft.world.level.LevelAccessor \
