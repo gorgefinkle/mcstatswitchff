@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -398,13 +399,18 @@ public final class FFCommands {
                             return 0;
                         }
                         BlockPos target = new BlockPos(12, 80, 15);
-                        WalkTarget walkTarget = new WalkTarget(target, 1.0F, 1);
-                        villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, walkTarget);
+                        GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), target);
+                        var brain = villager.getBrain();
+                        brain.setMemory(MemoryModuleType.JOB_SITE, jobSite);
+                        boolean workActive = brain.setActiveActivityIfPossible(Activity.WORK);
+                        brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1.0F, 1));
                         ctx.getSource().sendSuccess(() -> Component.literal(
-                            "DEBUG seeded native Villager Brain WALK_TARGET mind="
+                            "DEBUG seeded native Villager WORK Brain WALK_TARGET mind="
                                 + villager.getUUID() + " target=" + target
+                                + " workActive=" + workActive
+                                + " activities=" + brain.getActiveActivities()
                                 + " speed=1.0 completionRange=1"), true);
-                        return 1;
+                        return workActive ? 1 : 0;
                     })))
             .then(Commands.literal("debug-remove-forward-goal")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
