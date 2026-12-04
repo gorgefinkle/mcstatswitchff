@@ -123,20 +123,47 @@ abstract class ServerPlayerPossessionPacketMixin {
     @WrapMethod(method = "handleInteract")
     private void freakyfriday$interactAtNpcBody(ServerboundInteractPacket packet, Operation<Void> original) {
         if (!PlayerPossessionState.isActive(this.player)) {
+            PacketUtils.ensureRunningOnSameThread(packet,
+                (ServerGamePacketListenerImpl) (Object) this, this.player.level());
+            if (!this.freakyfriday$hasClientLoaded()) {
+                original.call(packet);
+                return;
+            }
+
+            ServerLevel serverLevel = this.player.serverLevel();
+            net.minecraft.world.entity.Entity target =
+                serverLevel.getEntityOrPart(packet.entityId());
+            boolean holdingBook = this.player.getItemInHand(packet.hand())
+                .is(dev.freakyfriday.FreakyFriday.FREAKY_BOOK.get());
             if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
-                ServerLevel serverLevel = this.player.level() instanceof ServerLevel level ? level : null;
-                net.minecraft.world.entity.Entity target = serverLevel == null
-                    ? null : serverLevel.getEntityOrPart(packet.entityId());
                 System.out.println("[FFBOOK] handleInteract packet player=" + this.player.getUUID()
                     + " entityId=" + packet.entityId()
                     + " targetUuid=" + (target == null ? "null" : target.getUUID())
                     + " targetClass=" + (target == null ? "null" : target.getClass().getName())
                     + " hand=" + packet.hand()
-                    + " mainBook=" + this.player.getMainHandItem().is(dev.freakyfriday.FreakyFriday.BOOK.get())
-                    + " offBook=" + this.player.getOffhandItem().is(dev.freakyfriday.FreakyFriday.BOOK.get())
+                    + " heldBook=" + holdingBook
                     + " position=" + this.player.position()
                     + " targetPosition=" + (target == null ? "null" : target.position())
                     + " distance=" + (target == null ? -1 : this.player.distanceToSqr(target)));
+            }
+
+            // In 26.2 the vanilla server packet reaches handleInteract, but the
+            // NeoForge EntityInteract event and Item#interactLivingEntity callback
+            // are not guaranteed to run for this packet path. Consume book
+            // selection here, after vanilla's exact entity, world-border and
+            // interaction-range validation, so the authenticated server account
+            // is always the authority and vanilla mob interactions cannot win.
+            if (holdingBook && target instanceof net.minecraft.world.entity.LivingEntity living
+                    && serverLevel.getWorldBorder().isWithinBounds(target.blockPosition())
+                    && this.player.isWithinEntityInteractionRange(target.getBoundingBox(), 3.0D)) {
+                this.player.resetLastActionTime();
+                dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(this.player, living);
+                if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
+                    System.out.println("[FFBOOK] handleInteract selected target="
+                        + target.getType() + "/" + target.getUUID()
+                        + " account=" + this.player.getUUID());
+                }
+                return;
             }
             original.call(packet);
             return;
