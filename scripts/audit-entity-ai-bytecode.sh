@@ -140,6 +140,7 @@ grep -q 'private final java.util.Map.*availableBehaviorsByPriority;' "$REPORT_DI
 grep -q 'private int remainingCooldown;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
 grep -q 'private net.minecraft.world.level.pathfinder.Path path;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
 grep -q 'private net.minecraft.core.BlockPos lastTargetPos;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
+grep -q 'protected final net.minecraft.world.entity.Mob mob;' "$REPORT_DIR/net_minecraft_world_entity_ai_navigation_PathNavigation.javap.txt"
 grep -q 'handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket)' "$REPORT_DIR/net_minecraft_server_network_ServerGamePacketListenerImpl.javap.txt"
 grep -q 'interactOn(net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand, net.minecraft.world.phys.Vec3)' "$REPORT_DIR/net_minecraft_world_entity_player_Player.javap.txt"
 grep -q 'entityId()' "$REPORT_DIR/net_minecraft_network_protocol_game_ServerboundInteractPacket.javap.txt"
