@@ -266,7 +266,12 @@ private LivingEntity target;
  public void setTarget(LivingEntity target){this.target=target;}
  }''',
 'net/minecraft/world/level/entity/EntityTypeTest.java':'''package net.minecraft.world.level.entity;
-public interface EntityTypeTest<B,T extends B> {}''',
+public interface EntityTypeTest<B,T extends B> {
+ T tryCast(Object value);
+ static <B,T extends B> EntityTypeTest<B,T> forClass(Class<T> type) {
+  return value -> type.isInstance(value) ? type.cast(value) : null;
+ }
+}''',
 'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
 'net/minecraft/core/GlobalPos.java':'''package net.minecraft.core;
 public record GlobalPos(Object dimension, BlockPos pos) {
