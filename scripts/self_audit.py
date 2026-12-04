@@ -268,6 +268,9 @@ assert 'setActiveActivityIfPossible(Activity.WORK)' in commands_source
 assert 'MemoryModuleType.JOB_SITE' in commands_source
 assert 'time set 5000' in server_test
 assert 'minecraft:composter' in server_test
+assert 'setblock 12 80 17 minecraft:composter' in server_test
+assert 'jobSitePosition = new BlockPos(12, 80, 17)' in commands_source
+assert 'walkTarget=' in commands_source
 assert 'workActive=true' in server_test
 assert 'eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
