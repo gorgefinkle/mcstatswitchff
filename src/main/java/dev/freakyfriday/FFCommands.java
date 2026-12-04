@@ -63,7 +63,7 @@ public final class FFCommands {
             var walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET);
             brainWalkTarget = walkTarget.map(Object::toString).orElse("empty");
             brainWalkTargetBlock = walkTarget
-                .map(target -> target.getTarget().currentBlockPosition().toString())
+                .map(target -> target.getTarget().currentBlockPosition().toString().replace(" ", ""))
                 .orElse("empty");
             brainActiveActivities = brain.getActiveActivities().toString().replace(" ", "");
         }
