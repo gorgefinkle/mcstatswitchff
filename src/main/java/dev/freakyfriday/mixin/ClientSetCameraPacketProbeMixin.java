@@ -15,15 +15,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientPacketListener.class)
 abstract class ClientSetCameraPacketProbeMixin {
+    @org.spongepowered.asm.mixin.gen.Accessor("cameraId")
+    public abstract int freakyfriday$getCameraId(ClientboundSetCameraPacket packet);
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
         if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
         Minecraft minecraft = Minecraft.getInstance();
-        Entity resolved = minecraft.level == null ? null : packet.getEntity(minecraft.level);
+        int cameraId = freakyfriday$getCameraId(packet);
+        Entity byId = minecraft.level == null ? null : minecraft.level.getEntity(cameraId);
+        Entity packetResolved = minecraft.level == null ? null : packet.getEntity(minecraft.level);
         Entity camera = minecraft.getCameraEntity();
         System.out.println("[FreakyFriday ConnectedClientTest] cameraPacketHandled"
-            + " resolved=" + describe(resolved)
+            + " packetCameraId=" + cameraId
+            + " levelEntityById=" + describe(byId)
+            + " packetResolved=" + describe(packetResolved)
             + " cameraAfter=" + describe(camera)
             + " player=" + describe(minecraft.player));
     }
