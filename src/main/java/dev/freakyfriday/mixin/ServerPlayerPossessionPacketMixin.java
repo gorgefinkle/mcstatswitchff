@@ -122,7 +122,25 @@ abstract class ServerPlayerPossessionPacketMixin {
 
     @WrapMethod(method = "handleInteract")
     private void freakyfriday$interactAtNpcBody(ServerboundInteractPacket packet, Operation<Void> original) {
-        if (!PlayerPossessionState.isActive(this.player)) { original.call(packet); return; }
+        if (!PlayerPossessionState.isActive(this.player)) {
+            if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
+                ServerLevel serverLevel = this.player.level() instanceof ServerLevel level ? level : null;
+                net.minecraft.world.entity.Entity target = serverLevel == null
+                    ? null : serverLevel.getEntityOrPart(packet.entityId());
+                System.out.println("[FFBOOK] handleInteract packet player=" + this.player.getUUID()
+                    + " entityId=" + packet.entityId()
+                    + " targetUuid=" + (target == null ? "null" : target.getUUID())
+                    + " targetClass=" + (target == null ? "null" : target.getClass().getName())
+                    + " hand=" + packet.hand()
+                    + " mainBook=" + this.player.getMainHandItem().is(dev.freakyfriday.FreakyFriday.BOOK.get())
+                    + " offBook=" + this.player.getOffhandItem().is(dev.freakyfriday.FreakyFriday.BOOK.get())
+                    + " position=" + this.player.position()
+                    + " targetPosition=" + (target == null ? "null" : target.position())
+                    + " distance=" + (target == null ? -1 : this.player.distanceToSqr(target)));
+            }
+            original.call(packet);
+            return;
+        }
         freakyfriday$runActionAtNpcBody(packet, original);
     }
 
