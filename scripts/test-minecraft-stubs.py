@@ -103,7 +103,7 @@ public class MoveControl {
 }
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation;
-public class PathNavigation {public void tick(){} public void stop(){}}
+public class PathNavigation {public void tick(){} public void stop(){}public boolean isInProgress(){return false;}}
 ''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.Mob;
@@ -282,6 +282,7 @@ public final class Villager extends Mob {
  public Brain getBrain(){return brain;}
  public static final class Brain {
   public <T> void setMemory(MemoryModuleType<T> type,T value){}
+  public <T> java.util.Optional<T> getMemory(MemoryModuleType<T> type){return java.util.Optional.empty();}
  }
 }''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
