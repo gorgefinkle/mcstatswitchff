@@ -549,7 +549,8 @@ def assert_native_control_facing(controller_sample, label, selector):
     )
 
 def exchange_and_assert_controls_cleared(
-        label, first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector):
+        label, first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector,
+        require_brain_cleanup=False):
     # Exchanges mutate the controller/body ledger. Never retry this command:
     # a delayed response must not accidentally reverse the just-completed swap.
     response = command(
@@ -567,12 +568,18 @@ def exchange_and_assert_controls_cleared(
         "secondNormalSeesFirst=true", "secondNormalTypedSeesFirst=true",
         "secondMindHidesFirst=true", "secondMindTypedHidesFirst=true"
     )
+    if require_brain_cleanup:
+        required += (
+            "firstBrainHostileSeeded=true",
+            "firstBrainSelfHostileCleared=true"
+        )
     for marker in required:
         if marker not in response:
             raise SystemExit(f"{label}: exchange body-state/perception assertion failed: {marker}: {response!r}")
     return response
 
-exchange_and_assert_controls_cleared("Initial Villager/Zombie exchange")
+exchange_and_assert_controls_cleared(
+    "Initial Villager/Zombie exchange", require_brain_cleanup=True)
 swapped_before = ai_pair_sample()
 swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
 assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body", reciprocal_swap=True)
@@ -616,7 +623,8 @@ if brain_distance_after > brain_distance_before - 0.15:
 # movement is valid; it must be judged by the Villager controller counters,
 # not incorrectly required to remain stationary.
 
-exchange_and_assert_controls_cleared("Villager/Zombie reversal")
+exchange_and_assert_controls_cleared(
+    "Villager/Zombie reversal", require_brain_cleanup=True)
 reverse_before = ai_pair_sample()
 reverse_after = ai_pair_after_ticks(reverse_before, "Zombie mind after reversal")
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
