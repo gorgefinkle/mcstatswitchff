@@ -99,6 +99,14 @@ public final class PlayerPossessionState {
             MindBodyBindings.exchangeBodies(surrogateId, session.npcBodyId());
             ledgerExchanged = true;
 
+            // The Mob's Brain may have perceived the authenticated account
+            // before the surrogate transaction. The account entity is about
+            // to be removed; the surrogate is its replacement physical body.
+            // Clear direct aliases and stale sensor caches before the first
+            // controller tick can reuse those old references.
+            MindHostRegistry.prepareControllerForBody(npcBody, account);
+            MindHostRegistry.prepareControllerForBody(npcBody, surrogate);
+
             BY_PLAYER.put(session.accountId(), session);
             BY_SURROGATE.put(session.surrogateId(), session);
             PLAYER_BY_NPC_BODY.put(session.npcBodyId(), session.accountId());
@@ -375,6 +383,7 @@ public final class PlayerPossessionState {
         BY_PLAYER.remove(session.accountId());
         BY_SURROGATE.remove(session.surrogateId());
         PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
+        MindHostRegistry.prepareControllerForBody(session.npcBody(), session.npcBody());
         MindBodyBindings.exchangeBodies(session.surrogateId(), session.npcBodyId());
 
         if (surrogate.isAddedToLevel())
