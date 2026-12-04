@@ -44,7 +44,7 @@ rm -f "$LOG_FILE" "$CONSOLE_LOG"
 
 # Launch the real 26.2 dedicated server. RCON is used rather than Gradle stdin:
 # JavaExec does not reliably forward the workflow shell's pipe to runServer.
-timeout --signal=INT --kill-after=20s 180s ./gradlew runServer --no-daemon --console=plain >"$CONSOLE_LOG" 2>&1 &
+JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.bookInteractionTrace=true" timeout --signal=INT --kill-after=20s 180s ./gradlew runServer --no-daemon --console=plain >"$CONSOLE_LOG" 2>&1 &
 SERVER_PID=$!
 cleanup() {
   if kill -0 "$SERVER_PID" 2>/dev/null; then
