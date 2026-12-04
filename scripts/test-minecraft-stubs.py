@@ -750,6 +750,9 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
  public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setYya(float v){yya=v;}public void setSpeed(float v){speed=v;setZza(v);}
  public float getZza(){return zza;}public float getXxa(){return xxa;}public float getSpeed(){return speed;}
+ private LivingEntity target;
+ public LivingEntity getTarget(){return target;}
+ public void setTarget(LivingEntity target){this.target=target;}
  public boolean canAttack(LivingEntity target){return target!=null&&target.isAlive();}
  public boolean isWithinMeleeAttackRange(LivingEntity target){return true;}
  public int attackCalls;public boolean attackResult=true;
