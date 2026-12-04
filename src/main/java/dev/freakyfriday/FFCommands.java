@@ -75,6 +75,9 @@ public final class FFCommands {
         Entity assignedBodyEntity = assignedBodyId == null
             ? null : ((ServerLevel) mob.level()).getEntity(assignedBodyId);
         Mob assignedBody = assignedBodyEntity instanceof Mob bodyMob ? bodyMob : null;
+        boolean brainNearestHostileIsAssignedBody = mob instanceof Villager villager
+            && assignedBody != null
+            && villager.getBrain().getMemory(MemoryModuleType.NEAREST_HOSTILE).orElse(null) == assignedBody;
         String assignedNavigation = assignedBody == null
             ? "missing" : "progress=" + assignedBody.getNavigation().isInProgress()
                 + ",moveWanted=" + assignedBody.getMoveControl().hasWanted()
@@ -107,6 +110,7 @@ public final class FFCommands {
             + " brainWalkTarget=" + brainWalkTarget
             + " brainWalkTargetBlock=" + brainWalkTargetBlock
             + " brainActiveActivities=" + brainActiveActivities
+            + " brainNearestHostileIsAssignedBody=" + brainNearestHostileIsAssignedBody
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
             + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
