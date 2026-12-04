@@ -52,6 +52,8 @@ for class in \
   net.minecraft.world.entity.Entity \
   net.minecraft.world.entity.LivingEntity \
   net.minecraft.world.entity.Mob \
+  net.minecraft.world.level.Level \
+  net.minecraft.server.level.ServerLevel \
   "$VILLAGER_CLASS" \
   "$ZOMBIE_CLASS" \
   "$COW_CLASS" \
