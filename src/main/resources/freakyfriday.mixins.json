@@ -40,6 +40,7 @@
     "InventoryScreenPossessionPreviewMixin",
     "ClientGameLoadProbeMixin",
     "QuickPlayConnectProbeMixin",
-    "QuickPlayConnectScreenProbeMixin"
+    "QuickPlayConnectScreenProbeMixin",
+    "ClientSetCameraPacketProbeMixin"
   ]
 }
