@@ -179,6 +179,13 @@ public final class MindHostRegistry {
         clearOutgoingMovementIntent(first);
         clearOutgoingMovementIntent(second);
 
+        // A mind can still hold a living target reference to the body it is
+        // about to inhabit. Once the bindings exchange, that reference would
+        // become a self-target. Clear only those two alias cases; preserve
+        // every external target so the incoming mind retains valid attention.
+        if (first.getTarget() == second) first.setTarget(null);
+        if (second.getTarget() == first) second.setTarget(null);
+
         // This is the commit point: after both bodies are clean, exchange the
         // two controller assignments in one ledger operation.
         MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
