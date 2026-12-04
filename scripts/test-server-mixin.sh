@@ -624,10 +624,38 @@ print(
     "PASS native Villager WORK Brain control: original body moved toward job site by "
     f"{native_brain_distance_before - native_brain_distance_after:.3f} blocks."
 )
-# Reset only fixture positions before the exchange. The sanitizer should
-# clear all old body-relative WALK_TARGET/path state as the mind moves.
-command(f"tp {ai_test_zombie_selector} 12 80 8")
-command(f"tp {ai_test_villager_selector} 12 80 12")
+# Discard the baseline pair entirely. The baseline Farmer Brain has now
+# completed a real WORK trip and legitimately cleared WALK_TARGET; reusing that
+# same live Brain would carry post-job state into the swap test. A fresh pair
+# keeps the exchange test's native behavior state pristine.
+command(f"kill {ai_test_zombie_selector}")
+command(f"kill {ai_test_villager_selector}")
+command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
+command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
+time.sleep(0.25)
+for selector in (ai_test_zombie_selector, ai_test_villager_selector):
+    command_until(
+        f"freakyfriday debug-clear-ai-goals {selector}",
+        lambda response: "DEBUG cleared both native goal selectors" in response
+    )
+    command_until(
+        f"freakyfriday debug-watch-ai-test {selector}",
+        lambda response: "DEBUG AI/body phase counters armed" in response
+    )
+farmer_data = command(
+    'data merge entity @e[tag=ff_ai_test_villager,limit=1] '
+    '{VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}'
+)
+if "Modified entity data" not in farmer_data and "No changes" not in farmer_data:
+    raise SystemExit(f"Could not configure fresh swap-test Farmer: {farmer_data!r}")
+for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
+    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b}}")
+    if "Modified entity data" not in response and "No changes" not in response:
+        raise SystemExit(f"Could not enable fresh swap-test Mob {tag}: {response!r}")
+command_until(
+    f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
+    lambda response: "DEBUG forward movement goal installed" in response
+)
 
 exchange_and_assert_controls_cleared(
     "Initial Villager/Zombie exchange", require_brain_cleanup=True)
