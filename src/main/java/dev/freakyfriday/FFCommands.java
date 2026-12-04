@@ -10,6 +10,10 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -280,7 +284,26 @@ public final class FFCommands {
                         "DEBUG forward movement goal installed on mind " + mob.getUUID() + "."), true);
                     return 1;
                 })))
-            .then(Commands.literal("debug-remove-forward-goal")
+            .then(Commands.literal("debug-seed-villager-brain-walk-target")
+    .requires(source -> source.permissions().hasPermission(PermissionLevel.ADMINS))
+    .then(Commands.argument("villager", EntityArgument.entity())
+        .executes(context -> {
+            Entity entity = EntityArgument.getEntity(context, "villager");
+            if (!(entity instanceof Villager villager)) {
+                context.getSource().sendFailure(Component.literal(
+                    "The selected entity is not a Villager."));
+                return 0;
+            }
+            BlockPos target = new BlockPos(12, 80, 15);
+            WalkTarget walkTarget = new WalkTarget(target, 1.0F, 1);
+            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, walkTarget);
+            context.getSource().sendSuccess(() -> Component.literal(
+                "DEBUG seeded native Villager Brain WALK_TARGET mind="
+                    + villager.getUUID() + " target=" + target
+                    + " speed=1.0 completionRange=1"), true);
+            return 1;
+        })))
+.then(Commands.literal("debug-remove-forward-goal")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
                     Entity entity = EntityArgument.getEntity(ctx, "mob");
