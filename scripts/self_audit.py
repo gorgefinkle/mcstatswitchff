@@ -112,6 +112,7 @@ for quickplay_class in ('net.minecraft.client.gui.Gui',
                         'net.minecraft.client.gui.screens.ConnectScreen',
                         'net.minecraft.client.multiplayer.ServerData'):
     assert quickplay_class in bytecode_audit, f'missing Quick Play startup bytecode dump: {quickplay_class}'
+assert 'net.minecraft.client.multiplayer.MultiPlayerGameMode' in bytecode_audit
 assert "programArguments = [" in build_source
 assert './gradlew -PffConnectedClientTest=true runClient' in connected_test
 assert '--args=' not in connected_test
