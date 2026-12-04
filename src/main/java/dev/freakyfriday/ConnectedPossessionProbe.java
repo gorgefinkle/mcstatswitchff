@@ -62,6 +62,25 @@ public final class ConnectedPossessionProbe {
         System.out.println("[FreakyFriday ConnectedClientTest] " + text);
     }
 
+    private static String waitingSnapshot(Minecraft minecraft, LocalPlayer player, boolean holdingBook) {
+        List<Mob> nearby = minecraft.level.getEntitiesOfClass(
+            Mob.class, player.getBoundingBox().inflate(64.0D), mob -> true);
+        StringBuilder mobs = new StringBuilder();
+        for (Mob mob : nearby.stream().limit(16).toList()) {
+            if (!mobs.isEmpty()) mobs.append(" | ");
+            mobs.append(mob.getType()).append('@')
+                .append(String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                    mob.getX(), mob.getY(), mob.getZ()));
+        }
+        return "waitSnapshot ticks=" + ticks
+            + " book=" + holdingBook
+            + " mainhand=" + player.getMainHandItem()
+            + " offhand=" + player.getOffhandItem()
+            + " playerPos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                player.getX(), player.getY(), player.getZ())
+            + " nearbyMobs=" + nearby.size() + " [" + mobs + "]";
+    }
+
     private static void fail(Minecraft minecraft, String reason) {
         if (phase == Phase.FAILED || phase == Phase.COMPLETE) return;
         phase = Phase.FAILED;
@@ -103,20 +122,28 @@ public final class ConnectedPossessionProbe {
                         ticks = 0;
                     }
                     if (ticks > 600) {
-                        fail(minecraft, "Timed out waiting for the book and test Mob.");
+                        boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
+                            || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                        fail(minecraft, "Timed out waiting for the book and test Mob. "
+                            + waitingSnapshot(minecraft, account, holdingBook));
                         return;
                     }
                     boolean holdingBook = account.getMainHandItem().is(FreakyFriday.BOOK.get())
                         || account.getOffhandItem().is(FreakyFriday.BOOK.get());
+                    // The client can receive the login, inventory replacement,
+                    // and entity-tracking packets on adjacent ticks. Keep the
+                    // wait visible so a failed fixture reports which side is
+                    // not synchronized instead of timing out without context.
+                    if (ticks % 100 == 0) log(waitingSnapshot(minecraft, account, holdingBook));
                     if (!holdingBook) return;
                     originalBookWasPresentBeforeSwap = true;
-                    // The isolated CI fixture spawns the Zombie at this fixed
-                    // coordinate. Entity type singleton fields are not a
-                    // stable public API surface in the 26.2 mappings.
+                    // Locate the single fixture Zombie by synchronized entity
+                    // type, not by an exact floating-point position. Entity
+                    // positions can be collision-adjusted during initial
+                    // tracking, while type identity is stable across chunks.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
-                        Mob.class, account.getBoundingBox().inflate(5.0D),
-                        mob -> Math.abs(mob.getX() - 2.0D) < 0.5D
-                            && Math.abs(mob.getZ()) < 0.5D);
+                        Mob.class, account.getBoundingBox().inflate(12.0D),
+                        mob -> "minecraft:zombie".equals(mob.getType().toString()));
                     if (candidates.isEmpty()) return;
                     Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
