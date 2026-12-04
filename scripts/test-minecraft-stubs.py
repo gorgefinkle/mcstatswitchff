@@ -262,6 +262,27 @@ public class Mob extends LivingEntity {
  public MoveControl getMoveControl(){return moveControl;}
  public PathNavigation getNavigation(){return navigation;}
 }''',
+'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
+public final class MemoryModuleType<T> {
+ public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
+}''',
+'net/minecraft/world/entity/ai/memory/WalkTarget.java':'''package net.minecraft.world.entity.ai.memory;
+import net.minecraft.core.BlockPos;
+public final class WalkTarget {
+ public WalkTarget(BlockPos target,float speed,int completionRange){}
+}''',
+'net/minecraft/world/entity/npc/villager/Villager.java':'''package net.minecraft.world.entity.npc.villager;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+public final class Villager extends Mob {
+ private final Brain brain=new Brain();
+ public Villager(String name,ServerLevel level){super(name,level);}
+ public Brain getBrain(){return brain;}
+ public static final class Brain {
+  public <T> void setMemory(MemoryModuleType<T> type,T value){}
+ }
+}''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;
 public class Player extends LivingEntity {private ItemStack main=new ItemStack(new Object()),off=new ItemStack(new Object());
