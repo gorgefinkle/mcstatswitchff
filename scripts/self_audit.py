@@ -84,6 +84,10 @@ assert 'ClientSetCameraPacketProbeMixin' in mixin_config['client']
 client_camera_probe = (root/'src/main/java/dev/freakyfriday/mixin/ClientSetCameraPacketProbeMixin.java').read_text()
 assert 'method = "handleSetCamera"' in client_camera_probe
 assert 'cameraPacketHandled' in client_camera_probe
+assert 'ClientboundSetCameraPacketAccessor' in mixin_config['client']
+camera_packet_accessor = (root/'src/main/java/dev/freakyfriday/mixin/ClientboundSetCameraPacketAccessor.java').read_text()
+assert '@Mixin(ClientboundSetCameraPacket.class)' in camera_packet_accessor
+assert '@Accessor("cameraId")' in camera_packet_accessor
 assert 'freakyfriday$getCameraId' in client_camera_probe
 assert 'packetCameraId=' in client_camera_probe
 assert 'levelEntityById=' in client_camera_probe
