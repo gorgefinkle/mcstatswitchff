@@ -217,9 +217,9 @@ public final class MindHostRegistry {
             return value instanceof Brain<?> brain ? brain : null;
         } catch (NoSuchMethodException ignored) {
             return null;
-        } catch (IllegalAccessException | InvocationTargetException failure) {
-            LOGGER.warn("Freaky Friday could not inspect Brain state for "
-                + controller.getUUID() + " (" + controller.getType() + "): " + failure);
+        } catch (IllegalAccessException | InvocationTargetException ignored) {
+            // Brain inspection is best-effort for third-party Mobs; failure to
+            // expose getBrain() must never reject or partially apply a swap.
             return null;
         }
     }
