@@ -137,7 +137,10 @@ assert connected_test.index('wait "$CLIENT_PID"') > connected_test.index('FFTest
 assert 'import net.minecraft.world.entity.monster.zombie.Zombie;' in connected_probe
 assert 'mob -> mob instanceof Zombie' in connected_probe
 assert 'nearbyZombies=' in connected_probe
-assert 'account.getBoundingBox().inflate(12.0D)' in connected_probe
+assert 'account.getBoundingBox().inflate(4.0D)' in connected_probe
+assert 'account.distanceToSqr(mob) <= 9.0D' in connected_probe
+assert 'Comparator.comparingDouble(account::distanceToSqr)' in connected_probe
+assert 'nearest in-range test Zombie' in connected_probe
 assert 'waitSnapshot' in connected_probe and 'nearbyMobs=' in connected_probe
 assert 'onboardAccessibility:false' in connected_test
 assert 'pause-when-empty-seconds=0' in connected_test
