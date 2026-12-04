@@ -209,6 +209,12 @@ assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_t
 assert 'native_brain_seed_response' in server_test
 assert 'native Villager WORK Brain baseline' in server_test
 assert 'PASS native Villager WORK Brain control:' in server_test
+assert 'Discard the baseline pair entirely' in server_test
+assert 'command(f"kill {ai_test_zombie_selector}")' in server_test
+assert 'command(f"kill {ai_test_villager_selector}")' in server_test
+assert 'summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}' in server_test
+assert 'summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}' in server_test
+assert 'Use fresh Mob pair after native Brain baseline' not in server_test
 assert 'native_brain_distance_after > native_brain_distance_before - 0.15' in server_test
 assert 'def run_generic_reciprocal_pair' in server_test
 assert 'run_generic_reciprocal_pair("chicken", "ff_chicken_pair", "zombie", "ff_chicken_zombie", "Chicken/Zombie")' in server_test
