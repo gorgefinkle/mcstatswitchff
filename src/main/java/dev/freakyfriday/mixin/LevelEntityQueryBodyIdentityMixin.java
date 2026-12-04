@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.phys.AABB;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
@@ -16,24 +18,44 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * Prevent a controller's own receiving body from appearing as a second,
  * nearby entity in native AI perception queries.
  *
- * During a mind tick the native brain/goal objects remain on their original
- * host, while spatial and service access is redirected to the assigned body.
- * Vanilla sensors commonly exclude their owner by object identity. Without
- * this query-boundary correction, those sensors exclude the controller host
- * but still see the different physical-body object as a nearby hostile or
- * interaction target. The current body is the mind's own physical identity,
- * so remove only that exact object from queries made inside the controller
- * context. Queries from every other entity remain unchanged.
+ * Native goal/Brain objects remain on their original controller host, while
+ * spatial and service access is redirected to the assigned physical body.
+ * Sensors often exclude their owner by object identity. Without this shared
+ * query-boundary correction, they exclude the controller host but still see
+ * the different physical-body object as a nearby hostile or interaction
+ * target. The current body is the mind's own physical identity, so remove only
+ * that exact object from queries made inside the controller context.
+ *
+ * Filter both Level.getEntities overloads used by LevelReader's typed query
+ * helpers and direct entity queries. Other entities and unbound world queries
+ * are unchanged.
  */
-@Mixin(LevelReader.class)
+@Mixin(Level.class)
 abstract class LevelEntityQueryBodyIdentityMixin {
     @Inject(
-        method = "getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;",
+        method = "getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;",
         at = @At("RETURN"),
         cancellable = true
     )
-    private <T extends Entity> void freakyfriday$excludeCurrentPhysicalBodyFromPerception(
-            Class<T> entityClass, AABB bounds, Predicate<? super T> predicate,
+    private <T extends Entity> void freakyfriday$filterTypedEntityQuery(
+            EntityTypeTest<Entity, T> entityTypeTest, AABB bounds,
+            Predicate<? super T> predicate, CallbackInfoReturnable<List<T>> callback) {
+        freakyfriday$excludeCurrentPhysicalBody(callback);
+    }
+
+    @Inject(
+        method = "getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;",
+        at = @At("RETURN"),
+        cancellable = true
+    )
+    private void freakyfriday$filterEntityQuery(
+            Entity except, AABB bounds, Predicate<? super Entity> predicate,
+            CallbackInfoReturnable<List<Entity>> callback) {
+        freakyfriday$excludeCurrentPhysicalBody(callback);
+    }
+
+    @Unique
+    private <T> void freakyfriday$excludeCurrentPhysicalBody(
             CallbackInfoReturnable<List<T>> callback) {
         Object currentBody = MindBodyContext.currentPhysicalBody();
         if (currentBody == null) return;
@@ -42,13 +64,15 @@ abstract class LevelEntityQueryBodyIdentityMixin {
         if (entities == null || entities.isEmpty()) return;
 
         List<T> filtered = null;
-        for (int i = 0; i < entities.size(); i++) {
-            if (entities.get(i) == currentBody) {
+        for (T entity : entities) {
+            if (entity == currentBody) {
                 if (filtered == null) filtered = new ArrayList<>(entities);
-                filtered.removeIf(entity -> entity == currentBody);
                 break;
             }
         }
-        if (filtered != null) callback.setReturnValue(filtered);
+        if (filtered != null) {
+            filtered.removeIf(entity -> entity == currentBody);
+            callback.setReturnValue(filtered);
+        }
     }
 }
