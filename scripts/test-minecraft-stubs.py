@@ -279,10 +279,33 @@ public record GlobalPos(Object dimension, BlockPos pos) {
 }''',
 'net/minecraft/world/entity/schedule/Activity.java':'''package net.minecraft.world.entity.schedule;
 public final class Activity { public static final Activity WORK=new Activity(); }''',
+'net/minecraft/world/entity/ai/Brain.java':'''package net.minecraft.world.entity.ai;
+import java.util.Optional;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+public class Brain<E> {
+ public <T> void setMemory(MemoryModuleType<T> type,T value){}
+ public <T> Optional<T> getMemory(MemoryModuleType<T> type){return Optional.empty();}
+ public <T> Optional<T> getMemoryInternal(MemoryModuleType<T> type){return Optional.empty();}
+ public <T> void eraseMemory(MemoryModuleType<T> type){}
+}''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
+import java.util.List;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 public final class MemoryModuleType<T> {
  public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
  public static final MemoryModuleType<net.minecraft.core.GlobalPos> JOB_SITE=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> NEAREST_HOSTILE=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> NEAREST_ATTACKABLE=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> ATTACK_TARGET=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> INTERACTION_TARGET=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> NEAREST_VISIBLE_ADULT=new MemoryModuleType<>();
+ public static final MemoryModuleType<Mob> NEAREST_VISIBLE_NEMESIS=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> NEAREST_VISIBLE_ZOMBIFIED=new MemoryModuleType<>();
+ public static final MemoryModuleType<Object> NEAREST_VISIBLE_LIVING_ENTITIES=new MemoryModuleType<>();
+ public static final MemoryModuleType<List<LivingEntity>> NEAREST_LIVING_ENTITIES=new MemoryModuleType<>();
+ public static final MemoryModuleType<List<Player>> NEAREST_PLAYERS=new MemoryModuleType<>();
 }''',
 'net/minecraft/world/entity/ai/behavior/PositionTracker.java':'''package net.minecraft.world.entity.ai.behavior;
 import net.minecraft.core.BlockPos;
@@ -297,17 +320,11 @@ public final class WalkTarget {
 'net/minecraft/world/entity/npc/villager/Villager.java':'''package net.minecraft.world.entity.npc.villager;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.Brain;
 public final class Villager extends Mob {
- private final Brain brain=new Brain();
+ private final Brain<Villager> brain=new Brain<>();
  public Villager(String name,ServerLevel level){super(name,level);}
- public Brain getBrain(){return brain;}
- public static final class Brain {
-  public <T> void setMemory(MemoryModuleType<T> type,T value){}
-  public <T> java.util.Optional<T> getMemory(MemoryModuleType<T> type){return java.util.Optional.empty();}
-  public void setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){}
-  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
- }
+ public Brain<Villager> getBrain(){return brain;}
 }''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.LivingEntity;import net.minecraft.world.item.ItemStack;
