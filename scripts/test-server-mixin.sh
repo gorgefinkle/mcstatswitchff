@@ -638,6 +638,10 @@ if brain_distance_after > brain_distance_before - 0.15:
 
 exchange_and_assert_controls_cleared(
     "Villager/Zombie reversal", require_brain_cleanup=True)
+# After reversal the Zombie is once again a separate hostile near the
+# restored Villager body. Move it beyond the Villager sensor radius so this
+# WORK-activity assertion tests the restored Brain, not legitimate panic.
+command(f"tp {ai_test_zombie_selector} 30 80 8")
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
