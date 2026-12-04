@@ -798,8 +798,8 @@ public class JumpControl {private final Mob mob;private boolean jump;
 'net/minecraft/world/entity/ai/sensing/Sensing.java':'''package net.minecraft.world.entity.ai.sensing; public class Sensing {}
 ''',
 'net/minecraft/world/level/Level.java':'''package net.minecraft.world.level;
-import net.minecraft.world.level.border.WorldBorder;
-public class Level {public net.minecraft.resources.ResourceKey dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
+import net.minecraft.world.level.border.WorldBorder;import net.minecraft.world.phys.AABB;import net.minecraft.world.entity.Entity;import java.util.List;import java.util.function.Predicate;
+public class Level {public <T extends Entity> List<T> getEntitiesOfClass(Class<T> type,AABB bounds,Predicate<? super T> predicate){return List.of();}public net.minecraft.resources.ResourceKey dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
 ''',
 'net/minecraft/world/level/border/WorldBorder.java':'''package net.minecraft.world.level.border;
 import net.minecraft.core.BlockPos;
