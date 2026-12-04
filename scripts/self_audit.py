@@ -141,6 +141,8 @@ assert 'account.getBoundingBox().inflate(4.0D)' in connected_probe
 assert 'account.distanceToSqr(mob) <= 9.0D' in connected_probe
 assert 'Comparator.comparingDouble(account::distanceToSqr)' in connected_probe
 assert 'nearest in-range test Zombie' in connected_probe
+assert 'stale_zombies = command(' in connected_test
+assert '1000 80 1000' in connected_test
 assert 'waitSnapshot' in connected_probe and 'nearbyMobs=' in connected_probe
 assert 'onboardAccessibility:false' in connected_test
 assert 'pause-when-empty-seconds=0' in connected_test
