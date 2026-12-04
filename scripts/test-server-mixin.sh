@@ -241,17 +241,26 @@ def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
                 f"{label}: self-owned Creeper unexpectedly entered redirected dispatch path: "
                 f"dispatchTicks={dispatch_ticks}; before={before!r}; after={after!r}"
             )
-        if native_ticks != entity_ticks:
+        # Entity.tickCount advances immediately before its tick dispatch.
+        # An RCON snapshot can land between that increment and the Mob.tick
+        # counter, so permit at most one boundary tick of difference.
+        if abs(native_ticks - entity_ticks) > 1:
             raise SystemExit(
                 f"{label}: self-owned Creeper Mob.tick entered {native_ticks} times for "
-                f"{entity_ticks} entity ticks; before={before!r}; after={after!r}"
+                f"{entity_ticks} entity ticks (outside one-tick sample-boundary tolerance); "
+                f"before={before!r}; after={after!r}"
             )
     else:
-        if dispatch_ticks != assigned_body_ticks:
+        # The assigned body's tickCount is incremented just before its
+        # controller dispatch. An RCON query can observe that one operation
+        # before the dispatch counter increments; larger gaps still indicate
+        # missing/duplicate controller work.
+        if abs(dispatch_ticks - assigned_body_ticks) > 1:
             raise SystemExit(
-                f"{label}: controller dispatch count {dispatch_ticks} did not match its assigned "
-                f"{after[8]} body entity ticks {assigned_body_ticks}; body={after[7]} "
-                f"lastResult={after[9]}; before={before!r}; after={after!r}"
+                f"{label}: controller dispatch count {dispatch_ticks} differed from its assigned "
+                f"{after[8]} body entity ticks {assigned_body_ticks} by more than the one-tick "
+                f"sample-boundary tolerance; body={after[7]} lastResult={after[9]}; "
+                f"before={before!r}; after={after!r}"
             )
         if native_ticks != dispatch_ticks:
             raise SystemExit(
