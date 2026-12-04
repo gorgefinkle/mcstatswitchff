@@ -26,6 +26,8 @@
     "MobHeadRotationBodyMixin",
     "LookControlBodyContextMixin",
     "MoveControlBodyContextMixin",
+    "BrainBehaviorRegistryAccessMixin",
+    "MoveToTargetSinkStateAccessMixin",
     "EntityRotationAccessor",
     "EntityRemovalInvoker"
   ],
