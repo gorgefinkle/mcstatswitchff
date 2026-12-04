@@ -28,12 +28,14 @@ public final class BookInteractions {
             || player.getOffhandItem().is(FreakyFriday.BOOK.get());
         if (!holdingBook) return;
 
-        // The client must not consume this event locally: doing so can
-        // short-circuit MultiPlayerGameMode before it sends the
-        // ServerboundInteractPacket. Only the logical server records the
-        // selected body and cancels competing vanilla interactions.
-        if (!(player instanceof ServerPlayer serverPlayer)) return;
-        dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(serverPlayer, target);
+        if (player instanceof ServerPlayer serverPlayer) {
+            dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(serverPlayer, target);
+        }
+        // The event runs on both physical sides. The server records the
+        // selection; the client consumes the predicted local interaction so
+        // mob-specific vanilla actions (feeding/trading) do not run. The
+        // client has already sent ServerboundInteractPacket in
+        // MultiPlayerGameMode.interact before this local callback.
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
