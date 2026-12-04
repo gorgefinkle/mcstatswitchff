@@ -127,7 +127,9 @@ assert post_launch_rcon.index('    ensure_client_alive()') < post_launch_rcon.in
 assert 'minecraft:zombie' in connected_test and 'minecraft:cow' in connected_test
 assert connected_test.index('CLIENT_PID=$!') < connected_test.index('print("Waiting for real offline-mode client FFTestClient...")')
 assert connected_test.index('wait "$CLIENT_PID"') > connected_test.index('FFTestClient did not join the dedicated server.')
-assert '"minecraft:zombie".equals(mob.getType().toString())' in connected_probe
+assert 'import net.minecraft.world.entity.monster.zombie.Zombie;' in connected_probe
+assert 'mob -> mob instanceof Zombie' in connected_probe
+assert 'nearbyZombies=' in connected_probe
 assert 'account.getBoundingBox().inflate(12.0D)' in connected_probe
 assert 'waitSnapshot' in connected_probe and 'nearbyMobs=' in connected_probe
 assert 'onboardAccessibility:false' in connected_test
