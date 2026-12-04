@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -255,9 +256,23 @@ public final class MindHostRegistry {
         clearBrainSelfReferences(controller, incomingBody);
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void stopRunningBrainBehaviors(Brain<?> brain, Mob controller) {
+        // Behavior instances may hold body-specific internals beyond Brain
+        // memories. MoveToTargetSink, for example, retains a Path and target
+        // position across ticks. Stopping entity navigation and erasing
+        // PATH/WALK_TARGET alone does not reset those private behavior fields.
+        // Brain.stopAll invokes BehaviorControl.doStop on each running native
+        // behavior, resetting its internal path/goal state so the same native
+        // Brain can recompute against its next physical body.
+        ((Brain) brain).stopAll((ServerLevel) controller.level(), controller);
+    }
+
     private static void clearBrainSelfReferences(Mob controller, LivingEntity incomingBody) {
         Brain<?> brain = brainFor(controller);
         if (brain == null) return;
+
+        stopRunningBrainBehaviors(brain, controller);
 
         // These memories directly store one entity or a collection of nearby
         // entities. They survive entity ownership changes unless explicitly
