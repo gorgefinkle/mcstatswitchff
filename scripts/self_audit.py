@@ -158,6 +158,7 @@ assert 'reverse_brain_seed_response' in server_test
 assert 'tp {ai_test_zombie_selector} 30 80 8' in server_test
 assert 'tp {ai_test_villager_selector} 12 80 8' in server_test
 assert 'Villager WORK Brain could not be restored after reversal' in server_test
+assert 'brain_target_x, brain_target_z = 12.0, 15.0' in server_test
 assert 'villager_reverse_distance_after > villager_reverse_distance_before - 0.15' in server_test
 assert 'assert_native_control_facing(reverse_after[0]' in server_test
 assert 'assert_native_control_facing(reverse_after[1]' in server_test
