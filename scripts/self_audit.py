@@ -134,6 +134,10 @@ assert 'onboardAccessibility:false' in connected_test
 assert 'pause-when-empty-seconds=0' in connected_test
 assert 'data merge entity @e[tag=ff_player_test,limit=1] {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b}' in connected_test
 assert 'data get entity @e[tag=ff_player_test,limit=1] NoAI' in connected_test
+assert 'ff_npc_test_target' in connected_test
+assert 'NPC mind did not move the displaced Player surrogate toward the Villager target' in connected_probe
+assert 'Authenticated LocalPlayer account moved while input was driving the Mob body' in connected_probe
+assert 'data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}' in connected_probe
 assert 'Math.abs(candidate.getZ() - 1.4D) < 0.5D' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
 assert 'minecraft.gameMode.attack' in connected_probe
