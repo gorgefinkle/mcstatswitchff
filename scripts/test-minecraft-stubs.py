@@ -1212,6 +1212,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                   'PlayerPossessionTickMixin.java','ServerPlayerPossessionCameraMixin.java',
                   'ServerPlayerPossessionPacketMixin.java','PlayerListPossessionMixin.java',
                   'EntityRemovalInvoker.java','InventoryScreenPossessionPreviewMixin.java',
+                  'ClientSetCameraPacketProbeMixin.java',
                   'ServerPlayerSurrogateInventoryMixin.java','ConnectedPossessionProbe.java',
                  # Client startup diagnostics are validated by the real 26.2 compile;
                  # the synthetic headless stubs intentionally omit GUI/Quick Play APIs.
