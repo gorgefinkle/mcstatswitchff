@@ -285,7 +285,7 @@ public final class FFCommands {
                     return 1;
                 })))
             .then(Commands.literal("debug-seed-villager-brain-walk-target")
-    .requires(source -> source.permissions().hasPermission(PermissionLevel.ADMINS))
+    .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
     .then(Commands.argument("villager", EntityArgument.entity())
         .executes(context -> {
             Entity entity = EntityArgument.getEntity(context, "villager");
