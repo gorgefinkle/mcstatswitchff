@@ -401,8 +401,14 @@ public final class FFCommands {
                                 "The selected entity is not a Villager."));
                             return 0;
                         }
+                        // Keep the Brain's Farmer job site on the composter,
+                        // but route to the adjacent open floor cell. The latter is
+                        // walkable by both Villagers and Zombies, so this test
+                        // isolates cross-body navigation from block-specific
+                        // pathfinder reachability.
+                        BlockPos jobSitePosition = new BlockPos(12, 80, 17);
                         BlockPos target = new BlockPos(12, 80, 15);
-                        GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), target);
+                        GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), jobSitePosition);
                         var brain = villager.getBrain();
                         brain.setMemory(MemoryModuleType.JOB_SITE, jobSite);
                         brain.setActiveActivityIfPossible(Activity.WORK);
@@ -410,7 +416,8 @@ public final class FFCommands {
                         brain.setMemory(MemoryModuleType.WALK_TARGET, new WalkTarget(target, 1.0F, 1));
                         ctx.getSource().sendSuccess(() -> Component.literal(
                             "DEBUG seeded native Villager WORK Brain WALK_TARGET mind="
-                                + villager.getUUID() + " target=" + target
+                                + villager.getUUID() + " jobSite=" + jobSitePosition
+                                + " walkTarget=" + target
                                 + " workActive=" + workActive
                                 + " activities=" + brain.getActiveActivities()
                                 + " moveTargetSinkCooldowns=" + MindHostRegistry.debugBrainMoveToTargetSinkCooldowns(villager)
