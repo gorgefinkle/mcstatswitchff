@@ -336,11 +336,18 @@ command_until(
     lambda response: "DEBUG forward movement goal installed" in response
 )
 command("time set day")
-brain_seed_response = command(
-    f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
+command("setblock 12 80 15 minecraft:composter")
+farmer_data = command(
+    'data merge entity @e[tag=ff_ai_test_villager,limit=1] '
+    '{VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}'
 )
-if "DEBUG seeded native Villager Brain WALK_TARGET" not in brain_seed_response:
-    raise SystemExit(f"Villager native Brain walk target was not seeded: {brain_seed_response!r}")
+if "Modified entity data" not in farmer_data and "No changes" not in farmer_data:
+    raise SystemExit(f"Could not configure the Villager's native Farmer profession: {farmer_data!r}")
+brain_seed_response = command(
+    f"freakyfriday debug-activate-villager-work-brain {ai_test_villager_selector}"
+)
+if "DEBUG activated native Villager WORK Brain JOB_SITE" not in brain_seed_response or "workActive=true" not in brain_seed_response:
+    raise SystemExit(f"Villager native WORK Brain could not be activated: {brain_seed_response!r}")
 
 
 import re
@@ -579,18 +586,17 @@ brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
                         + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
 expected_brain_target = "BlockPos{x=12,y=80,z=15}"
-if (swapped_before[0]["brainWalkTargetBlock"] != expected_brain_target
-        or swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target):
+if swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target:
     raise SystemExit(
-        "Villager Brain WALK_TARGET was replaced/retargeted during exchange: "
+        "Villager WORK Brain did not select/preserve its composter job-site target while exchanged: "
         f"expected={expected_brain_target}; beforeTarget={swapped_before[0]['brainWalkTargetBlock']}; "
         f"afterTarget={swapped_after[0]['brainWalkTargetBlock']}; "
         f"activities={swapped_after[0]['brainActiveActivities']}"
     )
-if not swapped_before[0]["brainWalkTargetPresent"] or not swapped_after[0]["brainWalkTargetPresent"]:
+if not swapped_after[0]["brainWalkTargetPresent"] or "work" not in swapped_after[0]["brainActiveActivities"]:
     raise SystemExit(
-        "Villager Brain WALK_TARGET memory was not retained while its mind was exchanged: "
-        f"before={swapped_before[0]!r}; after={swapped_after[0]!r}"
+        "Villager native WORK Brain did not retain its WALK_TARGET/activity during exchange: "
+        f"after={swapped_after[0]!r}"
     )
 if brain_distance_after > brain_distance_before - 0.15:
     raise SystemExit(
