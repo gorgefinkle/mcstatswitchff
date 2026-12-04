@@ -13,8 +13,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
  * click before Item#interactLivingEntity is reached. The book is a selector,
  * not an instruction to use the target's vanilla right-click action.
  *
- * The event fires on both physical sides. State changes ONLY on the logical
- * server; both sides consume the input to prevent a duplicate client action.
+ * The event fires on both physical sides. State changes and cancellation
+ * happen ONLY on the logical server. The client leaves the event uncancelled
+ * so MultiPlayerGameMode forwards the interaction packet to the server.
  */
 public final class BookInteractions {
     private BookInteractions() {}
