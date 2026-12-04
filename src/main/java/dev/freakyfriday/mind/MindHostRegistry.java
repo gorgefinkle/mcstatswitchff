@@ -18,6 +18,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -262,6 +263,17 @@ public final class MindHostRegistry {
         // entities. They survive entity ownership changes unless explicitly
         // invalidated, and can otherwise direct the new body to attack/flee
         // from itself.
+        // Damage, navigation and look intents belong to the previous
+        // physical body, not to the persistent controller's mind. A stale
+        // HURT_BY memory can keep VillagerPanicTrigger active even after the
+        // hostile sensor cache has been cleared.
+        eraseBrainMemory(brain, MemoryModuleType.HURT_BY);
+        eraseBrainMemory(brain, MemoryModuleType.HURT_BY_ENTITY);
+        eraseBrainMemory(brain, MemoryModuleType.PATH);
+        eraseBrainMemory(brain, MemoryModuleType.WALK_TARGET);
+        eraseBrainMemory(brain, MemoryModuleType.LOOK_TARGET);
+        brain.setActiveActivityIfPossible(Activity.IDLE);
+
         // All NEAREST_* memories are sensor outputs tied to the old body's
         // location, field of view, and threat radius. They must be recomputed
         // after the body changes even when their current value is not the new
