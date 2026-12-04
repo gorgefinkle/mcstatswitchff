@@ -263,9 +263,17 @@ public class Mob extends LivingEntity {
  public PathNavigation getNavigation(){return navigation;}
 }''',
 'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
+'net/minecraft/core/GlobalPos.java':'''package net.minecraft.core;
+import net.minecraft.resources.ResourceKey;
+public record GlobalPos(ResourceKey dimension, BlockPos pos) {
+ public static GlobalPos of(ResourceKey dimension, BlockPos pos){return new GlobalPos(dimension,pos);}
+}''',
+'net/minecraft/world/entity/schedule/Activity.java':'''package net.minecraft.world.entity.schedule;
+public final class Activity { public static final Activity WORK=new Activity(); }''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
 public final class MemoryModuleType<T> {
  public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
+ public static final MemoryModuleType<net.minecraft.core.GlobalPos> JOB_SITE=new MemoryModuleType<>();
 }''',
 'net/minecraft/world/entity/ai/behavior/PositionTracker.java':'''package net.minecraft.world.entity.ai.behavior;
 import net.minecraft.core.BlockPos;
@@ -288,6 +296,7 @@ public final class Villager extends Mob {
  public static final class Brain {
   public <T> void setMemory(MemoryModuleType<T> type,T value){}
   public <T> java.util.Optional<T> getMemory(MemoryModuleType<T> type){return java.util.Optional.empty();}
+  public void setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){}
   public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
  }
 }''',
@@ -791,7 +800,7 @@ public class JumpControl {private final Mob mob;private boolean jump;
 ''',
 'net/minecraft/world/level/Level.java':'''package net.minecraft.world.level;
 import net.minecraft.world.level.border.WorldBorder;
-public class Level {public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
+public class Level {public net.minecraft.resources.ResourceKey dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
 ''',
 'net/minecraft/world/level/border/WorldBorder.java':'''package net.minecraft.world.level.border;
 import net.minecraft.core.BlockPos;
