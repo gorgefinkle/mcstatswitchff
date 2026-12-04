@@ -40,6 +40,13 @@ public final class ConnectedPossessionProbe {
     private static LocalPlayer account;
     private static Mob possessedBody;
     private static Mob attackTarget;
+    private static Player displacedPlayerBody;
+    private static double displacedStartX;
+    private static double displacedStartY;
+    private static double displacedStartZ;
+    private static double accountStartX;
+    private static double accountStartY;
+    private static double accountStartZ;
     private static float attackTargetHealthBefore;
     private static int actionVerificationTicks;
     private static boolean possessionInventorySwitched;
@@ -206,6 +213,13 @@ public final class ConnectedPossessionProbe {
                             return;
                         }
                         Player surrogateBody = surrogateBodies.get(0);
+                        displacedPlayerBody = surrogateBody;
+                        displacedStartX = surrogateBody.getX();
+                        displacedStartY = surrogateBody.getY();
+                        displacedStartZ = surrogateBody.getZ();
+                        accountStartX = account.getX();
+                        accountStartY = account.getY();
+                        accountStartZ = account.getZ();
                         if (surrogateBody.getUUID().equals(account.getUUID())
                                 || surrogateBody.getId() == account.getId()) {
                             fail(minecraft, "Surrogate body reused the authenticated LocalPlayer UUID/entity ID.");
@@ -215,6 +229,14 @@ public final class ConnectedPossessionProbe {
                             + accountStillInClientLevel + "; actualAccountRender=" + accountActuallyRenders
                             + "; surrogateCount=" + surrogateBodies.size()
                             + "; distinctSurrogateUUID=true; distinctSurrogateEntityId=true.");
+
+                        // The Zombie AI was held off only to prevent it attacking
+                        // the account before selection. Now that its mind is on
+                        // the displaced Player surrogate, enable it so it can
+                        // pursue the passive Villager fixture independently of
+                        // the player's input driving the physical Zombie body.
+                        account.connection.sendCommand(
+                            "data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}");
 
                         // Call the exact LocalPlayer.turn path used by mouse
                         // input. ClientEntityTurnCameraMixin must redirect it
@@ -317,6 +339,36 @@ public final class ConnectedPossessionProbe {
                                 + " to " + possessedBody.getX() + "," + possessedBody.getY() + "," + possessedBody.getZ());
                             return;
                         }
+                        if (displacedPlayerBody == null) {
+                            fail(minecraft, "The displaced Player surrogate reference was lost during possession.");
+                            return;
+                        }
+                        double displacedDx = displacedPlayerBody.getX() - displacedStartX;
+                        double displacedDy = displacedPlayerBody.getY() - displacedStartY;
+                        double displacedDz = displacedPlayerBody.getZ() - displacedStartZ;
+                        double displacedDistance = Math.sqrt(
+                            displacedDx * displacedDx + displacedDy * displacedDy + displacedDz * displacedDz);
+                        if (displacedDistance < 0.25D) {
+                            fail(minecraft, "NPC mind did not move the displaced Player surrogate toward the Villager target; "
+                                + "displacement=" + displacedDistance + " from "
+                                + displacedStartX + "," + displacedStartY + "," + displacedStartZ + " to "
+                                + displacedPlayerBody.getX() + "," + displacedPlayerBody.getY() + ","
+                                + displacedPlayerBody.getZ());
+                            return;
+                        }
+                        double accountDx = account.getX() - accountStartX;
+                        double accountDy = account.getY() - accountStartY;
+                        double accountDz = account.getZ() - accountStartZ;
+                        double accountDistance = Math.sqrt(
+                            accountDx * accountDx + accountDy * accountDy + accountDz * accountDz);
+                        if (accountDistance > 0.10D) {
+                            fail(minecraft, "Authenticated LocalPlayer account moved while input was driving the Mob body; "
+                                + "accountDisplacement=" + accountDistance);
+                            return;
+                        }
+                        log("Independent body-motion check: player-driven Mob displacement=" + distance
+                            + "; NPC-driven displaced-Player surrogate displacement=" + displacedDistance
+                            + "; authenticated LocalPlayer displacement=" + accountDistance + ".");
                         if (minecraft.getCameraEntity() != possessedBody) {
                             fail(minecraft, "Camera stopped following the possessed Mob during movement.");
                             return;
