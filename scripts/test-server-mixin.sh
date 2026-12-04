@@ -365,7 +365,7 @@ def parse_ai_sample(response, include_traces=True):
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
 
-    match = re.search(r"\\bassignedNavigation=([^ ]+)", response)
+    match = re.search(r"\bassignedNavigation=([^ ]+)", response)
     if match:
         fields["assignedNavigation"] = match.group(1)
     else:
