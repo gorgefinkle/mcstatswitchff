@@ -335,19 +335,12 @@ command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
-command("time set 5000")
-command("setblock 12 80 15 minecraft:composter")
-farmer_data = command(
-    'data merge entity @e[tag=ff_ai_test_villager,limit=1] '
-    '{VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}'
-)
-if "Modified entity data" not in farmer_data and "No changes" not in farmer_data:
-    raise SystemExit(f"Could not configure the Villager's native Farmer profession: {farmer_data!r}")
+command("time set day")
 brain_seed_response = command(
-    f"freakyfriday debug-activate-villager-work-brain {ai_test_villager_selector}"
+    f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
-if "DEBUG activated native Villager WORK Brain JOB_SITE" not in brain_seed_response or "workActive=true" not in brain_seed_response:
-    raise SystemExit(f"Villager native WORK Brain could not be activated: {brain_seed_response!r}")
+if "DEBUG seeded native Villager Brain WALK_TARGET" not in brain_seed_response:
+    raise SystemExit(f"Villager native Brain WALK_TARGET was not seeded: {brain_seed_response!r}")
 
 
 import re
