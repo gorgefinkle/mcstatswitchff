@@ -202,10 +202,35 @@ public final class FFCommands {
                         }
                         try {
                             MindHostRegistry.debugExchangeControllers(first, second);
+
+                            // A normal nearby-entity query must see the other
+                            // physical entity. The same native query, while a
+                            // controller is bound to that physical body, must
+                            // not return its own body as a separate perception
+                            // target. Check both reciprocal directions.
+                            boolean firstNormalSeesSecond = first.level().getEntities(
+                                first, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
+                            boolean firstMindHidesSecond;
+                            try (MindBodyContext.Scope ignored = MindBodyContext.bind(first, second)) {
+                                firstMindHidesSecond = !first.level().getEntities(
+                                    first, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
+                            }
+                            boolean secondNormalSeesFirst = second.level().getEntities(
+                                second, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
+                            boolean secondMindHidesFirst;
+                            try (MindBodyContext.Scope ignored = MindBodyContext.bind(second, first)) {
+                                secondMindHidesFirst = !second.level().getEntities(
+                                    second, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
+                            }
+
                             boolean firstVelocityPreserved = first.getDeltaMovement().equals(firstVelocity);
                             boolean secondVelocityPreserved = second.getDeltaMovement().equals(secondVelocity);
                             boolean firstSelfTargetCleared = first.getTarget() == null;
                             boolean secondSelfTargetCleared = second.getTarget() == null;
+                            String perceptionState = "firstNormalSeesSecond=" + firstNormalSeesSecond
+                                + " firstMindHidesSecond=" + firstMindHidesSecond
+                                + " secondNormalSeesFirst=" + secondNormalSeesFirst
+                                + " secondMindHidesFirst=" + secondMindHidesFirst;
                             String firstState = "firstMoveWanted=" + first.getMoveControl().hasWanted()
                                 + " firstJumping=" + first.isJumping()
                                 + " firstLookTarget=" + first.getLookControl().isLookingAtTarget()
@@ -221,10 +246,12 @@ public final class FFCommands {
                             first.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                             second.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                             String result = "DEBUG control-probe exchange complete; "
-                                + firstState + " " + secondState;
+                                + perceptionState + " " + firstState + " " + secondState;
                             ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                             boolean resetComplete =
-                                !first.getMoveControl().hasWanted() && !first.isJumping()
+                                firstNormalSeesSecond && firstMindHidesSecond
+                                    && secondNormalSeesFirst && secondMindHidesFirst
+                                    && !first.getMoveControl().hasWanted() && !first.isJumping()
                                     && !first.getLookControl().isLookingAtTarget()
                                     && firstVelocityPreserved && firstSelfTargetCleared
                                     && !second.getMoveControl().hasWanted() && !second.isJumping()
