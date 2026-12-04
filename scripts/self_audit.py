@@ -195,7 +195,7 @@ assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
 assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_test
 assert 'native_brain_seed_response' in server_test
 assert 'native Villager WORK Brain baseline' in server_test
-assert 'Native Villager WORK Brain control' in server_test
+assert 'PASS native Villager WORK Brain control:' in server_test
 assert 'native_brain_distance_after > native_brain_distance_before - 0.15' in server_test
 assert 'def run_generic_reciprocal_pair' in server_test
 assert 'run_generic_reciprocal_pair("chicken", "ff_chicken_pair", "zombie", "ff_chicken_zombie", "Chicken/Zombie")' in server_test
