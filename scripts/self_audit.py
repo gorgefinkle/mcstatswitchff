@@ -691,6 +691,21 @@ for marker in ('onGameLoadFinished','QuickPlay.connect','ConnectScreen.startConn
                'freakyfriday.ci.connectedClientTest','[FreakyFriday CI]'):
     assert marker in probe_sources, f'Quick Play probe missing diagnostic marker: {marker}'
 assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
+assert 'BrainBehaviorRegistryAccessMixin' in mixin_config['mixins']
+assert 'MoveToTargetSinkStateAccessMixin' in mixin_config['mixins']
+brain_behavior_accessor = (root/'src/main/java/dev/freakyfriday/mixin/BrainBehaviorRegistryAccessMixin.java').read_text()
+move_sink_accessor = (root/'src/main/java/dev/freakyfriday/mixin/MoveToTargetSinkStateAccessMixin.java').read_text()
+assert '@Accessor("availableBehaviorsByPriority")' in brain_behavior_accessor
+assert '@Accessor("remainingCooldown")' in move_sink_accessor
+assert '@Accessor("path")' in move_sink_accessor
+assert '@Accessor("lastTargetPos")' in move_sink_accessor
+registry_source = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert 'brain.stopAll((ServerLevel) controller.level(), controller);' in registry_source
+assert 'sink.freakyfriday$setRemainingCooldown(0)' in registry_source
+assert 'sink.freakyfriday$setPath(null)' in registry_source
+assert 'sink.freakyfriday$setLastTargetPos(null)' in registry_source
+assert 'brainMoveTargetSinkCooldowns=' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'assert_move_target_sink_cooldowns_zero' in server_test
 context_source = (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').read_text()
 assert 'currentPhysicalBody()' in context_source
 assert 'currentController()' in context_source
