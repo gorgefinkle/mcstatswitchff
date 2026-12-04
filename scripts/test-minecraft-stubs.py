@@ -1313,7 +1313,8 @@ public class BookInteractionHarness {
   var clientOnly=new PlayerInteractEvent.EntityInteract(client,cow);
   int serverMessagesBefore=p.messages.size();
   BookInteractions.onInteract(clientOnly);
-  ok(!clientOnly.isCanceled(),"client leaves click uncancelled so interaction packet is forwarded");
+  ok(clientOnly.isCanceled()&&clientOnly.getCancellationResult()==InteractionResult.SUCCESS,
+     "client consumes predicted vanilla mob interaction after packet dispatch");
   ok(p.messages.size()==serverMessagesBefore,"client-side click does not mutate server selection state");
   System.out.println("PASS BookInteractionHarness: "+checks
     +" assertions; two-click mind workflow, whole-swap refusal, dedup, no-book and offhand");
