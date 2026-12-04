@@ -54,7 +54,13 @@ for class in \
   net.minecraft.world.entity.Mob \
   net.minecraft.world.level.Level \
   net.minecraft.world.level.LevelReader \
+  net.minecraft.world.level.LevelAccessor \
+  net.minecraft.world.level.EntityGetter \
   net.minecraft.world.level.entity.EntityTypeTest \
+  net.minecraft.world.entity.ai.sensing.Sensor \
+  net.minecraft.world.entity.ai.sensing.VillagerHostilesSensor \
+  net.minecraft.world.entity.ai.behavior.VillagerPanicTrigger \
+  net.minecraft.world.entity.ai.behavior.SetWalkTargetAwayFrom \
   net.minecraft.server.level.ServerLevel \
   "$VILLAGER_CLASS" \
   "$ZOMBIE_CLASS" \
