@@ -16,12 +16,16 @@ public final class MindBodyContextSelfTest {
         Object c = new Object();
 
         check(!MindBodyContext.isBound(), "context starts empty");
+        check(MindBodyContext.currentPhysicalBody() == null, "unbound context has no physical body");
+        check(MindBodyContext.currentController() == null, "unbound context has no controller");
         check(!MindBodyContext.isExecutingPhysicalBodyAiStep(b), "no physical-body AI phase initially");
         check(MindBodyContext.bodyFor(a) == a, "unbound controller resolves to itself");
         check(MindBodyContext.controllerFor(a) == a, "unbound body resolves to itself");
 
         try (MindBodyContext.Scope ignored = MindBodyContext.bind(a, b)) {
             check(MindBodyContext.isBound(), "outer context is active");
+            check(MindBodyContext.currentController() == a, "top-level current controller is A");
+            check(MindBodyContext.currentPhysicalBody() == b, "top-level current body is B");
             check(MindBodyContext.bodyFor(a) == b, "controller A sees physical body B");
             check(MindBodyContext.controllerFor(b) == a, "body B resolves to controller A");
             check(MindBodyContext.isExecutingController(a), "controller A is active");
@@ -40,6 +44,8 @@ public final class MindBodyContextSelfTest {
             check(!MindBodyContext.isExecutingPhysicalBodyAiStep(b), "closing physical phase clears marker");
 
             try (MindBodyContext.Scope nested = MindBodyContext.bind(c, a)) {
+                check(MindBodyContext.currentController() == c, "nested context exposes controller C");
+                check(MindBodyContext.currentPhysicalBody() == a, "nested context exposes body A");
                 check(MindBodyContext.bodyFor(c) == a, "nested controller C sees body A");
                 check(MindBodyContext.controllerFor(a) == c, "nested body A resolves to controller C");
                 check(MindBodyContext.bodyFor(a) == a,
@@ -63,11 +69,14 @@ public final class MindBodyContextSelfTest {
                     "reciprocal controller B is not remapped to ancestor controller A");
             }
 
+            check(MindBodyContext.currentController() == a, "closing nested scope restores outer controller");
+            check(MindBodyContext.currentPhysicalBody() == b, "closing nested scope restores outer physical body");
             check(MindBodyContext.bodyFor(a) == b, "closing nested scope restores outer binding");
             check(MindBodyContext.controllerFor(b) == a, "closing nested scope restores inverse lookup");
         }
 
         check(!MindBodyContext.isBound(), "closing outer scope clears thread-local context");
+        check(MindBodyContext.currentPhysicalBody() == null, "outer close clears current physical body");
         check(MindBodyContext.bodyFor(a) == a, "outer close restores default body resolution");
 
         // Exception unwinding must never leak a mapping into a later entity tick.
