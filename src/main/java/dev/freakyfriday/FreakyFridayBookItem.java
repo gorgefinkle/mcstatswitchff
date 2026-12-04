@@ -13,6 +13,11 @@ public final class FreakyFridayBookItem extends Item {
 
     @Override
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
+        // PASS on the client so MultiPlayerGameMode transmits the entity
+        // interaction to the server. The server-side event handler consumes
+        // it before vanilla mob interactions; this is a fallback for any
+        // path where the event handler is not installed.
+        if (player.level().isClientSide()) return InteractionResult.PASS;
         if (player instanceof ServerPlayer serverPlayer) {
             dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(serverPlayer, target);
         }
