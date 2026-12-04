@@ -1,6 +1,7 @@
 package dev.freakyfriday;
 
 import dev.freakyfriday.mind.MindHostRegistry;
+import dev.freakyfriday.mind.MindBodyContext;
 import dev.freakyfriday.mind.MindBodyBindings;
 import dev.freakyfriday.mind.MindSwapSessions;
 import dev.freakyfriday.mind.DebugPlayerPossession;
@@ -22,6 +23,7 @@ import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.neoforged.bus.api.SubscribeEvent;
