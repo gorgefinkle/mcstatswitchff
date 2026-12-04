@@ -197,6 +197,17 @@ assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_ATTACKABLE)' in mind_ho
 assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ADULT)' in mind_host_source
 assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_NEMESIS)' in mind_host_source
 assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ZOMBIFIED)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.HURT_BY)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.HURT_BY_ENTITY)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.PATH)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.WALK_TARGET)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.LOOK_TARGET)' in mind_host_source
+assert 'brain.setActiveActivityIfPossible(Activity.IDLE)' in mind_host_source
+assert 'setActiveActivityIfPossible(Activity.WORK)' in commands_source
+assert 'MemoryModuleType.JOB_SITE' in commands_source
+assert 'time set 5000' in server_test
+assert 'minecraft:composter' in server_test
+assert 'workActive=true' in server_test
 assert 'eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
 assert 'debugSeedNearestHostileMemory' in mind_host_source
