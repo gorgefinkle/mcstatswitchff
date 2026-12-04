@@ -7,6 +7,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 import net.neoforged.api.distmarker.Dist;
@@ -73,7 +74,9 @@ public final class ConnectedPossessionProbe {
         List<Mob> nearby = minecraft.level.getEntitiesOfClass(
             Mob.class, player.getBoundingBox().inflate(64.0D), mob -> true);
         StringBuilder mobs = new StringBuilder();
-        for (Mob mob : nearby.stream().limit(16).toList()) {
+        for (Mob mob : nearby.stream()
+                .filter(candidate -> candidate instanceof Zombie)
+                .limit(12).toList()) {
             if (!mobs.isEmpty()) mobs.append(" | ");
             mobs.append(mob.getType()).append('@')
                 .append(String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
@@ -85,7 +88,9 @@ public final class ConnectedPossessionProbe {
             + " offhand=" + player.getOffhandItem()
             + " playerPos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
                 player.getX(), player.getY(), player.getZ())
-            + " nearbyMobs=" + nearby.size() + " [" + mobs + "]";
+            + " nearbyMobs=" + nearby.size() + " nearbyZombies="
+            + nearby.stream().filter(candidate -> candidate instanceof Zombie).count()
+            + " [" + mobs + "]";
     }
 
     private static void fail(Minecraft minecraft, String reason) {
@@ -150,7 +155,7 @@ public final class ConnectedPossessionProbe {
                     // tracking, while type identity is stable across chunks.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
                         Mob.class, account.getBoundingBox().inflate(12.0D),
-                        mob -> "minecraft:zombie".equals(mob.getType().toString()));
+                        mob -> mob instanceof Zombie);
                     if (candidates.isEmpty()) return;
                     Mob target = candidates.get(0);
                     accountYawBeforeLook = account.getYRot();
