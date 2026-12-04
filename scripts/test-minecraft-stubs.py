@@ -287,7 +287,7 @@ public class Brain<E> {
  public <T> Optional<T> getMemory(MemoryModuleType<T> type){return Optional.empty();}
  public <T> Optional<T> getMemoryInternal(MemoryModuleType<T> type){return Optional.empty();}
  public <T> void eraseMemory(MemoryModuleType<T> type){}
- public boolean setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){return true;}
+ public void setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){}
  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
 }''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
