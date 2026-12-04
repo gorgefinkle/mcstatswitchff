@@ -27,9 +27,12 @@ public final class BookInteractions {
             || player.getOffhandItem().is(FreakyFriday.BOOK.get());
         if (!holdingBook) return;
 
-        if (player instanceof ServerPlayer serverPlayer) {
-            dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(serverPlayer, target);
-        }
+        // The client must not consume this event locally: doing so can
+        // short-circuit MultiPlayerGameMode before it sends the
+        // ServerboundInteractPacket. Only the logical server records the
+        // selected body and cancels competing vanilla interactions.
+        if (!(player instanceof ServerPlayer serverPlayer)) return;
+        dev.freakyfriday.mind.MindSwapSessions.selectFromInteraction(serverPlayer, target);
         event.setCancellationResult(InteractionResult.SUCCESS);
         event.setCanceled(true);
     }
