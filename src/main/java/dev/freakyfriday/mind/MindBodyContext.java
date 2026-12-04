@@ -65,6 +65,18 @@ public final class MindBodyContext {
         return current != null && current.controller == controller;
     }
 
+    /** The physical body owned by the topmost controller invocation, or null when unbound. */
+    public static Object currentPhysicalBody() {
+        Frame current = CURRENT.get();
+        return current == null ? null : current.physicalBody;
+    }
+
+    /** The controller host for the topmost body mapping, or null when unbound. */
+    public static Object currentController() {
+        Frame current = CURRENT.get();
+        return current == null ? null : current.controller;
+    }
+
     public static boolean isBound() {
         return CURRENT.get() != null;
     }
