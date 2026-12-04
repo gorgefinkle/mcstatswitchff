@@ -106,6 +106,19 @@ command("setworldspawn 0 80 0")
 command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
 command('summon minecraft:cow 2 80 1.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
 
+# Explicitly enforce and read back the test Zombie's passive state. A spawn
+# command response only confirms creation; it does not prove entity NBT was
+# applied. This entity must not kill the test account before book selection.
+passive = command('data merge entity @e[tag=ff_player_test,limit=1] {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b}')
+if "Modified entity data" not in passive and "No changes" not in passive:
+    raise SystemExit(f"Could not make the connected-client target passive: {passive!r}")
+no_ai = command('data get entity @e[tag=ff_player_test,limit=1] NoAI')
+if "1b" not in no_ai:
+    raise SystemExit(f"Connected-client target is not NoAI after setup: {no_ai!r}")
+invulnerable = command('data get entity @e[tag=ff_player_test,limit=1] Invulnerable')
+if "1b" not in invulnerable:
+    raise SystemExit(f"Connected-client target is not invulnerable after setup: {invulnerable!r}")
+
 sock.close()
 PY
 
