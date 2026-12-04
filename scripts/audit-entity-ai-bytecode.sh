@@ -101,6 +101,8 @@ for class in \
   net.minecraft.world.entity.ai.control.JumpControl \
   net.minecraft.world.entity.ai.sensing.Sensing \
   net.minecraft.server.level.ServerPlayer \
+  net.minecraft.world.entity.player.Player \
+  net.minecraft.network.protocol.game.ServerboundInteractPacket \
   net.minecraft.server.network.ServerGamePacketListenerImpl \
   net.minecraft.server.level.ServerLevel \
   net.minecraft.server.players.PlayerList \
@@ -130,6 +132,18 @@ for class in \
   safe="$(printf '%s' "$class" | tr '.' '_')"
   javap -classpath "$MC_CLASSPATH" -p -c -s "$class" > "$REPORT_DIR/$safe.javap.txt"
 done
+
+# These names are the exact mapped private fields targeted by runtime
+# Accessor Mixins. Java compilation alone cannot validate Mixin field lookup.
+grep -q 'private final int cameraId;' "$REPORT_DIR/net_minecraft_network_protocol_game_ClientboundSetCameraPacket.javap.txt"
+grep -q 'private final java.util.Map.*availableBehaviorsByPriority;' "$REPORT_DIR/net_minecraft_world_entity_ai_Brain.javap.txt"
+grep -q 'private int remainingCooldown;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
+grep -q 'private net.minecraft.world.level.pathfinder.Path path;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
+grep -q 'private net.minecraft.core.BlockPos lastTargetPos;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
+grep -q 'handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket)' "$REPORT_DIR/net_minecraft_server_network_ServerGamePacketListenerImpl.javap.txt"
+grep -q 'interactOn(net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand, net.minecraft.world.phys.Vec3)' "$REPORT_DIR/net_minecraft_world_entity_player_Player.javap.txt"
+grep -q 'entityId()' "$REPORT_DIR/net_minecraft_network_protocol_game_ServerboundInteractPacket.javap.txt"
+grep -q 'hand()' "$REPORT_DIR/net_minecraft_network_protocol_game_ServerboundInteractPacket.javap.txt"
 
 {
   echo "Exact Minecraft 26.2.0.95 bytecode audit"
