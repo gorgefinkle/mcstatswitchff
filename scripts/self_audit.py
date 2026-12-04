@@ -151,6 +151,12 @@ assert 'brainWalkTargetPresent' in commands_source
 assert 'assignedNavigation=' in commands_source
 assert '"brainWalkTargetPresent"' in server_test
 assert 'assignedNavigationBefore=' in server_test
+assert 'first.setTarget(second)' in commands_source
+assert 'second.setTarget(first)' in commands_source
+assert 'firstSelfTargetCleared' in commands_source
+assert 'secondSelfTargetCleared' in commands_source
+assert 'firstSelfTargetCleared=true' in server_test
+assert 'secondSelfTargetCleared=true' in server_test
 bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
 for brain_class in (
     'net.minecraft.world.entity.ai.Brain',
