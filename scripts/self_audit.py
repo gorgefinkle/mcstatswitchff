@@ -557,6 +557,8 @@ assert 'LevelEntityQueryBodyIdentityMixin' in mixin_config['mixins']
 assert 'MindBodyContext.currentPhysicalBody()' in body_query_mixin
 assert 'entity == currentBody' in body_query_mixin
 assert 'getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
+assert '@Mixin(LevelReader.class)' in body_query_mixin
+assert 'net.minecraft.world.level.LevelReader' in bytecode_audit
 assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing(\n                physicalBody, physicalBody, physicalBody.position().subtract(positionBeforeTick))' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
