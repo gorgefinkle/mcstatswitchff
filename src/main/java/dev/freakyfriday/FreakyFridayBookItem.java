@@ -19,8 +19,8 @@ public final class FreakyFridayBookItem extends Item {
     public InteractionResult interactLivingEntity(ItemStack stack, Player player, LivingEntity target, InteractionHand hand) {
         if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
             LOGGER.info("FFBOOK item.interactLivingEntity side={} player={} playerClass={} target={} targetUuid={} hand={} stack={}",
-                player.level().isClientSide() ? "client" : "server",
-                player.getGameProfile().getName(), player.getClass().getName(),
+                player instanceof ServerPlayer ? "server" : "client",
+                player.getName().getString(), player.getClass().getName(),
                 target.getType(), target.getUUID(), hand, stack);
         }
         if (player instanceof ServerPlayer serverPlayer) {
