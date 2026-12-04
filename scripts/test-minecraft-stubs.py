@@ -262,6 +262,7 @@ public class Mob extends LivingEntity {
  public MoveControl getMoveControl(){return moveControl;}
  public PathNavigation getNavigation(){return navigation;}
 }''',
+'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
 public final class MemoryModuleType<T> {
  public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
