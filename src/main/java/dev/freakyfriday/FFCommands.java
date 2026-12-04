@@ -24,6 +24,7 @@ import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -210,19 +211,30 @@ public final class FFCommands {
                             // controller is bound to that physical body, must
                             // not return its own body as a separate perception
                             // target. Check both reciprocal directions.
+                            EntityTypeTest<Entity, Mob> mobType = EntityTypeTest.forClass(Mob.class);
                             boolean firstNormalSeesSecond = first.level().getEntities(
                                 first, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
+                            boolean firstNormalTypedSeesSecond = first.level().getEntities(
+                                mobType, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
                             boolean firstMindHidesSecond;
+                            boolean firstMindTypedHidesSecond;
                             try (MindBodyContext.Scope ignored = MindBodyContext.bind(first, second)) {
                                 firstMindHidesSecond = !first.level().getEntities(
                                     first, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
+                                firstMindTypedHidesSecond = !first.level().getEntities(
+                                    mobType, second.getBoundingBox().inflate(0.5D), candidate -> true).contains(second);
                             }
                             boolean secondNormalSeesFirst = second.level().getEntities(
                                 second, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
+                            boolean secondNormalTypedSeesFirst = second.level().getEntities(
+                                mobType, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
                             boolean secondMindHidesFirst;
+                            boolean secondMindTypedHidesFirst;
                             try (MindBodyContext.Scope ignored = MindBodyContext.bind(second, first)) {
                                 secondMindHidesFirst = !second.level().getEntities(
                                     second, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
+                                secondMindTypedHidesFirst = !second.level().getEntities(
+                                    mobType, first.getBoundingBox().inflate(0.5D), candidate -> true).contains(first);
                             }
 
                             boolean firstVelocityPreserved = first.getDeltaMovement().equals(firstVelocity);
@@ -230,9 +242,13 @@ public final class FFCommands {
                             boolean firstSelfTargetCleared = first.getTarget() == null;
                             boolean secondSelfTargetCleared = second.getTarget() == null;
                             String perceptionState = "firstNormalSeesSecond=" + firstNormalSeesSecond
+                                + " firstNormalTypedSeesSecond=" + firstNormalTypedSeesSecond
                                 + " firstMindHidesSecond=" + firstMindHidesSecond
+                                + " firstMindTypedHidesSecond=" + firstMindTypedHidesSecond
                                 + " secondNormalSeesFirst=" + secondNormalSeesFirst
-                                + " secondMindHidesFirst=" + secondMindHidesFirst;
+                                + " secondNormalTypedSeesFirst=" + secondNormalTypedSeesFirst
+                                + " secondMindHidesFirst=" + secondMindHidesFirst
+                                + " secondMindTypedHidesFirst=" + secondMindTypedHidesFirst;
                             String firstState = "firstMoveWanted=" + first.getMoveControl().hasWanted()
                                 + " firstJumping=" + first.isJumping()
                                 + " firstLookTarget=" + first.getLookControl().isLookingAtTarget()
@@ -251,8 +267,10 @@ public final class FFCommands {
                                 + perceptionState + " " + firstState + " " + secondState;
                             ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                             boolean resetComplete =
-                                firstNormalSeesSecond && firstMindHidesSecond
-                                    && secondNormalSeesFirst && secondMindHidesFirst
+                                firstNormalSeesSecond && firstNormalTypedSeesSecond
+                                    && firstMindHidesSecond && firstMindTypedHidesSecond
+                                    && secondNormalSeesFirst && secondNormalTypedSeesFirst
+                                    && secondMindHidesFirst && secondMindTypedHidesFirst
                                     && !first.getMoveControl().hasWanted() && !first.isJumping()
                                     && !first.getLookControl().isLookingAtTarget()
                                     && firstVelocityPreserved && firstSelfTargetCleared
