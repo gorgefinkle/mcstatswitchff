@@ -305,7 +305,7 @@ public final class MindHostRegistry {
         for (var sink : moveToTargetSinkBehaviors(brain)) {
             cooldowns.add(Integer.toString(sink.freakyfriday$getRemainingCooldown()));
         }
-        return cooldowns.toString();
+        return cooldowns.toString().replace(" ", "");
     }
 
     private static void clearBrainSelfReferences(Mob controller, LivingEntity incomingBody) {
