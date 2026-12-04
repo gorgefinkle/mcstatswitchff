@@ -262,20 +262,23 @@ public final class MindHostRegistry {
         // entities. They survive entity ownership changes unless explicitly
         // invalidated, and can otherwise direct the new body to attack/flee
         // from itself.
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_HOSTILE, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_ATTACKABLE, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.INTERACTION_TARGET, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_ADULT, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_NEMESIS, incomingBody);
-        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_ZOMBIFIED, incomingBody);
-
-        // Sensor caches represent the previous physical body's neighborhood.
-        // Clear them on every mind/body change; native sensors repopulate them
-        // from the receiving body's location during the next controller tick.
+        // All NEAREST_* memories are sensor outputs tied to the old body's
+        // location, field of view, and threat radius. They must be recomputed
+        // after the body changes even when their current value is not the new
+        // body; it may be a now-dead or distant entity from the old context.
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_HOSTILE);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_ATTACKABLE);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ADULT);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_NEMESIS);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ZOMBIFIED);
         eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
         eraseBrainMemory(brain, MemoryModuleType.NEAREST_LIVING_ENTITIES);
         eraseBrainMemory(brain, MemoryModuleType.NEAREST_PLAYERS);
+
+        // Preserve intentional interaction state unless it would become a
+        // direct self-target on the newly assigned physical body.
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.INTERACTION_TARGET, incomingBody);
     }
 
     /** Test-only hook that plants the stale hostile-memory alias before exchange. */
