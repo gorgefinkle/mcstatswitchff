@@ -291,6 +291,17 @@ public class Brain<E> {
  public void setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){}
  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
 }''',
+'dev/freakyfriday/mixin/BrainBehaviorRegistryAccessMixin.java':'''package dev.freakyfriday.mixin;
+public interface BrainBehaviorRegistryAccessMixin {
+ java.util.Map<?,?> freakyfriday$getAvailableBehaviorsByPriority();
+}''',
+'dev/freakyfriday/mixin/MoveToTargetSinkStateAccessMixin.java':'''package dev.freakyfriday.mixin;
+public interface MoveToTargetSinkStateAccessMixin {
+ int freakyfriday$getRemainingCooldown();
+ void freakyfriday$setRemainingCooldown(int value);
+ void freakyfriday$setPath(Object path);
+ void freakyfriday$setLastTargetPos(Object position);
+}''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
 import java.util.List;
 import net.minecraft.world.entity.LivingEntity;
