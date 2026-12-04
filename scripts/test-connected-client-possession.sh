@@ -23,6 +23,7 @@ broadcast-console-to-ops=false
 view-distance=8
 simulation-distance=8
 allow-flight=true
+pause-when-empty-seconds=0
 EOF
 rm -f "$SERVER_LOG" "$SERVER_CONSOLE" "$CLIENT_CONSOLE"
 
@@ -100,7 +101,6 @@ def command(cmd):
 
 command("forceload add -8 -8 8 8")
 command("fill -8 79 -8 8 79 8 minecraft:stone")
-command("gamerule doDaylightCycle false")
 command("time set midnight")
 command("setworldspawn 0 80 0")
 command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
@@ -135,6 +135,25 @@ if not any("--quickPlayMultiplayer" in content and "127.0.0.1:25565" in content
     raise SystemExit("Client run argument file is missing --quickPlayMultiplayer 127.0.0.1:25565")
 if any("--server" in content or "--port" in content for _, content in matches):
     raise SystemExit("Client run argument file still contains removed --server/--port arguments")
+PY
+
+# The first-run accessibility welcome screen intentionally holds Minecraft's
+# Quick Play continuation until the user presses Continue. This is an
+# unattended integration client, so seed the exact option that dismisses that
+# first-run screen before Minecraft reads options.txt.
+python3 - <<'PY'
+from pathlib import Path
+
+options = Path("runs/client/options.txt")
+existing = options.read_text(errors="replace").splitlines() if options.exists() else []
+existing = [line for line in existing if not line.startswith("onboardAccessibility:")]
+existing.append("onboardAccessibility:false")
+options.parent.mkdir(parents=True, exist_ok=True)
+options.write_text("\\n".join(existing) + "\\n")
+saved = options.read_text()
+if "onboardAccessibility:false" not in saved.splitlines():
+    raise SystemExit("Failed to disable the first-run accessibility onboarding screen.")
+print(f"Prepared unattended client options: {options} (onboardAccessibility=false)")
 PY
 
 # Start the real NeoForge client before polling the dedicated server for its
@@ -230,6 +249,18 @@ cat "$CLIENT_CONSOLE" "$CLIENT_DIR/logs/latest.log" 2>/dev/null > "$COMBINED_LOG
 if grep -Fq "[FreakyFriday ConnectedClientTest] FAIL " "$COMBINED_LOG"; then
   echo "The connected-client possession probe reported a gameplay failure."
   grep -F "[FreakyFriday ConnectedClientTest]" "$COMBINED_LOG" || true
+  tail -n 180 "$CLIENT_CONSOLE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+if ! grep -Fq "[FreakyFriday CI] QuickPlay.connect enabled=true" "$COMBINED_LOG"; then
+  echo "The real client never entered Minecraft's Quick Play dispatcher; inspect its initial-screen handoff."
+  tail -n 180 "$CLIENT_CONSOLE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
+if ! grep -Fq "[FreakyFriday CI] ConnectScreen.startConnecting address=127.0.0.1:25565 quickPlay=true" "$COMBINED_LOG"; then
+  echo "Quick Play ran but did not hand off to the expected dedicated-server connection screen."
   tail -n 180 "$CLIENT_CONSOLE" || true
   rm -f "$COMBINED_LOG"
   exit 1
