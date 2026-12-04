@@ -160,8 +160,8 @@ bat_tag_response = command(
 )
 if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not in bat_tag_response:
     raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
-command('summon minecraft:zombie 0 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
-command('summon minecraft:villager 0 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
+command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
+command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,limit=1]"
@@ -335,6 +335,13 @@ command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
+command("time set day")
+brain_seed_response = command(
+    f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
+)
+if "DEBUG seeded native Villager Brain WALK_TARGET" not in brain_seed_response:
+    raise SystemExit(f"Villager native Brain walk target was not seeded: {brain_seed_response!r}")
+
 
 import re
 
@@ -550,6 +557,20 @@ if villager_body_delta < 0.25:
     raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
 assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
 assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager body", ai_test_zombie_selector)
+# The reciprocal side is not a synthetic Goal. The Villager mind's actual
+# Brain WALK_TARGET memory must drive the physical Zombie body toward the
+# target, while the Zombie mind independently drives the Villager body.
+brain_target_x, brain_target_z = 12.0, 15.0
+brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
+                         + (swapped_before[1]["z"] - brain_target_z) ** 2) ** 0.5
+brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
+                        + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
+if brain_distance_after > brain_distance_before - 0.15:
+    raise SystemExit(
+        "Villager mind's native Brain WALK_TARGET did not move the receiving Zombie body "
+        f"toward its target: {brain_distance_before:.3f} -> {brain_distance_after:.3f}; "
+        f"before={swapped_before[1]!r}; after={swapped_after[1]!r}"
+    )
 # The Zombie body now belongs to the Villager's native Brain. Its natural
 # movement is valid; it must be judged by the Villager controller counters,
 # not incorrectly required to remain stationary.
@@ -568,8 +589,8 @@ assert_native_control_facing(reverse_after[1], "Zombie mind after reversal", ai_
 # After reversal the Villager body again belongs to its own Brain. It may
 # move naturally; the crosswise controller/tick checks above verify ownership.
 print(
-    "PASS Mob-to-Mob receiving-body Goal test: Villager body moved "
-    f"{villager_body_delta:.3f} under Zombie mind; after reversal Zombie body moved "
+    "PASS reciprocal Mob-to-Mob receiving-body tests: Zombie mind Goal moved Villager body "
+    f"{villager_body_delta:.3f}; Villager Brain moved Zombie body toward WALK_TARGET by {brain_distance_before - brain_distance_after:.3f}; after reversal Zombie body moved "
     f"{zombie_reverse_delta:.3f}; reciprocal controller Mob.tick/serverAiStep counts were cross-checked against the opposite receiving body; "
     "facing/grounding passed and no vertical impulse."
 )
