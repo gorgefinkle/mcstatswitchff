@@ -214,7 +214,7 @@ public class ItemStack {
 }
 ''',
 'net/minecraft/world/InteractionHand.java':'''package net.minecraft.world;public enum InteractionHand{MAIN_HAND,OFF_HAND}''',
-'net/minecraft/world/InteractionResult.java':'''package net.minecraft.world;public enum InteractionResult{SUCCESS}''',
+'net/minecraft/world/InteractionResult.java':'''package net.minecraft.world;public enum InteractionResult{SUCCESS,PASS}''',
 'net/minecraft/world/item/Item.java':'''package net.minecraft.world.item;
 import net.minecraft.world.*;import net.minecraft.world.entity.*;import net.minecraft.world.entity.player.*;
 public class Item {public static class Properties{public Properties stacksTo(int n){return this;}}public Item(Properties p){}
