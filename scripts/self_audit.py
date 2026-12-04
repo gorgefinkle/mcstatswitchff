@@ -562,6 +562,7 @@ assert 'EntityTypeTest<Entity, T>' in body_query_mixin
 assert 'getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
 assert 'getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
 assert 'net.minecraft.world.level.Level' in bytecode_audit
+assert 'net.minecraft.world.level.entity.EntityTypeTest' in bytecode_audit
 assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing(\n                physicalBody, physicalBody, physicalBody.position().subtract(positionBeforeTick))' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
