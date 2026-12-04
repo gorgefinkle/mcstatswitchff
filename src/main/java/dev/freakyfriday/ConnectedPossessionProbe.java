@@ -1,6 +1,7 @@
 package dev.freakyfriday;
 
 import java.util.List;
+import java.util.Comparator;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
@@ -157,10 +158,12 @@ public final class ConnectedPossessionProbe {
                     // positions can be collision-adjusted during initial
                     // tracking, while type identity is stable across chunks.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
-                        Mob.class, account.getBoundingBox().inflate(12.0D),
-                        mob -> mob instanceof Zombie);
+                        Mob.class, account.getBoundingBox().inflate(4.0D),
+                        mob -> mob instanceof Zombie && account.distanceToSqr(mob) <= 9.0D);
                     if (candidates.isEmpty()) return;
-                    Mob target = candidates.get(0);
+                    Mob target = candidates.stream()
+                        .min(Comparator.comparingDouble(account::distanceToSqr))
+                        .orElseThrow();
                     selectedTarget = target;
                     selectedTargetEntityId = target.getId();
                     selectedTargetUuid = target.getUUID();
@@ -168,8 +171,11 @@ public final class ConnectedPossessionProbe {
                     var interaction = minecraft.gameMode.interact(
                         account, target, new EntityHitResult(target, target.position()),
                         InteractionHand.MAIN_HAND);
-                    log("Sent actual EntityInteract packet to the test Zombie "
-                        + target.getUUID() + "; result=" + interaction);
+                    log("Sent actual EntityInteract packet to nearest in-range test Zombie "
+                        + target.getUUID() + "; playerPos=" + account.position()
+                        + "; targetPos=" + target.position()
+                        + "; distanceSqr=" + account.distanceToSqr(target)
+                        + "; result=" + interaction);
                     phase = Phase.WAITING_FOR_FIRST_SELECTION;
                     ticks = 0;
                 }
