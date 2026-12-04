@@ -27,7 +27,7 @@ pause-when-empty-seconds=0
 EOF
 rm -f "$SERVER_LOG" "$SERVER_CONSOLE" "$CLIENT_CONSOLE"
 
-timeout --signal=INT --kill-after=25s 300s ./gradlew runServer --no-daemon --console=plain >"$SERVER_CONSOLE" 2>&1 &
+JAVA_TOOL_OPTIONS="-Dfreakyfriday.ci.bookInteractionTrace=true" timeout --signal=INT --kill-after=25s 300s ./gradlew runServer --no-daemon --console=plain >"$SERVER_CONSOLE" 2>&1 &
 SERVER_PID=$!
 CLIENT_PID=""
 cleanup() {
