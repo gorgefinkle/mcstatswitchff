@@ -15,14 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  */
 @Mixin(ClientPacketListener.class)
 abstract class ClientSetCameraPacketProbeMixin {
-    @org.spongepowered.asm.mixin.gen.Accessor("cameraId")
-    public abstract int freakyfriday$getCameraId(ClientboundSetCameraPacket packet);
+
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
         if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
         Minecraft minecraft = Minecraft.getInstance();
-        int cameraId = freakyfriday$getCameraId(packet);
+        int cameraId = ((ClientboundSetCameraPacketAccessor) (Object) packet).freakyfriday$getCameraId();
         Entity byId = minecraft.level == null ? null : minecraft.level.getEntity(cameraId);
         Entity packetResolved = minecraft.level == null ? null : packet.getEntity(minecraft.level);
         Entity camera = minecraft.getCameraEntity();
