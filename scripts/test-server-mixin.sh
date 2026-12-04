@@ -358,11 +358,18 @@ def parse_ai_sample(response, include_traces=True):
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = float(match.group(1))
     for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision",
-                 "alive", "removed", "moveControlFacingValid", "bodyFacingValid"):
+                 "alive", "removed", "moveControlFacingValid", "bodyFacingValid",
+                 "brainWalkTargetPresent"):
         match = re.search(rf"\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
+
+    match = re.search(r"\\bassignedNavigation=([^ ]+)", response)
+    if match:
+        fields["assignedNavigation"] = match.group(1)
+    else:
+        raise SystemExit(f"Missing assignedBody navigation state in AI/body diagnostic: {response!r}")
 
     # Traces are diagnostic strings and may contain embedded '=' characters.
     # Atomic pair snapshots omit the long trace strings to keep the RCON packet
@@ -565,11 +572,18 @@ brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
                          + (swapped_before[1]["z"] - brain_target_z) ** 2) ** 0.5
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
                         + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
+if not swapped_before[0]["brainWalkTargetPresent"] or not swapped_after[0]["brainWalkTargetPresent"]:
+    raise SystemExit(
+        "Villager Brain WALK_TARGET memory was not retained while its mind was exchanged: "
+        f"before={swapped_before[0]!r}; after={swapped_after[0]!r}"
+    )
 if brain_distance_after > brain_distance_before - 0.15:
     raise SystemExit(
         "Villager mind's native Brain WALK_TARGET did not move the receiving Zombie body "
         f"toward its target: {brain_distance_before:.3f} -> {brain_distance_after:.3f}; "
-        f"before={swapped_before[1]!r}; after={swapped_after[1]!r}"
+        f"assignedNavigationBefore={swapped_before[0]['assignedNavigation']}; "
+        f"assignedNavigationAfter={swapped_after[0]['assignedNavigation']}; "
+        f"before={swapped_before[0]!r}; after={swapped_after[0]!r}"
     )
 # The Zombie body now belongs to the Villager's native Brain. Its natural
 # movement is valid; it must be judged by the Villager controller counters,
