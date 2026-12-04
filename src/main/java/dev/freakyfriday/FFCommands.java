@@ -11,8 +11,9 @@ import java.util.UUID;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
-import net.minecraft.world.entity.ai.memory.WalkTarget;
+import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -321,26 +322,30 @@ public final class FFCommands {
                         "DEBUG forward movement goal installed on mind " + mob.getUUID() + "."), true);
                     return 1;
                 })))
-            .then(Commands.literal("debug-seed-villager-brain-walk-target")
-    .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
-    .then(Commands.argument("villager", EntityArgument.entity())
-        .executes(context -> {
-            Entity entity = EntityArgument.getEntity(context, "villager");
-            if (!(entity instanceof Villager villager)) {
-                context.getSource().sendFailure(Component.literal(
-                    "The selected entity is not a Villager."));
-                return 0;
-            }
-            BlockPos target = new BlockPos(12, 80, 15);
-            WalkTarget walkTarget = new WalkTarget(target, 1.0F, 1);
-            villager.getBrain().setMemory(MemoryModuleType.WALK_TARGET, walkTarget);
-            context.getSource().sendSuccess(() -> Component.literal(
-                "DEBUG seeded native Villager Brain WALK_TARGET mind="
-                    + villager.getUUID() + " target=" + target
-                    + " speed=1.0 completionRange=1"), true);
-            return 1;
-        })))
-.then(Commands.literal("debug-remove-forward-goal")
+            .then(Commands.literal("debug-activate-villager-work-brain")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
+                .then(Commands.argument("villager", EntityArgument.entity())
+                    .executes(ctx -> {
+                        Entity entity = EntityArgument.getEntity(ctx, "villager");
+                        if (!(entity instanceof Villager villager)) {
+                            ctx.getSource().sendFailure(Component.literal(
+                                "The selected entity is not a Villager."));
+                            return 0;
+                        }
+                        BlockPos jobSite = new BlockPos(12, 80, 15);
+                        GlobalPos globalJobSite = GlobalPos.of(villager.level().dimension(), jobSite);
+                        var brain = villager.getBrain();
+                        brain.setMemory(MemoryModuleType.JOB_SITE, globalJobSite);
+                        brain.setActiveActivityIfPossible(Activity.WORK);
+                        boolean workActive = brain.getActiveActivities().contains(Activity.WORK);
+                        ctx.getSource().sendSuccess(() -> Component.literal(
+                            "DEBUG activated native Villager WORK Brain JOB_SITE mind="
+                                + villager.getUUID() + " jobSite=" + jobSite
+                                + " workActive=" + workActive
+                                + " activities=" + brain.getActiveActivities()), true);
+                        return workActive ? 1 : 0;
+                    })))
+            .then(Commands.literal("debug-remove-forward-goal")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
                     Entity entity = EntityArgument.getEntity(ctx, "mob");
