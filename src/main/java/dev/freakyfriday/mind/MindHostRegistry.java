@@ -190,19 +190,8 @@ public final class MindHostRegistry {
         // about to inhabit. Once the bindings exchange, that reference would
         // become a self-target. Clear only those two alias cases; preserve
         // every external target so the incoming mind retains valid attention.
-        if (first.getTarget() == second) first.setTarget(null);
-        if (second.getTarget() == first) second.setTarget(null);
-
-        // Brain-backed Mobs retain perception memories independently from
-        // their Mob target field. A controller may have sensed the entity it
-        // is about to inhabit while the pair was still in its original bodies.
-        // That old NEAREST_HOSTILE / ATTACK_TARGET reference would become a
-        // self-target after commit even though future Level queries are
-        // correctly filtered. Remove only memory values that alias the
-        // incoming body, and invalidate cached nearby-entity snapshots so the
-        // next native sensor tick rebuilds them in the new physical context.
-        clearBrainSelfReferences(first, second);
-        clearBrainSelfReferences(second, first);
+        prepareControllerForBody(first, second);
+        prepareControllerForBody(second, first);
 
         // This is the commit point: after both bodies are clean, exchange the
         // two controller assignments in one ledger operation.
@@ -251,7 +240,18 @@ public final class MindHostRegistry {
         return true;
     }
 
-    private static void clearBrainSelfReferences(Mob controller, Mob incomingBody) {
+    /**
+     * Remove body-owned target/perception aliases before a Mob mind changes
+     * physical entities. Shared by NPC↔NPC swaps and authenticated Player
+     * possession, where the incoming body is a ServerPlayer surrogate.
+     */
+    public static void prepareControllerForBody(Mob controller, LivingEntity incomingBody) {
+        if (controller == null || incomingBody == null) return;
+        if (controller.getTarget() == incomingBody) controller.setTarget(null);
+        clearBrainSelfReferences(controller, incomingBody);
+    }
+
+    private static void clearBrainSelfReferences(Mob controller, LivingEntity incomingBody) {
         Brain<?> brain = brainFor(controller);
         if (brain == null) return;
 
