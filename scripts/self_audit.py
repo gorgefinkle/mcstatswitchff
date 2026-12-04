@@ -167,6 +167,12 @@ assert 'firstSelfTargetCleared' in commands_source
 assert 'secondSelfTargetCleared' in commands_source
 assert 'firstSelfTargetCleared=true' in server_test
 assert 'firstNormalSeesSecond=true' in server_test
+for marker in ('firstNormalTypedSeesSecond=true','firstMindHidesSecond=true',
+               'firstMindTypedHidesSecond=true','secondNormalSeesFirst=true',
+               'secondNormalTypedSeesFirst=true','secondMindHidesFirst=true',
+               'secondMindTypedHidesFirst=true'):
+    assert marker in server_test
+assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
 assert 'firstMindHidesSecond=true' in server_test
 assert 'secondNormalSeesFirst=true' in server_test
 assert 'secondMindHidesFirst=true' in server_test
