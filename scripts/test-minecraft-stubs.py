@@ -830,7 +830,7 @@ public class WorldBorder {public boolean isWithinBounds(BlockPos pos){return tru
  public Vec3 subtract(Vec3 other){return new Vec3(x-other.x,y-other.y,z-other.z);}
 }
 ''',
-'net/minecraft/world/phys/AABB.java':'''package net.minecraft.world.phys; public record AABB(double minX,double minY,double minZ,double maxX,double maxY,double maxZ) {}
+'net/minecraft/world/phys/AABB.java':'''package net.minecraft.world.phys; public record AABB(double minX,double minY,double minZ,double maxX,double maxY,double maxZ) { public AABB inflate(double amount){return new AABB(minX-amount,minY-amount,minZ-amount,maxX+amount,maxY+amount,maxZ+amount);} }
 ''',
 'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}
 ''',
