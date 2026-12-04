@@ -241,6 +241,8 @@ bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
 for brain_class in (
     'net.minecraft.world.entity.boss.enderdragon.EnderDragon',
     'net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager',
+    'net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase',
+    'net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance',
     'net.minecraft.world.entity.ai.Brain',
     'net.minecraft.world.entity.ai.behavior.VillagerGoalPackages',
     'net.minecraft.world.entity.ai.behavior.MoveToTargetSink',
