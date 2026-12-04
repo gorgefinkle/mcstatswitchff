@@ -53,7 +53,20 @@ for class in \
   net.minecraft.world.entity.LivingEntity \
   net.minecraft.world.entity.Mob \
   net.minecraft.world.entity.boss.enderdragon.EnderDragon \
+  net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase \
   net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhaseManager \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonHoldingPatternPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonStrafePlayerPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingApproachPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonLandingPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonTakeoffPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingFlamingPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingScanningPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonSittingAttackingPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonChargePlayerPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonDeathPhase \
+  net.minecraft.world.entity.boss.enderdragon.phases.DragonHoverPhase \
   net.minecraft.world.entity.boss.enderdragon.phases.EnderDragonPhase \
   net.minecraft.world.entity.boss.enderdragon.phases.DragonPhaseInstance \
   net.minecraft.world.level.Level \
