@@ -8,6 +8,7 @@
     "MobTickBodyBridgeMixin",
     "LivingEntityAiStepBodyBridgeMixin",
     "MobBodyServicesMixin",
+    "LevelEntityQueryBodyIdentityMixin",
     "MobGoalSelectorAccessMixin",
     "JumpControlStateAccessMixin",
     "LookControlStateAccessMixin",
