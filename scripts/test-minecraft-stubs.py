@@ -748,7 +748,7 @@ public class GoalSelector {
  public void tick(){} public void tickRunningGoals(boolean tickAll){}
 }
 ''',
-'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} public void stop(){} }
+'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} public void stop(){} public boolean isInProgress(){return false;} }
 ''',
 'net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class FlyingPathNavigation extends PathNavigation {}
 ''',
