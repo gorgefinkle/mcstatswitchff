@@ -326,6 +326,10 @@ assert 'run_generic_reciprocal_pair' in control_test
 assert 'Chicken/Zombie' in control_test
 assert 'Skeleton/Zombie' in control_test
 assert 'Creeper/Zombie' in control_test
+assert 'ff_creeper_probe_zombie' in control_test
+assert 'ff_creeper_probe_creeper' in control_test
+assert 'command(f"kill {zombie_selector}")' in control_test
+assert 'command(f"kill {creeper_selector}")' in control_test
 assert 'sock.settimeout(15)' in (root/'scripts/test-server-mixin.sh').read_text()
 
 
