@@ -545,6 +545,18 @@ for marker in ('onGameLoadFinished','QuickPlay.connect','ConnectScreen.startConn
                'freakyfriday.ci.connectedClientTest','[FreakyFriday CI]'):
     assert marker in probe_sources, f'Quick Play probe missing diagnostic marker: {marker}'
 assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
+context_source = (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').read_text()
+assert 'currentPhysicalBody()' in context_source
+assert 'currentController()' in context_source
+context_test = (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').read_text()
+assert 'top-level current body is B' in context_test
+assert 'nested context exposes body A' in context_test
+assert 'closing nested scope restores outer physical body' in context_test
+body_query_mixin = (root/'src/main/java/dev/freakyfriday/mixin/LevelEntityQueryBodyIdentityMixin.java').read_text()
+assert 'LevelEntityQueryBodyIdentityMixin' in mixin_config['mixins']
+assert 'MindBodyContext.currentPhysicalBody()' in body_query_mixin
+assert 'entity == currentBody' in body_query_mixin
+assert 'getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
 assert 'physicalBody.position().subtract(positionBeforeControllerTick)' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
 assert 'recordBodyFacing(\n                physicalBody, physicalBody, physicalBody.position().subtract(positionBeforeTick))' in (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
