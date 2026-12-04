@@ -186,6 +186,18 @@ assert 'MindBodyContext.bind(second, first)' in commands_source
 assert 'first.level().getEntities(' in commands_source
 assert 'second.level().getEntities(' in commands_source
 assert 'secondSelfTargetCleared=true' in server_test
+mind_host_source = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
+assert 'clearBrainSelfReferences(first, second)' in mind_host_source
+assert 'clearBrainSelfReferences(second, first)' in mind_host_source
+assert 'private static Brain<?> brainFor(Mob controller)' in mind_host_source
+assert 'MemoryModuleType.NEAREST_HOSTILE' in mind_host_source
+assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
+assert 'debugSeedNearestHostileMemory' in mind_host_source
+assert 'debugBrainNearestHostileTargets' in mind_host_source
+assert 'brainNearestHostileIsAssignedBody' in commands_source
+assert 'brainNearestHostileIsAssignedBody' in server_test
+assert 'firstBrainHostileSeeded=true' in server_test
+assert 'firstBrainSelfHostileCleared=true' in server_test
 bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
 for brain_class in (
     'net.minecraft.world.entity.ai.Brain',
