@@ -229,6 +229,10 @@ assert 'eraseBrainMemory(brain, MemoryModuleType.PATH)' in mind_host_source
 assert 'eraseBrainMemory(brain, MemoryModuleType.WALK_TARGET)' in mind_host_source
 assert 'eraseBrainMemory(brain, MemoryModuleType.LOOK_TARGET)' in mind_host_source
 assert 'brain.setActiveActivityIfPossible(Activity.IDLE)' in mind_host_source
+assert 'private static void stopRunningBrainBehaviors(Brain<?> brain, Mob controller)' in mind_host_source
+assert 'brain.stopAll((ServerLevel) controller.level(), controller)' in mind_host_source
+assert 'stopRunningBrainBehaviors(brain, controller)' in mind_host_source
+assert 'Brain.stopAll invokes BehaviorControl.doStop' in mind_host_source
 assert 'setActiveActivityIfPossible(Activity.WORK)' in commands_source
 assert 'MemoryModuleType.JOB_SITE' in commands_source
 assert 'time set 5000' in server_test
