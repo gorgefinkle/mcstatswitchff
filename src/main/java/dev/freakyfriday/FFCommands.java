@@ -178,6 +178,11 @@ public final class FFCommands {
                             new net.minecraft.world.phys.Vec3(-0.0625D, -0.015625D, 0.1875D);
                         first.setDeltaMovement(firstVelocity);
                         second.setDeltaMovement(secondVelocity);
+                        // Each donor targets the other body before the swap.
+                        // After exchange that old target would be the donor's
+                        // own physical body and must not survive as a self-target.
+                        first.setTarget(second);
+                        second.setTarget(first);
                         for (Mob body : List.of(first, second)) {
                             body.getMoveControl().setWantedPosition(
                                 body.getX() + 8.0D, body.getY(), body.getZ(), 1.0D);
@@ -190,14 +195,18 @@ public final class FFCommands {
                             MindHostRegistry.debugExchangeControllers(first, second);
                             boolean firstVelocityPreserved = first.getDeltaMovement().equals(firstVelocity);
                             boolean secondVelocityPreserved = second.getDeltaMovement().equals(secondVelocity);
+                            boolean firstSelfTargetCleared = first.getTarget() == null;
+                            boolean secondSelfTargetCleared = second.getTarget() == null;
                             String firstState = "firstMoveWanted=" + first.getMoveControl().hasWanted()
                                 + " firstJumping=" + first.isJumping()
                                 + " firstLookTarget=" + first.getLookControl().isLookingAtTarget()
-                                + " firstVelocityPreserved=" + firstVelocityPreserved;
+                                + " firstVelocityPreserved=" + firstVelocityPreserved
+                                + " firstSelfTargetCleared=" + firstSelfTargetCleared;
                             String secondState = "secondMoveWanted=" + second.getMoveControl().hasWanted()
                                 + " secondJumping=" + second.isJumping()
                                 + " secondLookTarget=" + second.getLookControl().isLookingAtTarget()
-                                + " secondVelocityPreserved=" + secondVelocityPreserved;
+                                + " secondVelocityPreserved=" + secondVelocityPreserved
+                                + " secondSelfTargetCleared=" + secondSelfTargetCleared;
                             // Remove test momentum before the next world tick;
                             // the assertion above proves exchange itself kept it.
                             first.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
@@ -208,10 +217,10 @@ public final class FFCommands {
                             boolean resetComplete =
                                 !first.getMoveControl().hasWanted() && !first.isJumping()
                                     && !first.getLookControl().isLookingAtTarget()
-                                    && firstVelocityPreserved
+                                    && firstVelocityPreserved && firstSelfTargetCleared
                                     && !second.getMoveControl().hasWanted() && !second.isJumping()
                                     && !second.getLookControl().isLookingAtTarget()
-                                    && secondVelocityPreserved;
+                                    && secondVelocityPreserved && secondSelfTargetCleared;
                             return resetComplete ? 1 : 0;
                         } catch (RuntimeException failure) {
                             ctx.getSource().sendFailure(Component.literal(
