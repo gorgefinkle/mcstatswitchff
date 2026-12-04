@@ -1312,8 +1312,10 @@ public class BookInteractionHarness {
   var client=new net.minecraft.world.entity.player.Player("ClientReplica",w);
   client.setMainHand(FreakyFriday.BOOK.get());
   var clientOnly=new PlayerInteractEvent.EntityInteract(client,cow);
+  int clientMessagesBefore=client.messages.size();
   BookInteractions.onInteract(clientOnly);
-  ok(clientOnly.isCanceled(),"client consumes click without server mutation");
+  ok(!clientOnly.isCanceled(),"client leaves click uncancelled so interaction packet is forwarded");
+  ok(client.messages.size()==clientMessagesBefore,"client-side click does not mutate selection state");
   System.out.println("PASS BookInteractionHarness: "+checks
     +" assertions; two-click mind workflow, whole-swap refusal, dedup, no-book and offhand");
  }
