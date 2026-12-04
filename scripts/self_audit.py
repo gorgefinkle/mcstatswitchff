@@ -556,7 +556,8 @@ body_query_mixin = (root/'src/main/java/dev/freakyfriday/mixin/LevelEntityQueryB
 assert 'LevelEntityQueryBodyIdentityMixin' in mixin_config['mixins']
 assert 'MindBodyContext.currentPhysicalBody()' in body_query_mixin
 assert 'entity == currentBody' in body_query_mixin
-assert 'getEntitiesOfClass(Ljava/lang/Class;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
+assert 'getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
+assert 'getEntities(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
 assert '@Mixin(Level.class)' in body_query_mixin
 assert 'EntityTypeTest<Entity, T>' in body_query_mixin
 assert 'getEntities(Lnet/minecraft/world/level/entity/EntityTypeTest;Lnet/minecraft/world/phys/AABB;Ljava/util/function/Predicate;)Ljava/util/List;' in body_query_mixin
