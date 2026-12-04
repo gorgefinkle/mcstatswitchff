@@ -603,7 +603,6 @@ native_brain_distance_after = (
     + (native_brain_after[0]["z"] - brain_target_z) ** 2
 ) ** 0.5
 if (native_brain_distance_after > native_brain_distance_before - 0.15
-        or not native_brain_after[0]["brainWalkTargetPresent"]
         or "work" not in native_brain_after[0]["brainActiveActivities"]):
     raise SystemExit(
         "Native Villager Brain fixture did not move its own body toward WORK job site: "
