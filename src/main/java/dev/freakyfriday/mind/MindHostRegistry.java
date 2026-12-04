@@ -218,8 +218,8 @@ public final class MindHostRegistry {
         } catch (NoSuchMethodException ignored) {
             return null;
         } catch (IllegalAccessException | InvocationTargetException failure) {
-            LOGGER.warn("Freaky Friday could not inspect Brain state for {} ({})",
-                controller.getUUID(), controller.getType(), failure);
+            LOGGER.warn("Freaky Friday could not inspect Brain state for "
+                + controller.getUUID() + " (" + controller.getType() + "): " + failure);
             return null;
         }
     }
