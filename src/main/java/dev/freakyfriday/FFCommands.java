@@ -56,10 +56,16 @@ public final class FFCommands {
     private static String aiTestPairStatus(Mob mob) {
         var velocity = mob.getDeltaMovement();
         String brainWalkTarget = "n/a";
+        String brainWalkTargetBlock = "n/a";
+        String brainActiveActivities = "n/a";
         if (mob instanceof Villager villager) {
-            brainWalkTarget = villager.getBrain()
-                .getMemory(MemoryModuleType.WALK_TARGET)
-                .map(Object::toString).orElse("empty");
+            var brain = villager.getBrain();
+            var walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET);
+            brainWalkTarget = walkTarget.map(Object::toString).orElse("empty");
+            brainWalkTargetBlock = walkTarget
+                .map(target -> target.getTarget().currentBlockPosition().toString())
+                .orElse("empty");
+            brainActiveActivities = brain.getActiveActivities().toString().replace(" ", "");
         }
         UUID assignedBodyId = MindBodyBindings.bodyForController(mob.getUUID());
         Entity assignedBodyEntity = assignedBodyId == null
@@ -95,6 +101,8 @@ public final class FFCommands {
             + " forwardGoalTicks=" + MindHostRegistry.debugForwardMovementGoalTicks(mob)
             + " brainWalkTargetPresent=" + !brainWalkTarget.equals("empty")
             + " brainWalkTarget=" + brainWalkTarget
+            + " brainWalkTargetBlock=" + brainWalkTargetBlock
+            + " brainActiveActivities=" + brainActiveActivities
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
             + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
