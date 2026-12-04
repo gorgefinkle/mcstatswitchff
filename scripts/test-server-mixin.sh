@@ -335,7 +335,7 @@ command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
-command("time set day")
+command("time set 5000")
 command("setblock 12 80 15 minecraft:composter")
 farmer_data = command(
     'data merge entity @e[tag=ff_ai_test_villager,limit=1] '
