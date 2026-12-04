@@ -195,17 +195,9 @@ prime_command = f"freakyfriday debug-prime-creeper {creeper_selector}"
 command_until(prime_command, lambda response: "DEBUG primed Creeper mind " in response)
 
 progress_command = f"freakyfriday debug-creeper-progress {creeper_selector}"
+import re
+
 def sample(response):
-    import re
-
-def assert_move_target_sink_cooldowns_zero(response, label):
-    match = re.search(r"moveTargetSinkCooldowns=\\[([0-9,]*)\\]", response)
-    if not match:
-        raise SystemExit(f"{label}: missing MoveToTargetSink cooldown diagnostic: {response!r}")
-    values = [int(value) for value in match.group(1).split(",") if value]
-    if not values or any(value != 0 for value in values):
-        raise SystemExit(f"{label}: old-body MoveToTargetSink cooldown was not reset: {values!r}")
-
     progress_match = re.search(r"DEBUG creeperDispatchProbe=0\.14\.42 progress=([0-9.]+)", response)
     mind_match = re.search(r"mind=([0-9a-f-]+)", response)
     entity_match = re.search(r"entityTicks=([0-9]+)", response)
@@ -225,6 +217,14 @@ def assert_move_target_sink_cooldowns_zero(response, label):
         int(dispatch_match.group(1)), int(body_tick_match.group(1)),
         body_match.group(1), body_type_match.group(1), result_match.group(1)
     )
+
+def assert_move_target_sink_cooldowns_zero(response, label):
+    match = re.search(r"moveTargetSinkCooldowns=\[([0-9,]*)\]", response)
+    if not match:
+        raise SystemExit(f"{label}: missing MoveToTargetSink cooldown diagnostic: {response!r}")
+    values = [int(value) for value in match.group(1).split(",") if value]
+    if not values or any(value != 0 for value in values):
+        raise SystemExit(f"{label}: old-body MoveToTargetSink cooldown was not reset: {values!r}")
 
 def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
     world_ticks = after[4] - before[4]
