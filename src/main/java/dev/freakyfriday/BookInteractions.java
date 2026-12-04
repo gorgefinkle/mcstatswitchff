@@ -36,7 +36,7 @@ public final class BookInteractions {
         if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
             LOGGER.info("FFBOOK EntityInteract event side={} player={} playerClass={} target={} targetUuid={} mainBook={} offBook={} canceledBefore={}",
                 player.level().isClientSide() ? "client" : "server",
-                player.getGameProfile().getName(), player.getClass().getName(),
+                player.getName().getString(), player.getClass().getName(),
                 target.getType(), target.getUUID(), holdingMain, holdingOff, event.isCanceled());
         }
 
