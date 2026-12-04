@@ -635,6 +635,9 @@ command(f"kill {ai_test_villager_selector}")
 command(f"kill {ai_test_zombie_selector}")
 
 def run_generic_reciprocal_pair(first_type, first_tag, second_type, second_tag, label):
+    # Keep the Skeleton safely shaded during its live ticks without limiting
+    # the test lane's horizontal travel or body collision envelope.
+    command("fill 8 84 4 28 84 16 minecraft:stone")
     first_selector = f"@e[type=minecraft:{first_type},tag={first_tag},limit=1]"
     second_selector = f"@e[type=minecraft:{second_type},tag={second_tag},limit=1]"
     command(f'summon minecraft:{first_type} 12 80 8 {{Tags:["{first_tag}"],NoAI:1b}}')
