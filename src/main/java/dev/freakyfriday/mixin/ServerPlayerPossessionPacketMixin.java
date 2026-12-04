@@ -130,7 +130,7 @@ abstract class ServerPlayerPossessionPacketMixin {
                 return;
             }
 
-            ServerLevel serverLevel = this.player.serverLevel();
+            ServerLevel serverLevel = (ServerLevel) this.player.level();
             net.minecraft.world.entity.Entity target =
                 serverLevel.getEntityOrPart(packet.entityId());
             boolean holdingBook = this.player.getItemInHand(packet.hand())
