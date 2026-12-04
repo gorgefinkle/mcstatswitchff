@@ -456,8 +456,10 @@ assert (root/'src/main/java/dev/freakyfriday/core/CategorySchema.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/PortableAttributes.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/BookInteractions.java').exists()
 assert 'NeoForge.EVENT_BUS.register(BookInteractions.class)' in (root/'src/main/java/dev/freakyfriday/FreakyFriday.java').read_text()
-assert 'FFBOOK EntityInteract event' in book_event_source
-assert 'FFBOOK item.interactLivingEntity' in book_item_source
+assert '[FFBOOK] EntityInteract event' in book_event_source
+assert '[FFBOOK] item.interactLivingEntity' in book_item_source
+assert 'System.out.println' in book_event_source
+assert 'System.out.println' in book_item_source
 assert 'freakyfriday.ci.bookInteractionTrace' in book_event_source
 assert 'freakyfriday.ci.bookInteractionTrace' in book_item_source
 assert 'freakyfriday.ci.bookInteractionTrace=true' in (root/'scripts/test-server-mixin.sh').read_text()
