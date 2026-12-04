@@ -147,6 +147,20 @@ assert 'new WalkTarget(target, 1.0F, 1)' in commands_source
 assert 'debug-seed-villager-brain-walk-target' in server_test
 assert 'Villager mind\'s native Brain WALK_TARGET did not move the receiving Zombie body' in server_test
 assert 'brain_distance_before - brain_distance_after' in server_test
+assert 'brainWalkTargetPresent' in commands_source
+assert 'assignedNavigation=' in commands_source
+assert '"brainWalkTargetPresent"' in server_test
+assert 'assignedNavigationBefore=' in server_test
+bytecode_audit = (root/'scripts/audit-entity-ai-bytecode.sh').read_text()
+for brain_class in (
+    'net.minecraft.world.entity.ai.Brain',
+    'net.minecraft.world.entity.ai.behavior.VillagerGoalPackages',
+    'net.minecraft.world.entity.ai.behavior.MoveToTargetSink',
+    'net.minecraft.world.entity.ai.memory.MemoryModuleType',
+    'net.minecraft.world.entity.ai.memory.WalkTarget',
+    'net.minecraft.world.entity.schedule.Activity'
+):
+    assert brain_class in bytecode_audit
 assert 'data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}' in connected_probe
 assert 'Math.abs(candidate.getZ() - 1.4D) < 0.5D' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
