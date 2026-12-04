@@ -169,6 +169,7 @@ creeper_selector = "@e[type=minecraft:creeper,tag=ff_creeper_probe_creeper,limit
 bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
+brain_target_x, brain_target_z = 12.0, 15.0
 
 # The reciprocal test pair must not attack or kill one another during the
 # Creeper baseline period. Clear only their native GoalSelectors immediately;
@@ -639,7 +640,7 @@ assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager
 # The reciprocal side is not a synthetic Goal. The Villager mind's actual
 # Brain WALK_TARGET memory must drive the physical Zombie body toward the
 # target, while the Zombie mind independently drives the Villager body.
-brain_target_x, brain_target_z = 12.0, 15.0
+
 brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
                          + (swapped_before[1]["z"] - brain_target_z) ** 2) ** 0.5
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
