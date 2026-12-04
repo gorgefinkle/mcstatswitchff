@@ -638,23 +638,42 @@ if brain_distance_after > brain_distance_before - 0.15:
 
 exchange_and_assert_controls_cleared(
     "Villager/Zombie reversal", require_brain_cleanup=True)
+reverse_brain_seed_response = command(
+    f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
+)
+if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in reverse_brain_seed_response
+        or "workActive=true" not in reverse_brain_seed_response):
+    raise SystemExit(f"Villager WORK Brain could not be restored after reversal: {reverse_brain_seed_response!r}")
 reverse_before = ai_pair_sample()
-reverse_after = ai_pair_after_ticks(reverse_before, "Zombie mind after reversal")
+reverse_after = ai_pair_after_ticks(reverse_before, "native minds after reversal")
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
 assert_no_upward_impulse(reverse_before, reverse_after, "Zombie mind after reversal")
-villager_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
+villager_reverse_distance_before = (
+    (reverse_before[0]["x"] - brain_target_x) ** 2
+    + (reverse_before[0]["z"] - brain_target_z) ** 2
+) ** 0.5
+villager_reverse_distance_after = (
+    (reverse_after[0]["x"] - brain_target_x) ** 2
+    + (reverse_after[0]["z"] - brain_target_z) ** 2
+) ** 0.5
 zombie_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
+if villager_reverse_distance_after > villager_reverse_distance_before - 0.15:
+    raise SystemExit(
+        "Restored Villager Brain failed to move its original body toward WORK job site: "
+        f"{villager_reverse_distance_before:.3f} -> {villager_reverse_distance_after:.3f}; "
+        f"before={reverse_before[0]!r}; after={reverse_after[0]!r}"
+    )
 if zombie_reverse_delta < 0.25:
     raise SystemExit(f"Reversed Zombie mind failed to move its restored Zombie body: {zombie_reverse_delta:.3f}")
+assert_native_control_facing(reverse_after[0], "Villager Brain after reversal", ai_test_villager_selector)
 assert_facing_east(reverse_after[1], "Zombie body after reversal")
 assert_native_control_facing(reverse_after[1], "Zombie mind after reversal", ai_test_zombie_selector)
-# After reversal the Villager body again belongs to its own Brain. It may
-# move naturally; the crosswise controller/tick checks above verify ownership.
 print(
     "PASS reciprocal Mob-to-Mob receiving-body tests: Zombie mind Goal moved Villager body "
-    f"{villager_body_delta:.3f}; Villager Brain moved Zombie body toward WALK_TARGET by {brain_distance_before - brain_distance_after:.3f}; after reversal Zombie body moved "
-    f"{zombie_reverse_delta:.3f}; reciprocal controller Mob.tick/serverAiStep counts were cross-checked against the opposite receiving body; "
-    "facing/grounding passed and no vertical impulse."
+    f"{villager_body_delta:.3f}; Villager Brain moved Zombie body toward WORK target by {brain_distance_before - brain_distance_after:.3f}; "
+    f"after reversal Villager Brain moved restored body {villager_reverse_distance_before - villager_reverse_distance_after:.3f}, "
+    f"Zombie mind moved restored Zombie body {zombie_reverse_delta:.3f}; reciprocal controller Mob.tick/serverAiStep counts, "
+    "facing/grounding and no vertical impulse verified."
 )
 command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 command(f"kill {ai_test_villager_selector}")
