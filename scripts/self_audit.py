@@ -141,12 +141,16 @@ assert 'NPC mind did not move the displaced Player surrogate toward the Villager
 assert 'Authenticated LocalPlayer account moved while input was driving the Mob body' in connected_probe
 commands_source = (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 server_test = (root/'scripts/test-server-mixin.sh').read_text()
-assert 'debug-seed-villager-brain-walk-target' in commands_source
-assert 'MemoryModuleType.WALK_TARGET' in commands_source
-assert 'new WalkTarget(target, 1.0F, 1)' in commands_source
-assert 'debug-seed-villager-brain-walk-target' in server_test
+assert 'debug-activate-villager-work-brain' in commands_source
+assert 'MemoryModuleType.JOB_SITE' in commands_source
+assert 'GlobalPos.of(villager.level().dimension(), jobSite)' in commands_source
+assert 'setActiveActivityIfPossible(Activity.WORK)' in commands_source
+assert 'debug-activate-villager-work-brain' in server_test
 assert 'Villager mind\'s native Brain WALK_TARGET did not move the receiving Zombie body' in server_test
 assert 'brain_distance_before - brain_distance_after' in server_test
+assert 'minecraft:composter' in server_test
+assert 'VillagerData:{profession:"minecraft:farmer"' in server_test
+assert 'workActive=true' in server_test
 assert 'brainWalkTargetPresent' in commands_source
 assert 'brainWalkTargetBlock' in commands_source
 assert 'brainActiveActivities' in commands_source
