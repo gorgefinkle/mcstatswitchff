@@ -192,6 +192,12 @@ assert 'prepareControllerForBody(second, first)' in mind_host_source
 assert 'clearBrainSelfReferences(controller, incomingBody)' in mind_host_source
 assert 'private static Brain<?> brainFor(Mob controller)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_HOSTILE' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_HOSTILE)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_ATTACKABLE)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ADULT)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_NEMESIS)' in mind_host_source
+assert 'eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_ZOMBIFIED)' in mind_host_source
+assert 'eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
 assert 'debugSeedNearestHostileMemory' in mind_host_source
 assert 'if (memorySlot == null) return false;' in mind_host_source
