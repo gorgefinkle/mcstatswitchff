@@ -91,6 +91,7 @@ for class in \
   net.minecraft.server.players.PlayerList \
   net.minecraft.client.player.LocalPlayer \
   net.minecraft.client.multiplayer.ClientPacketListener \
+  net.minecraft.client.multiplayer.MultiPlayerGameMode \
   net.minecraft.client.multiplayer.ClientLevel \
   net.minecraft.client.Minecraft \
   net.minecraft.client.gui.Gui \
