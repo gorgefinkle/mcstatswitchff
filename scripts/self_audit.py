@@ -710,6 +710,14 @@ assert 'sink.freakyfriday$setPath(null)' in registry_source
 assert 'sink.freakyfriday$setLastTargetPos(null)' in registry_source
 assert 'brainMoveTargetSinkCooldowns=' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'assert_move_target_sink_cooldowns_zero' in server_test
+packet_source = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+assert 'PacketUtils.ensureRunningOnSameThread(packet' in packet_source
+assert 'this.player.getItemInHand(packet.hand())' in packet_source
+assert 'target instanceof net.minecraft.world.entity.LivingEntity living' in packet_source
+assert 'serverLevel.getWorldBorder().isWithinBounds(target.blockPosition())' in packet_source
+assert 'this.player.isWithinEntityInteractionRange(target.getBoundingBox(), 3.0D)' in packet_source
+assert 'MindSwapSessions.selectFromInteraction(this.player, living)' in packet_source
+assert '[FFBOOK] handleInteract selected target=' in packet_source
 context_source = (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').read_text()
 assert 'currentPhysicalBody()' in context_source
 assert 'currentController()' in context_source
