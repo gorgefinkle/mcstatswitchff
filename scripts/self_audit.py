@@ -80,6 +80,12 @@ assert 'Lnet/minecraft/world/entity/player/Player;getAttributeValue' in hud_mixi
 assert 'net.minecraft.client.gui.hud.InGameHud' not in hud_mixin
 assert (root/'src/main/java/dev/freakyfriday/mixin/PossessedLocalPlayerRenderMixin.java').exists()
 assert 'PossessedLocalPlayerRenderMixin' in mixin_config['client']
+assert 'ClientSetCameraPacketProbeMixin' in mixin_config['client']
+client_camera_probe = (root/'src/main/java/dev/freakyfriday/mixin/ClientSetCameraPacketProbeMixin.java').read_text()
+assert 'method = "handleSetCamera"' in client_camera_probe
+assert 'cameraPacketHandled' in client_camera_probe
+assert 'Freaky Friday camera assignment begin' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert 'Freaky Friday camera assignment end' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'runs/client' in (root/'build.gradle').read_text()
 workflow_source = (root/'.github/workflows/build.yml').read_text()
 assert 'test-connected-client-possession.sh' in workflow_source
