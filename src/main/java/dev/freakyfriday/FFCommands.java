@@ -55,6 +55,22 @@ public final class FFCommands {
      */
     private static String aiTestPairStatus(Mob mob) {
         var velocity = mob.getDeltaMovement();
+        String brainWalkTarget = "n/a";
+        if (mob instanceof Villager villager) {
+            brainWalkTarget = villager.getBrain()
+                .getMemory(MemoryModuleType.WALK_TARGET)
+                .map(Object::toString).orElse("empty");
+        }
+        UUID assignedBodyId = MindBodyBindings.bodyForController(mob.getUUID());
+        Entity assignedBodyEntity = assignedBodyId == null
+            ? null : ((ServerLevel) mob.level()).getEntity(assignedBodyId);
+        Mob assignedBody = assignedBodyEntity instanceof Mob bodyMob ? bodyMob : null;
+        String assignedNavigation = assignedBody == null
+            ? "missing" : "progress=" + assignedBody.getNavigation().isInProgress()
+                + ",moveWanted=" + assignedBody.getMoveControl().hasWanted()
+                + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                    assignedBody.getX(), assignedBody.getY(), assignedBody.getZ())
+                + ",yaw=" + assignedBody.getYRot();
         return "DEBUG aiTest uuid=" + mob.getUUID()
             + " type=" + mob.getType()
             + " entityTicks=" + mob.tickCount
@@ -77,6 +93,9 @@ public final class FFCommands {
             + " aiPhases=" + MindHostRegistry.debugAiPhaseCount(mob)
             + " physicalAiSteps=" + MindHostRegistry.debugPhysicalAiStepCount(mob)
             + " forwardGoalTicks=" + MindHostRegistry.debugForwardMovementGoalTicks(mob)
+            + " brainWalkTarget=" + brainWalkTarget
+            + " assignedBody=" + assignedBodyId
+            + " assignedNavigation=" + assignedNavigation
             + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
             + " bodyFacingValid=" + DebugPlayerPossession.nativeBodyFacingValid(mob)
             + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob);
