@@ -645,7 +645,7 @@ command(f"tp {ai_test_zombie_selector} 30 80 8")
 # The other mind legitimately moved the Villager body during the swapped
 # phase. Return the restored Brain body to the isolated lane start so its
 # original WORK job-site path is reachable and the movement test is directional.
-command(f"tp {ai_test_villager_selector} 12 80 12")
+command(f"tp {ai_test_villager_selector} 12 80 8")
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
