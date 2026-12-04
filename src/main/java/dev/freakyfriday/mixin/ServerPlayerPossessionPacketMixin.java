@@ -134,7 +134,7 @@ abstract class ServerPlayerPossessionPacketMixin {
             net.minecraft.world.entity.Entity target =
                 serverLevel.getEntityOrPart(packet.entityId());
             boolean holdingBook = this.player.getItemInHand(packet.hand())
-                .is(dev.freakyfriday.FreakyFriday.FREAKY_BOOK.get());
+                .is(dev.freakyfriday.FreakyFriday.BOOK.get());
             if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
                 System.out.println("[FFBOOK] handleInteract packet player=" + this.player.getUUID()
                     + " entityId=" + packet.entityId()
