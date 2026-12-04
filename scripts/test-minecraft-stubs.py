@@ -261,7 +261,10 @@ public class Mob extends LivingEntity {
  public Mob(String name,ServerLevel l){super(name,l);}
  public MoveControl getMoveControl(){return moveControl;}
  public PathNavigation getNavigation(){return navigation;}
-}''',
+private LivingEntity target;
+ public LivingEntity getTarget(){return target;}
+ public void setTarget(LivingEntity target){this.target=target;}
+ }''',
 'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
 'net/minecraft/core/GlobalPos.java':'''package net.minecraft.core;
 public record GlobalPos(Object dimension, BlockPos pos) {
@@ -799,7 +802,7 @@ public class JumpControl {private final Mob mob;private boolean jump;
 ''',
 'net/minecraft/world/level/Level.java':'''package net.minecraft.world.level;
 import net.minecraft.world.level.border.WorldBorder;import net.minecraft.world.phys.AABB;import net.minecraft.world.entity.Entity;import java.util.List;import java.util.function.Predicate;
-public class Level {public <T extends Entity> List<T> getEntitiesOfClass(Class<T> type,AABB bounds,Predicate<? super T> predicate){return List.of();}public net.minecraft.resources.ResourceKey dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
+public class Level {public <T extends Entity> List<T> getEntitiesOfClass(Class<T> type,AABB bounds,Predicate<? super T> predicate){return List.of();}public Object dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
 ''',
 'net/minecraft/world/level/border/WorldBorder.java':'''package net.minecraft.world.level.border;
 import net.minecraft.core.BlockPos;
