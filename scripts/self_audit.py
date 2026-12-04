@@ -464,6 +464,12 @@ assert 'freakyfriday.ci.bookInteractionTrace' in book_event_source
 assert 'freakyfriday.ci.bookInteractionTrace' in book_item_source
 assert 'freakyfriday.ci.bookInteractionTrace=true' in (root/'scripts/test-server-mixin.sh').read_text()
 assert 'freakyfriday.ci.bookInteractionTrace=true' in (root/'scripts/test-connected-client-possession.sh').read_text()
+packet_trace_source = (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
+assert 'handleInteract packet player=' in packet_trace_source
+assert 'packet.entityId()' in packet_trace_source
+assert 'serverLevel.getEntityOrPart(packet.entityId())' in packet_trace_source
+assert 'packet.hand()' in packet_trace_source
+assert 'distanceToSqr(target)' in packet_trace_source
 assert 'modBus.addListener(PortableAttributes::addToEntityTypes)' in (root/'src/main/java/dev/freakyfriday/FreakyFriday.java').read_text()
 assert 'EntityAttributeModificationEvent' in (root/'src/main/java/dev/freakyfriday/PortableAttributes.java').read_text()
 assert 'sanitizeValue' in (root/'src/main/java/dev/freakyfriday/AttributeCategorySwapper.java').read_text()
