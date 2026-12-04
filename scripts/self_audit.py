@@ -714,6 +714,15 @@ for marker in ('onGameLoadFinished','QuickPlay.connect','ConnectScreen.startConn
 assert 'MeleeAttackGoalProbeMixin' in mixin_config['mixins']
 assert 'BrainBehaviorRegistryAccessMixin' in mixin_config['mixins']
 assert 'MoveToTargetSinkStateAccessMixin' in mixin_config['mixins']
+assert 'PathNavigationOwnerAccessMixin' in mixin_config['mixins']
+assert 'MoveToTargetSinkPathProbeMixin' in mixin_config['mixins']
+path_owner_source = (root/'src/main/java/dev/freakyfriday/mixin/PathNavigationOwnerAccessMixin.java').read_text()
+path_probe_source = (root/'src/main/java/dev/freakyfriday/mixin/MoveToTargetSinkPathProbeMixin.java').read_text()
+assert '@Accessor("mob")' in path_owner_source
+assert 'navigationOwnerIsPhysicalBody=' in path_probe_source
+assert 'navigationIsPhysicalBodyNavigation=' in path_probe_source
+assert 'path.canReach()' in path_probe_source
+assert 'freakyfriday.ci.brainNavigationTrace' in path_probe_source
 brain_behavior_accessor = (root/'src/main/java/dev/freakyfriday/mixin/BrainBehaviorRegistryAccessMixin.java').read_text()
 move_sink_accessor = (root/'src/main/java/dev/freakyfriday/mixin/MoveToTargetSinkStateAccessMixin.java').read_text()
 assert '@Accessor("availableBehaviorsByPriority")' in brain_behavior_accessor
