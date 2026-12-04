@@ -278,7 +278,7 @@ public record GlobalPos(Object dimension, BlockPos pos) {
  public static GlobalPos of(Object dimension, BlockPos pos){return new GlobalPos(dimension,pos);}
 }''',
 'net/minecraft/world/entity/schedule/Activity.java':'''package net.minecraft.world.entity.schedule;
-public final class Activity { public static final Activity WORK=new Activity(); }''',
+public final class Activity { public static final Activity WORK=new Activity(); public static final Activity IDLE=new Activity(); }''',
 'net/minecraft/world/entity/ai/Brain.java':'''package net.minecraft.world.entity.ai;
 import java.util.Optional;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
@@ -287,6 +287,7 @@ public class Brain<E> {
  public <T> Optional<T> getMemory(MemoryModuleType<T> type){return Optional.empty();}
  public <T> Optional<T> getMemoryInternal(MemoryModuleType<T> type){return Optional.empty();}
  public <T> void eraseMemory(MemoryModuleType<T> type){}
+ public boolean setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){return true;}
  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
 }''',
 'net/minecraft/world/entity/ai/memory/MemoryModuleType.java':'''package net.minecraft.world.entity.ai.memory;
@@ -297,6 +298,10 @@ import net.minecraft.world.entity.player.Player;
 public final class MemoryModuleType<T> {
  public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
  public static final MemoryModuleType<net.minecraft.core.GlobalPos> JOB_SITE=new MemoryModuleType<>();
+ public static final MemoryModuleType<Object> HURT_BY=new MemoryModuleType<>();
+ public static final MemoryModuleType<LivingEntity> HURT_BY_ENTITY=new MemoryModuleType<>();
+ public static final MemoryModuleType<Object> PATH=new MemoryModuleType<>();
+ public static final MemoryModuleType<Object> LOOK_TARGET=new MemoryModuleType<>();
  public static final MemoryModuleType<LivingEntity> NEAREST_HOSTILE=new MemoryModuleType<>();
  public static final MemoryModuleType<LivingEntity> NEAREST_ATTACKABLE=new MemoryModuleType<>();
  public static final MemoryModuleType<LivingEntity> ATTACK_TARGET=new MemoryModuleType<>();
