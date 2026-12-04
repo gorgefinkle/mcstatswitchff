@@ -267,10 +267,15 @@ public class Mob extends LivingEntity {
 public final class MemoryModuleType<T> {
  public static final MemoryModuleType<WalkTarget> WALK_TARGET=new MemoryModuleType<>();
 }''',
+'net/minecraft/world/entity/ai/behavior/PositionTracker.java':'''package net.minecraft.world.entity.ai.behavior;
+import net.minecraft.core.BlockPos;
+public interface PositionTracker { BlockPos currentBlockPosition(); }''',
 'net/minecraft/world/entity/ai/memory/WalkTarget.java':'''package net.minecraft.world.entity.ai.memory;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.behavior.PositionTracker;
 public final class WalkTarget {
  public WalkTarget(BlockPos target,float speed,int completionRange){}
+ public PositionTracker getTarget(){return null;}
 }''',
 'net/minecraft/world/entity/npc/villager/Villager.java':'''package net.minecraft.world.entity.npc.villager;
 import net.minecraft.server.level.ServerLevel;
@@ -283,6 +288,7 @@ public final class Villager extends Mob {
  public static final class Brain {
   public <T> void setMemory(MemoryModuleType<T> type,T value){}
   public <T> java.util.Optional<T> getMemory(MemoryModuleType<T> type){return java.util.Optional.empty();}
+  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
  }
 }''',
 'net/minecraft/world/entity/player/Player.java':'''package net.minecraft.world.entity.player;
