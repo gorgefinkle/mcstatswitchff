@@ -319,7 +319,13 @@ assert 'surrogate.doTick()' in packet_source
 assert 'PlayerPossessionState.isSurrogate(player)' in inventory_guard
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'sample_after_world_ticks' in (root/'scripts/test-server-mixin.sh').read_text()
-assert 'def ai_pair_after_ticks(before, label, minimum_ticks=24, attempts=180):' in control_test
+assert 'def ai_pair_after_ticks(' in control_test
+assert 'first_selector=ai_test_villager_selector' in control_test
+assert 'second_selector=ai_test_zombie_selector' in control_test
+assert 'run_generic_reciprocal_pair' in control_test
+assert 'Chicken/Zombie' in control_test
+assert 'Skeleton/Zombie' in control_test
+assert 'Creeper/Zombie' in control_test
 assert 'sock.settimeout(15)' in (root/'scripts/test-server-mixin.sh').read_text()
 
 
