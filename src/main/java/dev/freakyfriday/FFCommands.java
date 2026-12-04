@@ -195,6 +195,10 @@ public final class FFCommands {
                         // own physical body and must not survive as a self-target.
                         first.setTarget(second);
                         second.setTarget(first);
+                        boolean firstBrainHostileSeeded =
+                            MindHostRegistry.debugSeedNearestHostileMemory(first, second);
+                        boolean secondBrainHostileSeeded =
+                            MindHostRegistry.debugSeedNearestHostileMemory(second, first);
                         for (Mob body : List.of(first, second)) {
                             body.getMoveControl().setWantedPosition(
                                 body.getX() + 8.0D, body.getY(), body.getZ(), 1.0D);
@@ -241,6 +245,14 @@ public final class FFCommands {
                             boolean secondVelocityPreserved = second.getDeltaMovement().equals(secondVelocity);
                             boolean firstSelfTargetCleared = first.getTarget() == null;
                             boolean secondSelfTargetCleared = second.getTarget() == null;
+                            boolean firstBrainSelfHostileCleared =
+                                !MindHostRegistry.debugBrainNearestHostileTargets(first, second);
+                            boolean secondBrainSelfHostileCleared =
+                                !MindHostRegistry.debugBrainNearestHostileTargets(second, first);
+                            String brainState = "firstBrainHostileSeeded=" + firstBrainHostileSeeded
+                                + " firstBrainSelfHostileCleared=" + firstBrainSelfHostileCleared
+                                + " secondBrainHostileSeeded=" + secondBrainHostileSeeded
+                                + " secondBrainSelfHostileCleared=" + secondBrainSelfHostileCleared;
                             String perceptionState = "firstNormalSeesSecond=" + firstNormalSeesSecond
                                 + " firstNormalTypedSeesSecond=" + firstNormalTypedSeesSecond
                                 + " firstMindHidesSecond=" + firstMindHidesSecond
@@ -264,10 +276,12 @@ public final class FFCommands {
                             first.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                             second.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                             String result = "DEBUG control-probe exchange complete; "
-                                + perceptionState + " " + firstState + " " + secondState;
+                                + brainState + " " + perceptionState + " " + firstState + " " + secondState;
                             ctx.getSource().sendSuccess(() -> Component.literal(result), true);
                             boolean resetComplete =
-                                firstNormalSeesSecond && firstNormalTypedSeesSecond
+                                (!firstBrainHostileSeeded || firstBrainSelfHostileCleared)
+                                    && (!secondBrainHostileSeeded || secondBrainSelfHostileCleared)
+                                    && firstNormalSeesSecond && firstNormalTypedSeesSecond
                                     && firstMindHidesSecond && firstMindTypedHidesSecond
                                     && secondNormalSeesFirst && secondNormalTypedSeesFirst
                                     && secondMindHidesFirst && secondMindTypedHidesFirst
