@@ -126,7 +126,15 @@ public final class PlayerPossessionState {
             inputStarted = true;
             BodyInventoryRegistry.initialize(npcBody);
             BodyInventoryRegistry.syncToAccount(npcBody, account);
+            LOGGER.info("Freaky Friday camera assignment begin: account={} connectionPlayer={} priorCamera={} target={} targetEntityId={}",
+                account.getUUID(), connection.player == account,
+                account.getCamera() == null ? "null" : account.getCamera().getType() + "/" + account.getCamera().getId(),
+                npcBody.getType(), npcBody.getId());
             account.setCamera(npcBody);
+            LOGGER.info("Freaky Friday camera assignment end: account={} active={} cameraIsTarget={} camera={} target={}",
+                account.getUUID(), isActive(account), account.getCamera() == npcBody,
+                account.getCamera() == null ? "null" : account.getCamera().getType() + "/" + account.getCamera().getId(),
+                npcBody.getType() + "/" + npcBody.getId());
 
             account.inventoryMenu.broadcastFullState();
             connection.resetPosition();
