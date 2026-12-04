@@ -170,6 +170,13 @@ for marker in ('firstNormalTypedSeesSecond=true','firstMindHidesSecond=true',
                'secondMindTypedHidesFirst=true'):
     assert marker in server_test
 assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
+assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_test
+assert 'def run_generic_reciprocal_pair' in server_test
+assert 'run_generic_reciprocal_pair("chicken", "ff_chicken_pair", "zombie", "ff_chicken_zombie", "Chicken/Zombie")' in server_test
+assert 'run_generic_reciprocal_pair("skeleton", "ff_skeleton_pair", "zombie", "ff_skeleton_zombie", "Skeleton/Zombie")' in server_test
+assert 'run_generic_reciprocal_pair("creeper", "ff_creeper_pair", "zombie", "ff_creeper_zombie", "Creeper/Zombie")' in server_test
+assert 'first_body_delta < 0.25 or second_body_delta < 0.25' in server_test
+assert 'first_reverse_delta < 0.25 or second_reverse_delta < 0.25' in server_test
 assert 'firstMindHidesSecond=true' in server_test
 assert 'secondNormalSeesFirst=true' in server_test
 assert 'secondMindHidesFirst=true' in server_test
