@@ -612,6 +612,16 @@ command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 command(f"kill {ai_test_villager_selector}")
 command(f"kill {ai_test_zombie_selector}")
 
+# The initial Zombie may have been removed by the Creeper fuse test. Spawn a
+# fresh, tagged target only after all reciprocal Mob tests so possession does
+# not depend on an entity that an earlier test could have killed.
+fresh_player_zombie = command(
+    'summon minecraft:zombie 0 80 0 {Tags:["ff_player_possession_test"],NoAI:0b}'
+)
+if "Summoned new Zombie" not in fresh_player_zombie:
+    raise SystemExit(f"Could not spawn the dedicated Player/Mob possession target: {fresh_player_zombie!r}")
+zombie_selector = "@e[type=minecraft:zombie,tag=ff_player_possession_test,limit=1]"
+
 # Exercise the same possession transaction used by the book's NPC-to-player
 # route, with a real ServerPlayer registered on the live dedicated server.
 # The fixture injects a forward input sample because CI has no remote client.
