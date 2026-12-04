@@ -410,9 +410,9 @@ def parse_ai_sample(response, include_traces=True):
 def ai_sample(selector):
     return parse_ai_sample(command(f"freakyfriday debug-ai-test-status {selector}"))
 
-def ai_pair_sample():
+def ai_pair_sample(first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector):
     response = command(
-        f"freakyfriday debug-ai-test-pair-status {ai_test_villager_selector} {ai_test_zombie_selector}"
+        f"freakyfriday debug-ai-test-pair-status {first_selector} {second_selector}"
     )
     parts = response.split(" || ")
     if len(parts) != 2:
@@ -426,10 +426,12 @@ def ai_pair_sample():
         )
     return pair
 
-def ai_pair_after_ticks(before, label, minimum_ticks=24, attempts=180):
+def ai_pair_after_ticks(
+        before, label, minimum_ticks=24, attempts=180,
+        first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector):
     last = before
     for _ in range(attempts):
-        last = ai_pair_sample()
+        last = ai_pair_sample(first_selector, second_selector)
         world_delta = min(
             last[0]["worldTick"] - before[0]["worldTick"],
             last[1]["worldTick"] - before[1]["worldTick"]
@@ -541,11 +543,13 @@ def assert_native_control_facing(controller_sample, label, selector):
         f"moveTrace={detail['entityMoveTrace']}"
     )
 
-ai_exchange_command = f"freakyfriday debug-exchange-with-control-probe {ai_test_villager_selector} {ai_test_zombie_selector}"
-def exchange_and_assert_controls_cleared(label):
+def exchange_and_assert_controls_cleared(
+        label, first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector):
     # Exchanges mutate the controller/body ledger. Never retry this command:
     # a delayed response must not accidentally reverse the just-completed swap.
-    response = command(ai_exchange_command)
+    response = command(
+        f"freakyfriday debug-exchange-with-control-probe {first_selector} {second_selector}"
+    )
     if "DEBUG control-probe exchange complete;" not in response:
         raise SystemExit(f"{label}: exchange command failed: {response!r}")
     required = (
@@ -629,6 +633,85 @@ print(
 command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 command(f"kill {ai_test_villager_selector}")
 command(f"kill {ai_test_zombie_selector}")
+
+def run_generic_reciprocal_pair(first_type, first_tag, second_type, second_tag, label):
+    first_selector = f"@e[type=minecraft:{first_type},tag={first_tag},limit=1]"
+    second_selector = f"@e[type=minecraft:{second_type},tag={second_tag},limit=1]"
+    command(f'summon minecraft:{first_type} 12 80 8 {{Tags:["{first_tag}"],NoAI:1b}}')
+    command(f'summon minecraft:{second_type} 12 80 12 {{Tags:["{second_tag}"],NoAI:1b}}')
+    for selector, tag in ((first_selector, first_tag), (second_selector, second_tag)):
+        command_until(
+            f"freakyfriday debug-clear-ai-goals {selector}",
+            lambda response: "DEBUG cleared both native goal selectors" in response
+        )
+        command_until(
+            f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b}}",
+            lambda response: "Modified entity data" in response or "No changes" in response
+        )
+        command_until(
+            f"freakyfriday debug-watch-ai-test {selector}",
+            lambda response: "DEBUG AI/body phase counters armed" in response
+        )
+        command_until(
+            f"freakyfriday debug-add-forward-goal {selector}",
+            lambda response: "DEBUG forward movement goal installed" in response
+        )
+
+    # Both minds have independent native movement goals. The exchange must
+    # cause each goal to drive the other physical body, in both directions.
+    exchange_and_assert_controls_cleared(label + " initial exchange", first_selector, second_selector)
+    before = ai_pair_sample(first_selector, second_selector)
+    after = ai_pair_after_ticks(
+        before, label + " reciprocal receiving-body movement",
+        first_selector=first_selector, second_selector=second_selector
+    )
+    assert_ai_phase_counts(before, after, label + " reciprocal exchange", reciprocal_swap=True)
+    assert_no_upward_impulse(before, after, label + " reciprocal exchange")
+    first_body_delta = after[0]["x"] - before[0]["x"]
+    second_body_delta = after[1]["x"] - before[1]["x"]
+    if first_body_delta < 0.25 or second_body_delta < 0.25:
+        raise SystemExit(
+            f"{label}: each incoming mind must move its receiving body east; "
+            f"first={first_body_delta:.3f}, second={second_body_delta:.3f}; "
+            f"before={before!r}; after={after!r}"
+        )
+    assert_facing_east(after[0], label + " first receiving body")
+    assert_facing_east(after[1], label + " second receiving body")
+    assert_native_control_facing(after[0], label + " first mind on second body", first_selector)
+    assert_native_control_facing(after[1], label + " second mind on first body", second_selector)
+
+    exchange_and_assert_controls_cleared(label + " reversal", first_selector, second_selector)
+    reverse_before = ai_pair_sample(first_selector, second_selector)
+    reverse_after = ai_pair_after_ticks(
+        reverse_before, label + " restored native-body movement",
+        first_selector=first_selector, second_selector=second_selector
+    )
+    assert_ai_phase_counts(reverse_before, reverse_after, label + " reversal", reciprocal_swap=False)
+    assert_no_upward_impulse(reverse_before, reverse_after, label + " reversal")
+    first_reverse_delta = reverse_after[0]["x"] - reverse_before[0]["x"]
+    second_reverse_delta = reverse_after[1]["x"] - reverse_before[1]["x"]
+    if first_reverse_delta < 0.25 or second_reverse_delta < 0.25:
+        raise SystemExit(
+            f"{label}: restored minds failed to move their original bodies; "
+            f"first={first_reverse_delta:.3f}, second={second_reverse_delta:.3f}"
+        )
+    assert_facing_east(reverse_after[0], label + " first body after reversal")
+    assert_facing_east(reverse_after[1], label + " second body after reversal")
+
+    command(f"freakyfriday debug-remove-forward-goal {first_selector}")
+    command(f"freakyfriday debug-remove-forward-goal {second_selector}")
+    command(f"kill {first_selector}")
+    command(f"kill {second_selector}")
+    print(
+        f"PASS {label}: reciprocal movement first={first_body_delta:.3f}, "
+        f"second={second_body_delta:.3f}; reversal movement first={first_reverse_delta:.3f}, "
+        f"second={second_reverse_delta:.3f}; cross-body controller ticks, facing, grounding, "
+        "and no vertical impulse verified."
+    )
+
+run_generic_reciprocal_pair("chicken", "ff_chicken_pair", "zombie", "ff_chicken_zombie", "Chicken/Zombie")
+run_generic_reciprocal_pair("skeleton", "ff_skeleton_pair", "zombie", "ff_skeleton_zombie", "Skeleton/Zombie")
+run_generic_reciprocal_pair("creeper", "ff_creeper_pair", "zombie", "ff_creeper_zombie", "Creeper/Zombie")
 
 # The initial Zombie may have been removed by the Creeper fuse test. Spawn a
 # fresh, tagged target only after all reciprocal Mob tests so possession does
