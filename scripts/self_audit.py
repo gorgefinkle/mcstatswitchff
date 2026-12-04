@@ -194,6 +194,7 @@ assert 'private static Brain<?> brainFor(Mob controller)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_HOSTILE' in mind_host_source
 assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
 assert 'debugSeedNearestHostileMemory' in mind_host_source
+assert 'if (memorySlot == null) return false;' in mind_host_source
 assert 'debugBrainNearestHostileTargets' in mind_host_source
 assert 'brainNearestHostileIsAssignedBody' in commands_source
 assert 'brainNearestHostileIsAssignedBody' in server_test
