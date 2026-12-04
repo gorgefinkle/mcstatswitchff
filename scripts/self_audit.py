@@ -704,7 +704,7 @@ assert '@Accessor("remainingCooldown")' in move_sink_accessor
 assert '@Accessor("path")' in move_sink_accessor
 assert '@Accessor("lastTargetPos")' in move_sink_accessor
 registry_source = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'brain.stopAll((ServerLevel) controller.level(), controller);' in registry_source
+assert '((Brain) brain).stopAll((ServerLevel) controller.level(), controller);' in registry_source
 assert 'sink.freakyfriday$setRemainingCooldown(0)' in registry_source
 assert 'sink.freakyfriday$setPath(null)' in registry_source
 assert 'sink.freakyfriday$setLastTargetPos(null)' in registry_source
