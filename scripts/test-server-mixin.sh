@@ -149,8 +149,8 @@ command("fill -16 79 -16 32 79 16 minecraft:stone")
 # terrain/building collision from the generated spawn chunks.
 command("fill -16 80 -16 32 84 16 minecraft:air")
 command("time set midnight")
-command("summon minecraft:zombie 0 80 0")
-command("summon minecraft:creeper 3 80 0")
+command('summon minecraft:zombie 0 80 0 {Tags:["ff_creeper_probe_zombie"]}')
+command('summon minecraft:creeper 3 80 0 {Tags:["ff_creeper_probe_creeper"]}')
 command('summon minecraft:bat 24 80 0 {NoAI:1b}')
 # Let the summon become selector-visible while NoAI keeps the test Bat
 # stationary. The type-only selector avoids fragile position-filter semantics.
@@ -164,8 +164,8 @@ command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
 command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
-zombie_selector = "@e[type=minecraft:zombie,limit=1]"
-creeper_selector = "@e[type=minecraft:creeper,limit=1]"
+zombie_selector = "@e[type=minecraft:zombie,tag=ff_creeper_probe_zombie,limit=1]"
+creeper_selector = "@e[type=minecraft:creeper,tag=ff_creeper_probe_creeper,limit=1]"
 bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
@@ -319,6 +319,11 @@ print("PASS Creeper native controller tick follows its assigned physical body th
       f"nativeTicks={baseline_before[3]}->{baseline[3]}->{during_swap[3]}->{after_reverse[3]}, "
       f"controllerDispatches={baseline_before[5]}->{baseline[5]}->{during_swap[5]}->{after_reverse[5]}, "
       f"assignedBodyTicks={baseline_before[6]}->{baseline[6]}->{during_swap[6]}->{after_reverse[6]}")
+# The Creeper fuse probe is complete. Remove its two baseline hostiles before
+# the Villager Brain test so panic sensing can only be triggered by the
+# Villager's own assigned Zombie body, which is excluded by mind context.
+command(f"kill {zombie_selector}")
+command(f"kill {creeper_selector}")
 
 # Deterministic Mob-to-Mob runtime test: a Goal remains on the original
 # Zombie mind, while its movement command must act on the receiving Villager.
