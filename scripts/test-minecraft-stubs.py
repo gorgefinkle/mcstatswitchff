@@ -264,9 +264,8 @@ public class Mob extends LivingEntity {
 }''',
 'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
 'net/minecraft/core/GlobalPos.java':'''package net.minecraft.core;
-import net.minecraft.resources.ResourceKey;
-public record GlobalPos(ResourceKey dimension, BlockPos pos) {
- public static GlobalPos of(ResourceKey dimension, BlockPos pos){return new GlobalPos(dimension,pos);}
+public record GlobalPos(Object dimension, BlockPos pos) {
+ public static GlobalPos of(Object dimension, BlockPos pos){return new GlobalPos(dimension,pos);}
 }''',
 'net/minecraft/world/entity/schedule/Activity.java':'''package net.minecraft.world.entity.schedule;
 public final class Activity { public static final Activity WORK=new Activity(); }''',
