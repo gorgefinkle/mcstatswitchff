@@ -560,8 +560,10 @@ def exchange_and_assert_controls_cleared(label):
         "firstVelocityPreserved=true", "firstSelfTargetCleared=true",
         "secondMoveWanted=false", "secondJumping=false", "secondLookTarget=false",
         "secondVelocityPreserved=true", "secondSelfTargetCleared=true",
-        "firstNormalSeesSecond=true", "firstMindHidesSecond=true",
-        "secondNormalSeesFirst=true", "secondMindHidesFirst=true"
+        "firstNormalSeesSecond=true", "firstNormalTypedSeesSecond=true",
+        "firstMindHidesSecond=true", "firstMindTypedHidesSecond=true",
+        "secondNormalSeesFirst=true", "secondNormalTypedSeesFirst=true",
+        "secondMindHidesFirst=true", "secondMindTypedHidesFirst=true"
     )
     for marker in required:
         if marker not in response:
