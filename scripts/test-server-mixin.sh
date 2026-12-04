@@ -197,6 +197,15 @@ command_until(prime_command, lambda response: "DEBUG primed Creeper mind " in re
 progress_command = f"freakyfriday debug-creeper-progress {creeper_selector}"
 def sample(response):
     import re
+
+def assert_move_target_sink_cooldowns_zero(response, label):
+    match = re.search(r"moveTargetSinkCooldowns=\\[([0-9,]*)\\]", response)
+    if not match:
+        raise SystemExit(f"{label}: missing MoveToTargetSink cooldown diagnostic: {response!r}")
+    values = [int(value) for value in match.group(1).split(",") if value]
+    if not values or any(value != 0 for value in values):
+        raise SystemExit(f"{label}: old-body MoveToTargetSink cooldown was not reset: {values!r}")
+
     progress_match = re.search(r"DEBUG creeperDispatchProbe=0\.14\.42 progress=([0-9.]+)", response)
     mind_match = re.search(r"mind=([0-9a-f-]+)", response)
     entity_match = re.search(r"entityTicks=([0-9]+)", response)
@@ -589,6 +598,7 @@ command(f"tp {ai_test_villager_selector} 12 80 8")
 native_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
+assert_move_target_sink_cooldowns_zero(native_brain_seed_response, "native Brain baseline")
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in native_brain_seed_response
         or "workActive=true" not in native_brain_seed_response):
     raise SystemExit(f"Could not activate native baseline Villager WORK Brain: {native_brain_seed_response!r}")
@@ -624,6 +634,7 @@ exchange_and_assert_controls_cleared(
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
+assert_move_target_sink_cooldowns_zero(brain_seed_response, "initial exchange Brain")
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in brain_seed_response
         or "workActive=true" not in brain_seed_response):
     raise SystemExit(f"Villager native WORK Brain could not be activated after exchange: {brain_seed_response!r}")
@@ -688,6 +699,7 @@ command(f"tp {ai_test_villager_selector} 12 80 8")
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
+assert_move_target_sink_cooldowns_zero(reverse_brain_seed_response, "reversed Brain")
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in reverse_brain_seed_response
         or "workActive=true" not in reverse_brain_seed_response):
     raise SystemExit(f"Villager WORK Brain could not be restored after reversal: {reverse_brain_seed_response!r}")
