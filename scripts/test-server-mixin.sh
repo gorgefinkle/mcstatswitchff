@@ -174,7 +174,9 @@ brain_target_x, brain_target_z = 12.0, 15.0
 # The reciprocal test pair must not attack or kill one another during the
 # Creeper baseline period. Clear only their native GoalSelectors immediately;
 # the Zombie gets the controlled test Goal below, and the Villager Brain still
-# runs from customServerAiStep during the real reciprocal-body phase.
+# runs from customServerAiStep during the real reciprocal-body phase. Its
+# WALK_TARGET is the clear floor cell at z=15; the Farmer's composter job site
+# remains one block beyond at z=17 so both Mob pathfinders can reach the target.
 for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
     response = command(f"freakyfriday debug-clear-ai-goals {test_selector}")
     if "DEBUG cleared both native goal selectors" not in response:
@@ -351,7 +353,7 @@ command_until(
     lambda response: "DEBUG forward movement goal installed" in response
 )
 command("time set 5000")
-command("setblock 12 80 15 minecraft:composter")
+command("setblock 12 80 17 minecraft:composter")
 farmer_data = command(
     'data merge entity @e[tag=ff_ai_test_villager,limit=1] '
     '{VillagerData:{profession:"minecraft:farmer",level:1,type:"minecraft:plains"}}'
