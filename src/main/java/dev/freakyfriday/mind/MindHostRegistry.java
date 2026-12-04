@@ -259,13 +259,53 @@ public final class MindHostRegistry {
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static void stopRunningBrainBehaviors(Brain<?> brain, Mob controller) {
         // Behavior instances may hold body-specific internals beyond Brain
-        // memories. MoveToTargetSink, for example, retains a Path and target
-        // position across ticks. Stopping entity navigation and erasing
-        // PATH/WALK_TARGET alone does not reset those private behavior fields.
-        // Brain.stopAll invokes BehaviorControl.doStop on each running native
-        // behavior, resetting its internal path/goal state so the same native
-        // Brain can recompute against its next physical body.
+        // memories. MoveToTargetSink retains a Path, target position, and a
+        // stuck-navigation retry cooldown. Brain.stopAll calls Behavior.stop,
+        // but 26.2 MoveToTargetSink.stop may SET remainingCooldown when the
+        // old body's navigation is stuck and does not reset it afterwards.
+        // That old-body cooldown can then reject and erase the restored body's
+        // fresh WALK_TARGET on the very next tick.
         ((Brain) brain).stopAll((ServerLevel) controller.level(), controller);
+        resetMoveToTargetSinkState(brain);
+    }
+
+    private static List<dev.freakyfriday.mixin.MoveToTargetSinkStateAccessMixin>
+            moveToTargetSinkBehaviors(Brain<?> brain) {
+        List<dev.freakyfriday.mixin.MoveToTargetSinkStateAccessMixin> result = new ArrayList<>();
+        Map<?, ?> byPriority =
+            ((dev.freakyfriday.mixin.BrainBehaviorRegistryAccessMixin) (Object) brain)
+                .freakyfriday$getAvailableBehaviorsByPriority();
+        for (Object activityMapValue : byPriority.values()) {
+            if (!(activityMapValue instanceof Map<?, ?> activityMap)) continue;
+            for (Object behaviorSetValue : activityMap.values()) {
+                if (!(behaviorSetValue instanceof Iterable<?> behaviors)) continue;
+                for (Object behavior : behaviors) {
+                    if (behavior instanceof dev.freakyfriday.mixin.MoveToTargetSinkStateAccessMixin sink) {
+                        result.add(sink);
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private static void resetMoveToTargetSinkState(Brain<?> brain) {
+        for (var sink : moveToTargetSinkBehaviors(brain)) {
+            sink.freakyfriday$setRemainingCooldown(0);
+            sink.freakyfriday$setPath(null);
+            sink.freakyfriday$setLastTargetPos(null);
+        }
+    }
+
+    /** Diagnostic snapshot of all registered native MoveToTargetSink retry cooldowns. */
+    public static String debugBrainMoveToTargetSinkCooldowns(Mob mob) {
+        Brain<?> brain = brainFor(mob);
+        if (brain == null) return "n/a";
+        List<String> cooldowns = new ArrayList<>();
+        for (var sink : moveToTargetSinkBehaviors(brain)) {
+            cooldowns.add(Integer.toString(sink.freakyfriday$getRemainingCooldown()));
+        }
+        return cooldowns.toString();
     }
 
     private static void clearBrainSelfReferences(Mob controller, LivingEntity incomingBody) {
