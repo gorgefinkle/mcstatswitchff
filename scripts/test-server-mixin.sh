@@ -559,11 +559,13 @@ def exchange_and_assert_controls_cleared(label):
         "firstMoveWanted=false", "firstJumping=false", "firstLookTarget=false",
         "firstVelocityPreserved=true", "firstSelfTargetCleared=true",
         "secondMoveWanted=false", "secondJumping=false", "secondLookTarget=false",
-        "secondVelocityPreserved=true", "secondSelfTargetCleared=true"
+        "secondVelocityPreserved=true", "secondSelfTargetCleared=true",
+        "firstNormalSeesSecond=true", "firstMindHidesSecond=true",
+        "secondNormalSeesFirst=true", "secondMindHidesFirst=true"
     )
     for marker in required:
         if marker not in response:
-            raise SystemExit(f"{label}: stale body command survived exchange: {marker}: {response!r}")
+            raise SystemExit(f"{label}: exchange body-state/perception assertion failed: {marker}: {response!r}")
     return response
 
 exchange_and_assert_controls_cleared("Initial Villager/Zombie exchange")
