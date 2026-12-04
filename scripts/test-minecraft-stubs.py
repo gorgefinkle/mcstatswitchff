@@ -287,6 +287,7 @@ public class Brain<E> {
  public <T> Optional<T> getMemory(MemoryModuleType<T> type){return Optional.empty();}
  public <T> Optional<T> getMemoryInternal(MemoryModuleType<T> type){return Optional.empty();}
  public <T> void eraseMemory(MemoryModuleType<T> type){}
+ public void stopAll(net.minecraft.server.level.ServerLevel level,E entity){}
  public void setActiveActivityIfPossible(net.minecraft.world.entity.schedule.Activity activity){}
  public java.util.Set<?> getActiveActivities(){return java.util.Collections.emptySet();}
 }''',
