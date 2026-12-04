@@ -182,6 +182,10 @@ assert 'if (!(player instanceof ServerPlayer serverPlayer)) return;' in book_eve
 assert 'event.setCanceled(true)' in book_event_source
 assert 'if (player.level().isClientSide()) return InteractionResult.PASS;' in book_item_source
 assert 'return InteractionResult.SUCCESS;' in book_item_source
+book_interactions_source = (root/'src/main/java/dev/freakyfriday/BookInteractions.java').read_text()
+assert 'if (!(player instanceof ServerPlayer serverPlayer)) return;' in book_interactions_source
+assert 'MindSwapSessions.selectFromInteraction(serverPlayer, target)' in book_interactions_source
+assert 'event.setCanceled(true)' in book_interactions_source
 assert 'return InteractionResult.PASS;' in book_item_source
 assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
 assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_test
