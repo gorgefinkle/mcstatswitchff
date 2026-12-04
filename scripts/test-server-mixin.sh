@@ -364,7 +364,7 @@ def parse_ai_sample(response, include_traces=True):
         fields[name] = float(match.group(1))
     for name in ("noGravity", "onGround", "horizontalCollision", "verticalCollision",
                  "alive", "removed", "moveControlFacingValid", "bodyFacingValid",
-                 "brainWalkTargetPresent"):
+                 "brainWalkTargetPresent", "brainNearestHostileIsAssignedBody"):
         match = re.search(rf"\b{name}=(true|false)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
@@ -609,6 +609,11 @@ if swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target:
 if not swapped_after[0]["brainWalkTargetPresent"] or "work" not in swapped_after[0]["brainActiveActivities"]:
     raise SystemExit(
         "Villager native WORK Brain did not retain its WALK_TARGET/activity during exchange: "
+        f"after={swapped_after[0]!r}"
+    )
+if swapped_after[0]["brainNearestHostileIsAssignedBody"]:
+    raise SystemExit(
+        "Villager Brain re-acquired its own receiving Zombie body as NEAREST_HOSTILE: "
         f"after={swapped_after[0]!r}"
     )
 if brain_distance_after > brain_distance_before - 0.15:
