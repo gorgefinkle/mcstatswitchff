@@ -2,8 +2,12 @@ package dev.freakyfriday.mind;
 
 import com.mojang.logging.LogUtils;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.InvocationTargetException;
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collection;
+import java.util.Optional;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -11,6 +15,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.Brain;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
@@ -186,9 +193,105 @@ public final class MindHostRegistry {
         if (first.getTarget() == second) first.setTarget(null);
         if (second.getTarget() == first) second.setTarget(null);
 
+        // Brain-backed Mobs retain perception memories independently from
+        // their Mob target field. A controller may have sensed the entity it
+        // is about to inhabit while the pair was still in its original bodies.
+        // That old NEAREST_HOSTILE / ATTACK_TARGET reference would become a
+        // self-target after commit even though future Level queries are
+        // correctly filtered. Remove only memory values that alias the
+        // incoming body, and invalidate cached nearby-entity snapshots so the
+        // next native sensor tick rebuilds them in the new physical context.
+        clearBrainSelfReferences(first, second);
+        clearBrainSelfReferences(second, first);
+
         // This is the commit point: after both bodies are clean, exchange the
         // two controller assignments in one ledger operation.
         MindBodyBindings.exchangeBodies(first.getUUID(), second.getUUID());
+    }
+
+    /** Resolve a Brain through the common public getBrain() contract when a Mob exposes one. */
+    private static Brain<?> brainFor(Mob controller) {
+        try {
+            Method getter = controller.getClass().getMethod("getBrain");
+            Object value = getter.invoke(controller);
+            return value instanceof Brain<?> brain ? brain : null;
+        } catch (NoSuchMethodException ignored) {
+            return null;
+        } catch (IllegalAccessException | InvocationTargetException failure) {
+            LOGGER.warn("Freaky Friday could not inspect Brain state for {} ({})",
+                controller.getUUID(), controller.getType(), failure);
+            return null;
+        }
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Object brainMemoryValue(Brain<?> brain, MemoryModuleType<?> type) {
+        return brain.getMemoryInternal((MemoryModuleType) type).orElse(null);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void eraseBrainMemory(Brain<?> brain, MemoryModuleType<?> type) {
+        brain.eraseMemory((MemoryModuleType) type);
+    }
+
+    private static boolean memoryContainsEntity(Object value, Entity entity) {
+        if (value == entity) return true;
+        if (value instanceof Collection<?> values) {
+            for (Object candidate : values) {
+                if (candidate == entity) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean eraseBrainMemoryIfReferences(Brain<?> brain, MemoryModuleType<?> type, Entity body) {
+        Object value = brainMemoryValue(brain, type);
+        if (!memoryContainsEntity(value, body)) return false;
+        eraseBrainMemory(brain, type);
+        return true;
+    }
+
+    private static void clearBrainSelfReferences(Mob controller, Mob incomingBody) {
+        Brain<?> brain = brainFor(controller);
+        if (brain == null) return;
+
+        // These memories directly store one entity or a collection of nearby
+        // entities. They survive entity ownership changes unless explicitly
+        // invalidated, and can otherwise direct the new body to attack/flee
+        // from itself.
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_HOSTILE, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_ATTACKABLE, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.ATTACK_TARGET, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.INTERACTION_TARGET, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_ADULT, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_NEMESIS, incomingBody);
+        eraseBrainMemoryIfReferences(brain, MemoryModuleType.NEAREST_VISIBLE_ZOMBIFIED, incomingBody);
+
+        // Sensor caches represent the previous physical body's neighborhood.
+        // Clear them on every mind/body change; native sensors repopulate them
+        // from the receiving body's location during the next controller tick.
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_LIVING_ENTITIES);
+        eraseBrainMemory(brain, MemoryModuleType.NEAREST_PLAYERS);
+    }
+
+    /** Test-only hook that plants the stale hostile-memory alias before exchange. */
+    public static boolean debugSeedNearestHostileMemory(Mob controller, Mob target) {
+        Brain<?> brain = brainFor(controller);
+        if (brain == null) return false;
+        try {
+            brain.setMemory(MemoryModuleType.NEAREST_HOSTILE, target);
+            return true;
+        } catch (IllegalStateException notRegistered) {
+            return false;
+        }
+    }
+
+    /** Test-only assertion for the stale hostile-memory alias after exchange. */
+    public static boolean debugBrainNearestHostileTargets(Mob controller, Mob target) {
+        Brain<?> brain = brainFor(controller);
+        return brain != null
+            && brainMemoryValue(brain, MemoryModuleType.NEAREST_HOSTILE) == target;
     }
 
     /**
