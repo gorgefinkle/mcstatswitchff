@@ -40,6 +40,9 @@ public final class ConnectedPossessionProbe {
     private static int drivingTicks;
     private static LocalPlayer account;
     private static Mob possessedBody;
+    private static Mob selectedTarget;
+    private static int selectedTargetEntityId = -1;
+    private static java.util.UUID selectedTargetUuid;
     private static Mob attackTarget;
     private static Player displacedPlayerBody;
     private static double displacedStartX;
@@ -158,6 +161,9 @@ public final class ConnectedPossessionProbe {
                         mob -> mob instanceof Zombie);
                     if (candidates.isEmpty()) return;
                     Mob target = candidates.get(0);
+                    selectedTarget = target;
+                    selectedTargetEntityId = target.getId();
+                    selectedTargetUuid = target.getUUID();
                     accountYawBeforeLook = account.getYRot();
                     var interaction = minecraft.gameMode.interact(
                         account, target, new EntityHitResult(target, target.position()),
@@ -180,6 +186,20 @@ public final class ConnectedPossessionProbe {
                 }
                 case WAITING_FOR_CAMERA -> {
                     Entity camera = minecraft.getCameraEntity();
+                    if (ticks % 20 == 0) {
+                        Entity trackedSelected = selectedTargetEntityId < 0
+                            ? null : minecraft.level.getEntity(selectedTargetEntityId);
+                        log("cameraWait ticks=" + ticks
+                            + " camera=" + (camera == null ? "null"
+                                : camera.getType() + "#" + camera.getId() + "/" + camera.getUUID())
+                            + " selectedTarget=" + selectedTargetEntityId + "/" + selectedTargetUuid
+                            + " selectedStillTracked=" + (trackedSelected != null)
+                            + " trackedEntity=" + (trackedSelected == null ? "null"
+                                : trackedSelected.getType() + "#" + trackedSelected.getId()
+                                    + "/" + trackedSelected.getUUID())
+                            + " cameraIsSelected=" + (camera == selectedTarget)
+                            + " accountLevelEntity=" + (minecraft.level.getEntity(account.getId()) == account));
+                    }
                     if (camera instanceof Mob mob && camera != account) {
                         possessedBody = mob;
                         startBodyX = mob.getX();
