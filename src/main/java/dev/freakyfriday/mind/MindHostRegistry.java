@@ -279,13 +279,18 @@ public final class MindHostRegistry {
     }
 
     /** Test-only hook that plants the stale hostile-memory alias before exchange. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
     public static boolean debugSeedNearestHostileMemory(Mob controller, Mob target) {
         Brain<?> brain = brainFor(controller);
         if (brain == null) return false;
+        // The Brain API distinguishes an unregistered memory type by
+        // returning null from getMemoryInternal in 26.2.
+        Optional<?> memorySlot = brain.getMemoryInternal((MemoryModuleType) MemoryModuleType.NEAREST_HOSTILE);
+        if (memorySlot == null) return false;
         try {
             brain.setMemory(MemoryModuleType.NEAREST_HOSTILE, target);
             return true;
-        } catch (IllegalStateException notRegistered) {
+        } catch (RuntimeException notRegistered) {
             return false;
         }
     }
