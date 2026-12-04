@@ -245,7 +245,11 @@ assert 'brain.setActiveActivityIfPossible(Activity.IDLE)' in mind_host_source
 assert 'private static void stopRunningBrainBehaviors(Brain<?> brain, Mob controller)' in mind_host_source
 assert '((Brain) brain).stopAll((ServerLevel) controller.level(), controller)' in mind_host_source
 assert 'stopRunningBrainBehaviors(brain, controller)' in mind_host_source
-assert 'Brain.stopAll invokes BehaviorControl.doStop' in mind_host_source
+assert '((Brain) brain).stopAll((ServerLevel) controller.level(), controller)' in mind_host_source
+assert 'resetMoveToTargetSinkState(brain)' in mind_host_source
+assert 'sink.freakyfriday$setRemainingCooldown(0)' in mind_host_source
+assert 'sink.freakyfriday$setPath(null)' in mind_host_source
+assert 'sink.freakyfriday$setLastTargetPos(null)' in mind_host_source
 assert 'setActiveActivityIfPossible(Activity.WORK)' in commands_source
 assert 'MemoryModuleType.JOB_SITE' in commands_source
 assert 'time set 5000' in server_test
