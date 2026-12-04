@@ -41,6 +41,7 @@
     "ClientGameLoadProbeMixin",
     "QuickPlayConnectProbeMixin",
     "QuickPlayConnectScreenProbeMixin",
-    "ClientSetCameraPacketProbeMixin"
+    "ClientSetCameraPacketProbeMixin",
+    "ClientboundSetCameraPacketAccessor"
   ]
 }
