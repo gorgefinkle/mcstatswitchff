@@ -215,7 +215,10 @@ public final class MindHostRegistry {
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static Object brainMemoryValue(Brain<?> brain, MemoryModuleType<?> type) {
-        return brain.getMemoryInternal((MemoryModuleType) type).orElse(null);
+        Optional<?> memory = brain.getMemoryInternal((MemoryModuleType) type);
+        // 26.2 returns null, rather than Optional.empty(), for a memory type
+        // that a particular Brain has not registered.
+        return memory == null ? null : memory.orElse(null);
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
