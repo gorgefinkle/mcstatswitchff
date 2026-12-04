@@ -63,6 +63,7 @@ public final class FFCommands {
         String brainWalkTarget = "n/a";
         String brainWalkTargetBlock = "n/a";
         String brainActiveActivities = "n/a";
+        String brainMoveTargetSinkCooldowns = "n/a";
         if (mob instanceof Villager villager) {
             var brain = villager.getBrain();
             var walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET);
@@ -71,6 +72,7 @@ public final class FFCommands {
                 .map(target -> target.getTarget().currentBlockPosition().toString().replace(" ", ""))
                 .orElse("empty");
             brainActiveActivities = brain.getActiveActivities().toString().replace(" ", "");
+            brainMoveTargetSinkCooldowns = MindHostRegistry.debugBrainMoveToTargetSinkCooldowns(mob);
         }
         UUID assignedBodyId = MindBodyBindings.bodyForController(mob.getUUID());
         Entity assignedBodyEntity = assignedBodyId == null
@@ -111,6 +113,7 @@ public final class FFCommands {
             + " brainWalkTarget=" + brainWalkTarget
             + " brainWalkTargetBlock=" + brainWalkTargetBlock
             + " brainActiveActivities=" + brainActiveActivities
+            + " brainMoveTargetSinkCooldowns=" + brainMoveTargetSinkCooldowns
             + " brainNearestHostileIsAssignedBody=" + brainNearestHostileIsAssignedBody
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
@@ -410,6 +413,7 @@ public final class FFCommands {
                                 + villager.getUUID() + " target=" + target
                                 + " workActive=" + workActive
                                 + " activities=" + brain.getActiveActivities()
+                                + " moveTargetSinkCooldowns=" + MindHostRegistry.debugBrainMoveToTargetSinkCooldowns(villager)
                                 + " speed=1.0 completionRange=1"), true);
                         return workActive ? 1 : 0;
                     })))
