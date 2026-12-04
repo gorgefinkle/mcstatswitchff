@@ -187,8 +187,9 @@ assert 'first.level().getEntities(' in commands_source
 assert 'second.level().getEntities(' in commands_source
 assert 'secondSelfTargetCleared=true' in server_test
 mind_host_source = (root/'src/main/java/dev/freakyfriday/mind/MindHostRegistry.java').read_text()
-assert 'clearBrainSelfReferences(first, second)' in mind_host_source
-assert 'clearBrainSelfReferences(second, first)' in mind_host_source
+assert 'prepareControllerForBody(first, second)' in mind_host_source
+assert 'prepareControllerForBody(second, first)' in mind_host_source
+assert 'clearBrainSelfReferences(controller, incomingBody)' in mind_host_source
 assert 'private static Brain<?> brainFor(Mob controller)' in mind_host_source
 assert 'MemoryModuleType.NEAREST_HOSTILE' in mind_host_source
 assert 'MemoryModuleType.NEAREST_VISIBLE_LIVING_ENTITIES' in mind_host_source
