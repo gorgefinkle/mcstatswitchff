@@ -544,9 +544,9 @@ def exchange_and_assert_controls_cleared(label):
         raise SystemExit(f"{label}: exchange command failed: {response!r}")
     required = (
         "firstMoveWanted=false", "firstJumping=false", "firstLookTarget=false",
-        "firstVelocityPreserved=true",
+        "firstVelocityPreserved=true", "firstSelfTargetCleared=true",
         "secondMoveWanted=false", "secondJumping=false", "secondLookTarget=false",
-        "secondVelocityPreserved=true"
+        "secondVelocityPreserved=true", "secondSelfTargetCleared=true"
     )
     for marker in required:
         if marker not in response:
