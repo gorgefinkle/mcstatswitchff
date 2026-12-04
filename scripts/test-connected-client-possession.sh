@@ -103,6 +103,11 @@ command("forceload add -8 -8 8 8")
 command("fill -8 79 -8 8 79 8 minecraft:stone")
 command("time set midnight")
 command("setworldspawn 0 80 0")
+# Move old nearby test-world Zombies out of the player fixture lane. The
+# client also filters to interaction range, but the lane remains deterministic.
+stale_zombies = command('tp @e[type=minecraft:zombie,x=0,y=80,z=0,distance=..32] 1000 80 1000')
+if "Teleported" not in stale_zombies and "No entity was found" not in stale_zombies:
+    raise SystemExit(f"Could not isolate connected-client Zombie fixture: {stale_zombies!r}")
 command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
 command('summon minecraft:cow 2 80 1.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
 command('summon minecraft:villager -3 80 0 {Tags:["ff_npc_test_target"],NoAI:1b}')
