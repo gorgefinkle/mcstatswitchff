@@ -310,7 +310,7 @@ public final class ConnectedPossessionProbe {
                         List<Mob> attackTargets = minecraft.level.getEntitiesOfClass(
                             Mob.class, mob.getBoundingBox().inflate(5.0D),
                             candidate -> candidate != mob
-                                && candidate.getType() == net.minecraft.world.entity.EntityType.COW
+                                && candidate instanceof net.minecraft.world.entity.animal.cow.Cow
                                 && Math.abs(candidate.getX() - 2.5D) < 0.75D
                                 && Math.abs(candidate.getZ() - 1.5D) < 0.75D);
                         if (attackTargets.isEmpty()) {
