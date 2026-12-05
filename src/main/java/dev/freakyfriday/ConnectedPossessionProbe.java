@@ -429,6 +429,15 @@ public final class ConnectedPossessionProbe {
                             + " targetHealth=" + (attackTarget == null ? "missing" : attackTarget.getHealth())
                             + " targetHealthBefore=" + attackTargetHealthBefore
                             + " bookStillVisible=" + bookVisibleInAccountInventory
+                            + " accountIsMinecraftPlayer=" + (account == minecraft.player)
+                            + " accountMainHand=" + account.getMainHandItem()
+                            + " accountOffHand=" + account.getOffhandItem()
+                            + " accountSlot0=" + account.getInventory().getItem(0)
+                            + " minecraftMainHand=" + minecraft.player.getMainHandItem()
+                            + " minecraftOffHand=" + minecraft.player.getOffhandItem()
+                            + " minecraftSlot0=" + minecraft.player.getInventory().getItem(0)
+                            + " mobMainHand=" + possessedBody.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND)
+                            + " mobOffHand=" + possessedBody.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND)
                             + " mobYawHead=" + possessedBody.getYRot() + "/"
                                 + possessedBody.getYHeadRot()
                             + " accountYawHead=" + account.getYRot() + "/"
