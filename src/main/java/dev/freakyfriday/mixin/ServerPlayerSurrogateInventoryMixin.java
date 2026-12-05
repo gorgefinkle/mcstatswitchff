@@ -3,6 +3,7 @@ package dev.freakyfriday.mixin;
 import dev.freakyfriday.mind.PlayerPossessionState;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.entity.Mob;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
@@ -23,7 +24,30 @@ abstract class ServerPlayerSurrogateInventoryMixin {
     )
     private void freakyfriday$suppressSurrogateInventoryBroadcast(AbstractContainerMenu menu) {
         ServerPlayer player = (ServerPlayer) (Object) this;
-        if (PlayerPossessionState.isSurrogate(player)) return;
+        boolean trace = Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace");
+        if (PlayerPossessionState.isSurrogate(player)) {
+            if (trace) {
+                System.out.println("[FFINV-TICK] suppress surrogate entity=" + player.getId()
+                    + " uuid=" + player.getUUID()
+                    + " mainHand=" + player.getMainHandItem()
+                    + " menuSlot36=" + (menu.slots.size() > 36 ? menu.getSlot(36).getItem() : "missing")
+                    + " connectionPlayer=" + (player.connection == null ? "null"
+                        : player.connection.player.getUUID()));
+            }
+            return;
+        }
+        if (trace && PlayerPossessionState.isActive(player)) {
+            Mob body = PlayerPossessionState.npcBodyForPlayer(player);
+            System.out.println("[FFINV-TICK] account broadcast entity=" + player.getId()
+                + " uuid=" + player.getUUID()
+                + " mainHand=" + player.getMainHandItem()
+                + " menuSlot36=" + (menu.slots.size() > 36 ? menu.getSlot(36).getItem() : "missing")
+                + " menuIsInventory=" + (menu == player.inventoryMenu)
+                + " mobMainHand=" + (body == null ? "missing"
+                    : body.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND))
+                + " connectionPlayer=" + (player.connection == null ? "null"
+                    : player.connection.player.getUUID()));
+        }
         menu.broadcastChanges();
     }
 }
