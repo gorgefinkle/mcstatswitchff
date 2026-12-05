@@ -143,11 +143,11 @@ def command_until(value, predicate, attempts=40, interval=0.25):
         f"Timed out waiting for RCON command to succeed: {value!r}; last response={last!r}"
     )
 
-command("forceload add -16 0 32 0")
-command("fill -16 79 -16 64 79 16 minecraft:stone")
+command("forceload add -16 -16 64 32")
+command("fill -16 79 -16 64 79 32 minecraft:stone")
 # Clear five full blocks of headroom so this fixture never inherits random
 # terrain/building collision from the generated spawn chunks.
-command("fill -16 80 -16 64 84 16 minecraft:air")
+command("fill -16 80 -16 64 84 32 minecraft:air")
 command("time set midnight")
 command('summon minecraft:zombie 0 80 0 {Tags:["ff_creeper_probe_zombie"]}')
 command('summon minecraft:creeper 3 80 0 {Tags:["ff_creeper_probe_creeper"]}')
