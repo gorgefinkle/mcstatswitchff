@@ -474,6 +474,8 @@ assert 'if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not i
 assert 'bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"' in control_test
 assert 'data merge entity {bat_selector} {{NoAI:0b}}' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
+assert 'data merge entity {creeper_selector} {Fuse:1200s}' in control_test
+assert 'not explosion timing' in control_test
 assert 'lambda response: "DEBUG creeperDispatchProbe=0.14.42 progress=" in response' in control_test
 assert 'debug-exchange-with-control-probe' in control_test
 assert '"health"' in control_test and '"alive"' in control_test and '"removed"' in control_test
