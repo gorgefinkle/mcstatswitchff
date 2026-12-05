@@ -159,7 +159,7 @@ public final class PlayerPossessionState {
             // removePlayerImmediately, so normal tracking never sends it the
             // surrogate's AddPlayer packet. Explicitly pair this surrogate to
             // its own account connection before switching the camera.
-            pairingTracker(level, surrogate).sendPairingData(account);
+            pairingTracker(level, surrogate).addPairing(account);
 
             PlayerInputBridge.begin(account, npcBody);
             inputStarted = true;
