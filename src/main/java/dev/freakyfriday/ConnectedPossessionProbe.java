@@ -55,6 +55,7 @@ public final class ConnectedPossessionProbe {
     private static float attackTargetHealthBefore;
     private static int actionVerificationTicks;
     private static int attackTargetWaitTicks;
+    private static int readyStableTicks;
     private static boolean possessionInventorySwitched;
     private static boolean attackDamageObserved;
     private static boolean originalBookWasPresentBeforeSwap;
@@ -166,16 +167,29 @@ public final class ConnectedPossessionProbe {
                     // wait visible so a failed fixture reports which side is
                     // not synchronized instead of timing out without context.
                     if (ticks % 100 == 0) log(waitingSnapshot(minecraft, account, holdingBook));
-                    if (!holdingBook) return;
+                    if (!holdingBook) {
+                        readyStableTicks = 0;
+                        return;
+                    }
                     originalBookWasPresentBeforeSwap = true;
-                    // Locate the single fixture Zombie by synchronized entity
-                    // type, not by an exact floating-point position. Entity
-                    // positions can be collision-adjusted during initial
-                    // tracking, while type identity is stable across chunks.
+                    // Do not send interaction while the initial login/chunk
+                    // tracking stream is still arriving. ServerGamePacketListener
+                    // may still reject entity actions until hasClientLoaded is
+                    // true; require a stable book and target window first.
                     List<Mob> candidates = minecraft.level.getEntitiesOfClass(
                         Mob.class, account.getBoundingBox().inflate(4.0D),
                         mob -> mob instanceof Zombie && account.distanceToSqr(mob) <= 9.0D);
-                    if (candidates.isEmpty()) return;
+                    if (candidates.isEmpty()) {
+                        readyStableTicks = 0;
+                        return;
+                    }
+                    readyStableTicks++;
+                    if (readyStableTicks < 60) {
+                        if (readyStableTicks % 20 == 0)
+                            log("Client fixture stable for " + readyStableTicks
+                                + "/60 ticks before sending the first book interaction.");
+                        return;
+                    }
                     Mob target = candidates.stream()
                         .min(Comparator.comparingDouble(account::distanceToSqr))
                         .orElseThrow();
@@ -197,8 +211,8 @@ public final class ConnectedPossessionProbe {
                 case WAITING_FOR_FIRST_SELECTION -> {
                     // Commands and interactions share the ordered connection.
                     // The self selection is sent only after the first right-click
-                    // has had several client/server ticks to be processed.
-                    if (ticks == 6) {
+                    // has had a full second to be processed by the loaded server.
+                    if (ticks == 20) {
                         account.connection.sendCommand("freakyfriday self");
                         phase = Phase.WAITING_FOR_CAMERA;
                         ticks = 0;
