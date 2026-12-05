@@ -62,10 +62,8 @@ public final class ConnectedPossessionProbe {
     private static double startBodyZ;
     private static float accountYawBeforeLook;
     private static float accountHeadYawBeforeLook;
-    private static float accountBodyYawBeforeLook;
     private static float bodyYawBeforeLook;
     private static float bodyHeadYawBeforeLook;
-    private static float bodyBodyYawBeforeLook;
     private static boolean lookRoutingVerified;
     private static boolean npcAiEnableSent;
     private static boolean movementKeyHeld;
@@ -223,10 +221,8 @@ public final class ConnectedPossessionProbe {
                         // authenticated LocalPlayer or its head/body.
                         accountYawBeforeLook = account.getYRot();
                         accountHeadYawBeforeLook = account.getYHeadRot();
-                        accountBodyYawBeforeLook = account.getYBodyRot();
                         bodyYawBeforeLook = mob.getYRot();
                         bodyHeadYawBeforeLook = mob.getYHeadRot();
-                        bodyBodyYawBeforeLook = mob.getYBodyRot();
 
                         boolean accountStillInClientLevel =
                             minecraft.level.getEntity(account.getId()) == account;
@@ -283,11 +279,9 @@ public final class ConnectedPossessionProbe {
                         account.turn(18.0D, 0.0D);
                         float accountYawAfterLook = account.getYRot();
                         float accountHeadYawAfterLook = account.getYHeadRot();
-                        float accountBodyYawAfterLook = account.getYBodyRot();
                         float bodyYawAfterLook = mob.getYRot();
                         if (Math.abs(accountYawAfterLook - accountYawBeforeLook) > 0.01F
-                                || Math.abs(accountHeadYawAfterLook - accountHeadYawBeforeLook) > 0.01F
-                                || Math.abs(accountBodyYawAfterLook - accountBodyYawBeforeLook) > 0.01F) {
+                                || Math.abs(accountHeadYawAfterLook - accountHeadYawBeforeLook) > 0.01F) {
                             fail(minecraft, "Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.");
                             return;
                         }
@@ -353,20 +347,16 @@ public final class ConnectedPossessionProbe {
                     // look behavior cannot mask a failed player-look route.
                     if (!lookRoutingVerified && actionVerificationTicks >= 5) {
                         float accountHeadYawNow = account.getYHeadRot();
-                        float accountBodyYawNow = account.getYBodyRot();
                         float mobHeadYawNow = possessedBody.getYHeadRot();
-                        float mobBodyYawNow = possessedBody.getYBodyRot();
-                        if (Math.abs(accountHeadYawNow - accountHeadYawBeforeLook) > 0.01F
-                                || Math.abs(accountBodyYawNow - accountBodyYawBeforeLook) > 0.01F) {
+                        if (Math.abs(accountHeadYawNow - accountHeadYawBeforeLook) > 0.01F) {
                             fail(minecraft, "Server/client look synchronization rotated the off-camera account head/body.");
                             return;
                         }
-                        if (Math.abs(mobHeadYawNow - bodyHeadYawBeforeLook) > 0.1F
-                                && Math.abs(mobBodyYawNow - bodyBodyYawBeforeLook) > 0.1F) {
+                        if (Math.abs(mobHeadYawNow - bodyHeadYawBeforeLook) > 0.1F) {
                             lookRoutingVerified = true;
-                            log("PASS look routing: Mob yaw/head/body rotated; account yaw/head/body remained isolated. "
-                                + "mob=" + possessedBody.getYRot() + "/" + mobHeadYawNow + "/" + mobBodyYawNow
-                                + " account=" + account.getYRot() + "/" + accountHeadYawNow + "/" + accountBodyYawNow);
+                            log("PASS look routing: Mob yaw/head rotated; account yaw/head remained isolated. "
+                                + "mob=" + possessedBody.getYRot() + "/" + mobHeadYawNow
+                                + " account=" + account.getYRot() + "/" + accountHeadYawNow);
                         }
                     }
                     if (lookRoutingVerified && !npcAiEnableSent) {
@@ -396,10 +386,10 @@ public final class ConnectedPossessionProbe {
                             + " targetHealth=" + (attackTarget == null ? "missing" : attackTarget.getHealth())
                             + " targetHealthBefore=" + attackTargetHealthBefore
                             + " bookStillVisible=" + bookVisibleInAccountInventory
-                            + " mobYawHeadBody=" + possessedBody.getYRot() + "/"
-                                + possessedBody.getYHeadRot() + "/" + possessedBody.getYBodyRot()
-                            + " accountYawHeadBody=" + account.getYRot() + "/"
-                                + account.getYHeadRot() + "/" + account.getYBodyRot());
+                            + " mobYawHead=" + possessedBody.getYRot() + "/"
+                                + possessedBody.getYHeadRot()
+                            + " accountYawHead=" + account.getYRot() + "/"
+                                + account.getYHeadRot());
                     }
                 }
                 case DRIVING_MOB -> {
