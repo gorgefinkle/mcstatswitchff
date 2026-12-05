@@ -3,11 +3,14 @@ package dev.freakyfriday.mind;
 import dev.freakyfriday.mixin.EntityRemovalInvoker;
 import com.mojang.logging.LogUtils;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -112,6 +115,7 @@ public final class PlayerPossessionState {
         boolean ledgerExchanged = false;
         boolean accountRemoved = false;
         boolean surrogateAdded = false;
+        boolean surrogatePaired = false;
         boolean inputStarted = false;
 
         try {
@@ -157,9 +161,12 @@ public final class PlayerPossessionState {
 
             // The authenticated account is no longer a ChunkMap viewer after
             // removePlayerImmediately, so normal tracking never sends it the
-            // surrogate's AddPlayer packet. Explicitly pair this surrogate to
-            // its own account connection before switching the camera.
+            // surrogate's player-info or AddPlayer packets. PlayerInfo must
+            // arrive first: ClientPacketListener drops a PLAYER AddEntityPacket
+            // when the profile UUID is not already in its playerInfo map.
+            connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(surrogate)));
             pairingTracker(level, surrogate).addPairing(account);
+            surrogatePaired = true;
 
             PlayerInputBridge.begin(account, npcBody);
             inputStarted = true;
@@ -201,10 +208,12 @@ public final class PlayerPossessionState {
             PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
 
             try {
-                if (surrogateAdded && surrogate.isAddedToLevel()) {
+                if (surrogatePaired) {
                     pairingTracker(level, surrogate).removePairing(account);
-                    level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+                    connection.send(new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
                 }
+                if (surrogateAdded && surrogate.isAddedToLevel())
+                    level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 
                 account.restoreFrom(surrogate, true);
                 if (accountRemoved || account.isRemoved()) {
@@ -436,9 +445,11 @@ public final class PlayerPossessionState {
         MindBodyBindings.exchangeBodies(session.surrogateId(), session.npcBodyId());
 
         if (surrogate.isAddedToLevel()) {
-            // Reverse the explicit account-to-surrogate pairing before the
-            // authenticated LocalPlayer resumes as the active camera body.
+            // Reverse the explicit account-to-surrogate pairing and its
+            // temporary player-info entry before the account resumes.
             pairingTracker(session.level(), surrogate).removePairing(account);
+            session.connection().send(
+                new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
             session.level().removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
         }
 
