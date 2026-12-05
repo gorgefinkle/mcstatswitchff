@@ -892,7 +892,7 @@ public class WorldBorder {public boolean isWithinBounds(BlockPos pos){return tru
 ''',
 'net/minecraft/world/phys/AABB.java':'''package net.minecraft.world.phys; public record AABB(double minX,double minY,double minZ,double maxX,double maxY,double maxZ) { public AABB inflate(double amount){return new AABB(minX-amount,minY-amount,minZ-amount,maxX+amount,maxY+amount,maxZ+amount);} }
 ''',
-'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}
+'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) { public BlockPos below(){return new BlockPos(x,y-1,z);} }
 ''',
 'net/minecraft/world/entity/EquipmentSlot.java':'''package net.minecraft.world.entity;
 public enum EquipmentSlot {MAINHAND,OFFHAND,FEET,LEGS,CHEST,HEAD,BODY,SADDLE}
