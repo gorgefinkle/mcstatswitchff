@@ -6,12 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.function.Predicate;
-import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoRemovePacket;
-import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
-import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
@@ -46,26 +41,6 @@ public final class PlayerPossessionState {
     private static final Map<UUID, String> LAST_END_REASON = new HashMap<>();
 
     private PlayerPossessionState() {}
-
-    /**
-     * A detached pairing tracker used only to send the displaced Player body
-     * to its authenticated viewer. The viewer is intentionally off-world, so
-     * ChunkMap will not include its connection in the surrogate's seenBy set.
-     */
-    private static ServerEntity pairingTracker(ServerLevel level, Entity entity) {
-        return new ServerEntity(level, entity, 1, true, new ServerEntity.Synchronizer() {
-            @Override
-            public void sendToTrackingPlayers(Packet<? super ClientGamePacketListener> packet) {}
-
-            @Override
-            public void sendToTrackingPlayersAndSelf(Packet<? super ClientGamePacketListener> packet) {}
-
-            @Override
-            public void sendToTrackingPlayersFiltered(
-                    Packet<? super ClientGamePacketListener> packet,
-                    Predicate<ServerPlayer> filter) {}
-        });
-    }
 
     public static void begin(ServerPlayer account, Mob npcBody) {
         if (account == null || npcBody == null)
@@ -115,8 +90,6 @@ public final class PlayerPossessionState {
         boolean ledgerExchanged = false;
         boolean accountRemoved = false;
         boolean surrogateAdded = false;
-        boolean surrogateInfoSent = false;
-        boolean surrogatePaired = false;
         boolean inputStarted = false;
 
         try {
@@ -160,16 +133,11 @@ public final class PlayerPossessionState {
             // pass and ignore the already-processed camera packet.
             refreshCameraChunkTracking(surrogate);
 
-            // The authenticated account is no longer a ChunkMap viewer after
-            // removePlayerImmediately, so normal tracking never sends it the
-            // surrogate's player-info or AddPlayer packets. PlayerInfo must
-            // arrive first: ClientPacketListener drops a PLAYER AddEntityPacket
-            // when the profile UUID is not already in its playerInfo map.
-            connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(surrogate)));
-            surrogateInfoSent = true;
-            pairingTracker(level, surrogate).addPairing(account);
-            surrogatePaired = true;
-
+            // ChunkMapTrackedEntitySelfPairingMixin handles the special
+            // viewer==tracked surrogate case using the real ServerEntity.
+            // It adds this connection to seenBy and runs vanilla addPairing,
+            // which sends PlayerInfo before AddPlayer and keeps normal tracking
+            // updates/removal attached to the actual tracked entity.
             PlayerInputBridge.begin(account, npcBody);
             inputStarted = true;
             BodyInventoryRegistry.initialize(npcBody);
@@ -210,12 +178,12 @@ public final class PlayerPossessionState {
             PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
 
             try {
-                if (surrogatePaired)
-                    pairingTracker(level, surrogate).removePairing(account);
-                if (surrogateInfoSent)
-                    connection.send(new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
                 if (surrogateAdded && surrogate.isAddedToLevel())
                     level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
+                if (surrogateAdded) {
+                    connection.send(new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
+                    surrogate.connection = null;
+                }
 
                 account.restoreFrom(surrogate, true);
                 if (accountRemoved || account.isRemoved()) {
@@ -446,14 +414,14 @@ public final class PlayerPossessionState {
         MindHostRegistry.prepareControllerForBody(session.npcBody(), session.npcBody());
         MindBodyBindings.exchangeBodies(session.surrogateId(), session.npcBodyId());
 
-        if (surrogate.isAddedToLevel()) {
-            // Reverse the explicit account-to-surrogate pairing and its
-            // temporary player-info entry before the account resumes.
-            pairingTracker(session.level(), surrogate).removePairing(account);
-            session.connection().send(
-                new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
+        if (surrogate.isAddedToLevel())
             session.level().removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
-        }
+        // The real ChunkMap tracker has now sent the surrogate's entity removal.
+        // Its profile is not owned by PlayerList, so explicitly remove only
+        // that temporary PlayerInfo entry before restoring the account entity.
+        session.connection().send(
+            new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
+        surrogate.connection = null;
 
         if (account.isRemoved())
             ((EntityRemovalInvoker) (Object) account).freakyfriday$unsetRemoved();
