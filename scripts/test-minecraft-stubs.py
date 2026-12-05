@@ -1249,6 +1249,7 @@ real_api_only = {'NativeBrainSwap.java', 'GoalMindRuntime.java', 'GoalSelectorSt
                   'BrainBehaviorRegistryAccessMixin.java','MoveToTargetSinkStateAccessMixin.java',
                   'PathNavigationOwnerAccessMixin.java','MoveToTargetSinkPathProbeMixin.java',
                   'ServerPlayerSurrogateInventoryMixin.java','ConnectedPossessionProbe.java',
+                  'ChunkMapTrackedEntitySelfPairingMixin.java',
                  # Client startup diagnostics are validated by the real 26.2 compile;
                  # the synthetic headless stubs intentionally omit GUI/Quick Play APIs.
                  'ClientGameLoadProbeMixin.java','QuickPlayConnectProbeMixin.java',
