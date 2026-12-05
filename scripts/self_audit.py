@@ -393,6 +393,14 @@ assert 'getEntityRenderDispatcher().shouldRender(' in connected_probe
 assert 'surrogateBodies.size() != 1' in connected_probe
 assert 'surrogateBody.getUUID().equals(account.getUUID())' in connected_probe
 assert 'surrogateBody.getId() == account.getId()' in connected_probe
+assert 'accountHeadYawBeforeLook' in connected_probe
+assert 'accountBodyYawBeforeLook' in connected_probe
+assert 'bodyHeadYawBeforeLook' in connected_probe
+assert 'bodyBodyYawBeforeLook' in connected_probe
+assert 'lookRoutingVerified' in connected_probe
+assert 'npcAiEnableSent' in connected_probe
+assert 'Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.' in connected_probe
+assert 'PASS look routing: Mob yaw/head/body rotated' in connected_probe
 
 assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
