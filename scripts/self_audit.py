@@ -220,6 +220,10 @@ assert 'tp {ai_test_villager_selector} 18 80 12' in server_test
 assert 'native Villager WORK Brain baseline' in server_test
 assert 'PASS native Villager WORK Brain control:' in server_test
 assert 'Discard the baseline pair entirely' in server_test
+assert 'fill -16 79 -16 64 79 16 minecraft:stone' in server_test
+assert 'fill -16 80 -16 64 84 16 minecraft:air' in server_test
+assert 'NoAI:1b,Invulnerable:1b' in server_test
+assert 'NoAI:0b,Invulnerable:1b' in server_test
 assert 'command(f"kill {ai_test_zombie_selector}")' in server_test
 assert 'command(f"kill {ai_test_villager_selector}")' in server_test
 assert 'summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}' in server_test
