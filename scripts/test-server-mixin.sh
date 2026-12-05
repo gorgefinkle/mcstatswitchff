@@ -347,8 +347,9 @@ print("PASS Creeper native controller tick follows its assigned physical body th
 command(f"kill {zombie_selector}")
 command(f"kill {creeper_selector}")
 
-# Deterministic Mob-to-Mob runtime test: a Goal remains on the original
-# Zombie mind, while its movement command must act on the receiving Villager.
+# Establish an unswapped native Brain/path baseline with clean GoalSelectors.
+# The synthetic forward Goal is installed only on the fresh reciprocal-swap
+# pair below, never on this baseline pair.
 for selector in (ai_test_zombie_selector, ai_test_villager_selector):
     command_until(
         f"freakyfriday debug-clear-ai-goals {selector}",
@@ -358,10 +359,6 @@ for selector in (ai_test_zombie_selector, ai_test_villager_selector):
         f"freakyfriday debug-watch-ai-test {selector}",
         lambda response: "DEBUG AI/body phase counters armed" in response
     )
-command_until(
-    f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
-    lambda response: "DEBUG forward movement goal installed" in response
-)
 command("time set 5000")
 command("setblock 12 80 17 minecraft:composter")
 farmer_data = command(
