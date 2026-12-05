@@ -659,6 +659,13 @@ if direct_path_match.group(1) == "null":
 command(f"tp {ai_test_zombie_selector} 30 80 8")
 command(f"tp {ai_test_villager_selector} 12 80 8")
 wait_for_grounded_pair("native Villager Brain baseline before path seed")
+villager_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:0b,Invulnerable:1b}}"
+)
+if "Modified entity data" not in villager_enable_response and "No changes" not in villager_enable_response:
+    raise SystemExit(f"Could not enable native baseline Villager Brain: {villager_enable_response!r}")
+# Leave the Zombie frozen and outside the Villager's hostile-sensor radius so
+# the baseline measures WORK navigation rather than panic/target acquisition.
 native_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -666,10 +673,6 @@ assert_move_target_sink_cooldowns_zero(native_brain_seed_response, "native Brain
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in native_brain_seed_response
         or "workActive=true" not in native_brain_seed_response):
     raise SystemExit(f"Could not activate native baseline Villager WORK Brain: {native_brain_seed_response!r}")
-for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
-    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b,Invulnerable:1b}}")
-    if "Modified entity data" not in response and "No changes" not in response:
-        raise SystemExit(f"Could not enable native Brain baseline Mob {tag}: {response!r}")
 native_brain_before = ai_pair_sample()
 native_brain_after = ai_pair_after_ticks(
     native_brain_before, "native Villager WORK Brain baseline")
