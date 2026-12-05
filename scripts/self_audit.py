@@ -483,6 +483,10 @@ assert 'surrogate.doTick()' in packet_source
 assert 'PlayerPossessionState.isSurrogate(player)' in inventory_guard
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'sample_after_world_ticks' in (root/'scripts/test-server-mixin.sh').read_text()
+assert 'during_swap_baseline = sample(command(progress_command))' in control_test
+assert 'after_reverse_baseline = sample(command(progress_command))' in control_test
+assert 'during_swap_baseline, "Creeper mind on Zombie body"' in control_test
+assert 'after_reverse_baseline, "Creeper mind after reversal"' in control_test
 assert 'def ai_pair_after_ticks(' in control_test
 assert 'first_selector=ai_test_villager_selector' in control_test
 assert 'second_selector=ai_test_zombie_selector' in control_test
