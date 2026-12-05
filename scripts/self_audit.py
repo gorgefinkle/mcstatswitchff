@@ -225,8 +225,9 @@ assert 'tp {ai_test_villager_selector} 18 80 12' in server_test
 assert 'native Villager WORK Brain baseline' in server_test
 assert 'PASS native Villager WORK Brain control:' in server_test
 assert 'Discard the baseline pair entirely' in server_test
-assert 'fill -16 79 -16 64 79 16 minecraft:stone' in server_test
-assert 'fill -16 80 -16 64 84 16 minecraft:air' in server_test
+assert 'forceload add -16 -16 64 32' in server_test
+assert 'fill -16 79 -16 64 79 32 minecraft:stone' in server_test
+assert 'fill -16 80 -16 64 84 32 minecraft:air' in server_test
 assert 'NoAI:1b,Invulnerable:1b' in server_test
 assert 'NoAI:0b,Invulnerable:1b' in server_test
 assert 'command(f"kill {ai_test_zombie_selector}")' in server_test
@@ -630,7 +631,7 @@ assert 'aiTestPairStatus(first) + " || " + aiTestPairStatus(second)' in ff_comma
 assert 'freakyfriday debug-ai-test-pair-status' in server_smoke
 assert 'parse_ai_sample(parts[0], include_traces=False)' in server_smoke
 assert 'pair[0]["worldTick"] != pair[1]["worldTick"]' in server_smoke
-assert 'command("forceload add -16 0 32 0")' in server_smoke
+assert 'command("forceload add -16 -16 64 32")' in server_smoke
 assert r'rf"\b{name}=(-?[0-9]+)"' in server_smoke
 assert r'rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)"' in server_smoke
 assert r'r"\bmoveFacingFirstInvalid=([^ ]+)"' in server_smoke
