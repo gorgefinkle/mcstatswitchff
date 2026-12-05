@@ -189,6 +189,13 @@ for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
 # visible and eventually fails the smoke instead of being silently ignored.
+# Extend the diagnostic fuse well beyond the observation window. The test
+# measures native tick/dispatch continuity, not explosion timing; leaving the
+# vanilla 30-tick fuse would let a busy CI runner explode the probe between
+# RCON samples before the reversal assertion can run.
+fuse_response = command(f"data merge entity {creeper_selector} {{Fuse:1200s}}")
+if "Modified entity data" not in fuse_response and "No changes" not in fuse_response:
+    raise SystemExit(f"Could not extend Creeper diagnostic fuse: {fuse_response!r}")
 prime_command = f"freakyfriday debug-prime-creeper {creeper_selector}"
 command_until(prime_command, lambda response: "DEBUG primed Creeper mind " in response)
 
