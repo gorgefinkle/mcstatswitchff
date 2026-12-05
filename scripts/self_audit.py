@@ -514,6 +514,17 @@ for mixin in ('PlayerPossessionTickMixin.java','ServerPlayerPossessionCameraMixi
 for mixin in ('PlayerPossessionTickMixin','ServerPlayerPossessionCameraMixin',
               'ServerPlayerPossessionPacketMixin'):
     assert mixin in mixin_config['mixins'], f'possession mixin not registered: {mixin}'
+assert 'ChunkMapTrackedEntitySelfPairingMixin' in mixin_config['mixins']
+surrogate_tracker_source = (root/'src/main/java/dev/freakyfriday/mixin/ChunkMapTrackedEntitySelfPairingMixin.java').read_text()
+assert '@Mixin(targets = "net.minecraft.server.level.ChunkMap$TrackedEntity")' in surrogate_tracker_source
+assert '@Shadow @Final private Entity entity;' in surrogate_tracker_source
+assert '@Shadow @Final private ServerEntity serverEntity;' in surrogate_tracker_source
+assert '@Shadow @Final private Set<ServerPlayerConnection> seenBy;' in surrogate_tracker_source
+assert 'entity != viewer' in surrogate_tracker_source
+assert 'PlayerPossessionState.isSurrogate(viewer)' in surrogate_tracker_source
+assert 'seenBy.add(viewer.connection)' in surrogate_tracker_source
+assert 'serverEntity.addPairing(viewer)' in surrogate_tracker_source
+assert 'callback.cancel()' in surrogate_tracker_source
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').exists()
 context_source = (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').read_text()
 context_test = (root/'src/test/java/dev/freakyfriday/mind/MindBodyContextSelfTest.java').read_text()
