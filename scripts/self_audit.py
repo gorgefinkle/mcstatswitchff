@@ -192,7 +192,7 @@ assert 'brainActiveActivities' in commands_source
 assert 'currentBlockPosition().toString().replace(" ", "")' in commands_source
 assert 'brainWalkTargetBlock' in server_test
 assert 'brainActiveActivities' in server_test
-assert 'BlockPos{x=12,y=80,z=15}' in server_test
+assert 'BlockPos{x=12,y=80,z=17}' in server_test
 assert 'assignedNavigation=' in commands_source
 assert '"brainWalkTargetPresent"' in server_test
 assert 'assignedNavigationBefore=' in server_test
