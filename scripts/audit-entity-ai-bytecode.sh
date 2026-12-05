@@ -155,6 +155,10 @@ grep -q 'handleAddEntity(net.minecraft.network.protocol.game.ClientboundAddEntit
 grep -q 'createEntityFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket)' "$REPORT_DIR/net_minecraft_client_multiplayer_ClientPacketListener.javap.txt"
 grep -q 'sendPairingData(net.minecraft.server.level.ServerPlayer' "$REPORT_DIR/net_minecraft_server_level_ServerEntity.javap.txt"
 grep -q 'updatePlayer(net.minecraft.server.level.ServerPlayer' "$REPORT_DIR/net_minecraft_server_level_ChunkMap\$TrackedEntity.javap.txt"
+grep -q 'private final net.minecraft.world.entity.Entity entity;' "$REPORT_DIR/net_minecraft_server_level_ChunkMap\$TrackedEntity.javap.txt"
+grep -q 'private final net.minecraft.server.level.ServerEntity serverEntity;' "$REPORT_DIR/net_minecraft_server_level_ChunkMap\$TrackedEntity.javap.txt"
+grep -q 'private final java.util.Set<net.minecraft.server.network.ServerPlayerConnection> seenBy;' "$REPORT_DIR/net_minecraft_server_level_ChunkMap\$TrackedEntity.javap.txt"
+grep -q 'addPairing(net.minecraft.server.level.ServerPlayer)' "$REPORT_DIR/net_minecraft_server_level_ServerEntity.javap.txt"
 # In 26.2 ChunkMap registers tracked entities through addEntity(Entity); the
 # old startTracking(Entity) name is not present in this target's bytecode.
 grep -q 'addEntity(net.minecraft.world.entity.Entity)' "$REPORT_DIR/net_minecraft_server_level_ChunkMap.javap.txt"
