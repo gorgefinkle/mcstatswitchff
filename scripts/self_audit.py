@@ -396,6 +396,7 @@ assert 'surrogateBody.getId() == account.getId()' in connected_probe
 assert 'accountHeadYawBeforeLook' in connected_probe
 assert 'bodyHeadYawBeforeLook' in connected_probe
 assert 'lookRoutingVerified' in connected_probe
+assert 'float accountYawNow = account.getYRot();' in connected_probe
 assert 'npcAiEnableSent' in connected_probe
 assert 'Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.' in connected_probe
 assert 'PASS look routing: Mob yaw/head/body rotated' in connected_probe
