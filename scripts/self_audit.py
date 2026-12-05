@@ -212,6 +212,7 @@ initial_zombie_enable_index = server_test.index('zombie_enable_response = comman
 brain_seed_index = server_test.index('brain_seed_response = command(', initial_zombie_enable_index)
 assert pause_goal_index < settle_index < direct_path_index < resume_goal_index < initial_villager_enable_index < initial_zombie_enable_index < brain_seed_index
 assert 'zombie_physics_enable_response' not in server_test
+assert 'and "Nothing changed" not in zombie_enable_response' in server_test
 reverse_start = server_test.index('exchange_and_assert_controls_cleared(\n    "Villager/Zombie reversal"')
 reverse_freeze_index = server_test.index('reverse_villager_pause_response = command(', reverse_start)
 reverse_zombie_freeze_index = server_test.index('reverse_zombie_pause_response = command(', reverse_freeze_index)
@@ -222,6 +223,8 @@ reverse_goal_index = server_test.index('debug-add-forward-goal {ai_test_zombie_s
 reverse_zombie_enable_index = server_test.index('reverse_zombie_enable_response = command(', reverse_goal_index)
 assert reverse_freeze_index < reverse_zombie_freeze_index < reverse_settle_index < reverse_villager_enable_index < reverse_seed_index < reverse_goal_index < reverse_zombie_enable_index
 assert 'reverse_zombie_physics_response' not in server_test
+assert 'and "Nothing changed" not in reverse_villager_pause_response' in server_test
+assert 'and "Nothing changed" not in reverse_zombie_pause_response' in server_test
 assert 'wait_for_grounded_pair("native Zombie path control before exchange")' in server_test
 assert 'wait_for_grounded_pair("native Villager Brain baseline before path seed")' in server_test
 assert 'command(f"tp {ai_test_villager_selector} 30 80 8")' in server_test
