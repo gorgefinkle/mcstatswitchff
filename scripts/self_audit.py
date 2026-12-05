@@ -211,6 +211,11 @@ assert pause_goal_index < settle_index < resume_goal_index < brain_seed_index
 assert 'wait_for_grounded_pair("native Zombie path control before exchange")' in server_test
 assert 'wait_for_grounded_pair("native Villager Brain baseline before path seed")' in server_test
 assert 'command(f"tp {ai_test_villager_selector} 30 80 8")' in server_test
+first_forward_goal_index = server_test.index('debug-add-forward-goal')
+native_baseline_index = server_test.index('native_brain_after = ai_pair_after_ticks')
+direct_path_index = server_test.index('direct_zombie_path_response = command(')
+assert native_baseline_index < first_forward_goal_index
+assert direct_path_index < first_forward_goal_index
 assert 'path=canReach=true' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
