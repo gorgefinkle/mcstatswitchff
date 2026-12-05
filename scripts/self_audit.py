@@ -84,6 +84,12 @@ assert 'ClientSetCameraPacketProbeMixin' in mixin_config['client']
 client_camera_probe = (root/'src/main/java/dev/freakyfriday/mixin/ClientSetCameraPacketProbeMixin.java').read_text()
 assert 'method = "handleSetCamera"' in client_camera_probe
 assert 'cameraPacketHandled' in client_camera_probe
+assert 'handleRemoveEntities' in client_camera_probe
+assert 'removeEntities ids=' in client_camera_probe
+assert 'handleAddEntity' in client_camera_probe
+assert 'addEntity id=' in client_camera_probe
+possession_state_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert possession_state_source.index('level.addNewPlayer(surrogate)') < possession_state_source.index('refreshCameraChunkTracking(surrogate);') < possession_state_source.index('account.setCamera(npcBody);')
 assert 'ClientboundSetCameraPacketAccessor' in mixin_config['client']
 camera_packet_accessor = (root/'src/main/java/dev/freakyfriday/mixin/ClientboundSetCameraPacketAccessor.java').read_text()
 assert '@Mixin(ClientboundSetCameraPacket.class)' in camera_packet_accessor
