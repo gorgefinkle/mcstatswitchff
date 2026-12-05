@@ -445,18 +445,41 @@ def ai_pair_sample(first_selector=ai_test_villager_selector, second_selector=ai_
         )
     return pair
 
-def wait_for_grounded_pair(label, attempts=60,
+def wait_for_grounded_pair(label, attempts=100,
                             first_selector=ai_test_villager_selector,
-                            second_selector=ai_test_zombie_selector):
+                            second_selector=ai_test_zombie_selector,
+                            stable_samples=4):
+    # A single onGround sample can be the boundary between an entity's old
+    # collision state and its next gravity integration. Require several
+    # consecutive server-thread samples with both bodies grounded and their
+    # positions unchanged before seeding a Brain WALK_TARGET.
     last = ai_pair_sample(first_selector, second_selector)
+    grounded_streak = 0
+    previous_positions = None
     for _ in range(attempts):
+        positions = (
+            (last[0]["x"], last[0]["y"], last[0]["z"]),
+            (last[1]["x"], last[1]["y"], last[1]["z"])
+        )
         if last[0]["onGround"] and last[1]["onGround"]:
+            if previous_positions is not None:
+                drift = max(
+                    max(abs(a - b) for a, b in zip(positions[index], previous_positions[index]))
+                    for index in (0, 1)
+                )
+                grounded_streak = grounded_streak + 1 if drift < 0.01 else 1
+            else:
+                grounded_streak = 1
+        else:
+            grounded_streak = 0
+        if grounded_streak >= stable_samples:
             return last
+        previous_positions = positions
         time.sleep(0.1)
         last = ai_pair_sample(first_selector, second_selector)
     raise SystemExit(
-        f"{label}: paired bodies did not settle onto the test floor before path seeding; "
-        f"before={last!r}"
+        f"{label}: paired bodies did not remain grounded and stationary for "
+        f"{stable_samples} consecutive samples before path seeding; before={last!r}"
     )
 
 def ai_pair_after_ticks(
@@ -711,6 +734,14 @@ command(f"tp {ai_test_villager_selector} 18 80 12")
 # erase WALK_TARGET. Wait until both physical bodies are grounded before asking
 # the Farmer Brain to navigate this body.
 wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")
+direct_swapped_zombie_path_response = command(
+    f"freakyfriday debug-probe-mob-path {ai_test_zombie_selector}"
+)
+if "path=canReach=true" not in direct_swapped_zombie_path_response:
+    raise SystemExit(
+        "Swapped Zombie physical body cannot directly path to the Farmer job site: "
+        f"{direct_swapped_zombie_path_response!r}"
+    )
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -795,6 +826,14 @@ command(f"tp {ai_test_zombie_selector} 30 80 8")
 # original WORK job-site path is reachable and the movement test is directional.
 command(f"tp {ai_test_villager_selector} 12 80 8")
 wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")
+direct_reversed_villager_path_response = command(
+    f"freakyfriday debug-probe-mob-path {ai_test_villager_selector}"
+)
+if "path=canReach=true" not in direct_reversed_villager_path_response:
+    raise SystemExit(
+        "Restored Villager physical body cannot directly path to its Farmer job site: "
+        f"{direct_reversed_villager_path_response!r}"
+    )
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
