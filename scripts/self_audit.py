@@ -51,12 +51,13 @@ assert (root/'src/main/java/dev/freakyfriday/mind/MindBodyBindings.java').exists
 assert (root/'src/test/java/dev/freakyfriday/mind/MindBodyBindingsSelfTest.java').exists()
 assert (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').exists()
 assert 'npcBodyForPlayer' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'pairingTracker(level, surrogate).addPairing(account)' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(surrogate))' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId()))' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'createPlayerInitializing' in (root/'scripts/test-minecraft-stubs.py').read_text()
-assert 'pairingTracker(session.level(), surrogate).removePairing(account)' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'public interface Synchronizer' in (root/'scripts/test-minecraft-stubs.py').read_text()
+possession_state_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
+assert 'surrogate.connection = connection' in possession_state_source
+assert 'new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId()))' in possession_state_source
+assert 'surrogate.connection = null' in possession_state_source
+assert 'pairingTracker' not in possession_state_source
+assert 'ClientboundPlayerInfoUpdatePacket' not in possession_state_source
+assert 'serverEntity.addPairing(viewer)' in (root/'src/main/java/dev/freakyfriday/mixin/ChunkMapTrackedEntitySelfPairingMixin.java').read_text()
 assert 'PlayerBodyActions.dropMainHand' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, player)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, npcBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
