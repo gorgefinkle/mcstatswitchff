@@ -391,6 +391,29 @@ public final class FFCommands {
                         "DEBUG forward movement goal installed on mind " + mob.getUUID() + "."), true);
                     return 1;
                 })))
+            .then(Commands.literal("debug-probe-mob-path")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("Path probe requires a Mob."));
+                        return 0;
+                    }
+                    BlockPos target = new BlockPos(12, 80, 15);
+                    var navigation = mob.getNavigation();
+                    var path = navigation.createPath(target, 0);
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG direct Mob path type=" + mob.getType()
+                            + " uuid=" + mob.getUUID()
+                            + " position=" + mob.blockPosition()
+                            + " onGround=" + mob.onGround()
+                            + " noAI=" + mob.isNoAi()
+                            + " navigation=" + navigation.getClass().getSimpleName()
+                            + " path=" + (path == null ? "null"
+                                : "canReach=" + path.canReach() + ",nodes=" + path.getNodeCount())
+                            + " target=" + target), true);
+                    return path == null ? 0 : 1;
+                })))
             .then(Commands.literal("debug-seed-villager-brain-walk-target")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.ADMINS)))
                 .then(Commands.argument("villager", EntityArgument.entity())
