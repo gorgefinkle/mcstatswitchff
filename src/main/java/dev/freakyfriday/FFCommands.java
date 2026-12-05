@@ -347,6 +347,30 @@ public final class FFCommands {
                         return 0;
                     }
                 }))
+            .then(Commands.literal("debug-ground-ai-test")
+                .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
+                .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
+                    Entity entity = EntityArgument.getEntity(ctx, "mob");
+                    if (!(entity instanceof Mob mob)) {
+                        ctx.getSource().sendFailure(Component.literal("AI test grounding requires a Mob."));
+                        return 0;
+                    }
+                    if (mob.level().getBlockState(mob.blockPosition().below()).isAir()) {
+                        ctx.getSource().sendFailure(Component.literal(
+                            "AI test grounding requires a non-air support block directly below the Mob."));
+                        return 0;
+                    }
+                    // Test setup only: NoAI freezes a freshly exchanged body
+                    // before its next collision integration. Reconcile its
+                    // stale ground flag against the verified support block,
+                    // without enabling either incoming controller early.
+                    mob.setDeltaMovement(0.0, 0.0, 0.0);
+                    mob.setOnGround(true);
+                    mob.resetFallDistance();
+                    ctx.getSource().sendSuccess(() -> Component.literal(
+                        "DEBUG grounded stationary AI test body " + mob.getUUID() + " (" + mob.getType() + ")."), true);
+                    return 1;
+                })))
             .then(Commands.literal("debug-watch-ai-test")
                 .requires(source -> source.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)))
                 .then(Commands.argument("mob", EntityArgument.entity()).executes(ctx -> {
