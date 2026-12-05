@@ -1085,32 +1085,33 @@ public final class DebugPlayerPossession {
         boolean originalRestored = !account.isRemoved()
             && session.level().getEntity(account.getUUID()) == account
             && session.level().getServer().getPlayerList().getPlayer(account.getUUID()) == account
-            && player.connection.player == account
+            && account.connection != null
+            && account.connection.player == account
             && account.getCamera() == account;
         if (!cancelled || PlayerPossessionState.isActive(session.account()) || !originalRestored || !player.isRemoved()) {
             SESSIONS.remove(session.account().getUUID());
-            if (player.connection != null)
-                player.connection.disconnect(Component.literal("Freaky Friday debug cancellation assertion failed"));
+            if (account.connection != null)
+                account.connection.disconnect(Component.literal("Freaky Friday debug cancellation assertion failed"));
             return "DEBUG cancellation failed: active=" + PlayerPossessionState.isActive(session.account())
                 + " originalRestored=" + originalRestored
                 + " surrogateRemoved=" + player.isRemoved();
         }
         if (account.getInventory().getItem(0).getItem() != Items.DIAMOND) {
             SESSIONS.remove(session.account().getUUID());
-            if (player.connection != null)
-                player.connection.disconnect(Component.literal("Freaky Friday inventory restoration assertion failed"));
+            if (account.connection != null)
+                account.connection.disconnect(Component.literal("Freaky Friday inventory restoration assertion failed"));
             return "DEBUG cancellation failed: original Player inventory marker was not restored.";
         }
         if (session.npcBody() instanceof Bat bat && (bat.isNoGravity() || !bat.isResting())) {
             SESSIONS.remove(session.account().getUUID());
-            if (player.connection != null)
-                player.connection.disconnect(Component.literal("Freaky Friday debug Bat cleanup assertion failed"));
+            if (account.connection != null)
+                account.connection.disconnect(Component.literal("Freaky Friday debug Bat cleanup assertion failed"));
             return "DEBUG Bat cleanup failed: expected original gravity and resting state; "
                 + "noGravity=" + bat.isNoGravity() + " resting=" + bat.isResting();
         }
         SESSIONS.remove(session.account().getUUID());
-        if (player.connection != null)
-            player.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
+        if (account.connection != null)
+            account.connection.disconnect(Component.literal("Freaky Friday debug possession fixture ended"));
         return "DEBUG ServerPlayer possession ended and controller bindings reversed for player="
             + player.getUUID() + " npc=" + session.npcBody().getUUID()
             // Report the invariant captured before intentionally disconnecting
