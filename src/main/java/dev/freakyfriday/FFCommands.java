@@ -587,8 +587,15 @@ public final class FFCommands {
                     creeper.resetFallDistance();
                     MindHostRegistry.startDebugMobTickCounter(creeper);
                     creeper.ignite();
+                    // Set the native direction explicitly as well as the
+                    // ignited flag. This isolates the probe from any changes
+                    // to the normal fuse-arming path and guarantees that a
+                    // concrete Creeper.tick must advance its own fuse state.
+                    creeper.setSwellDir(1);
                     ctx.getSource().sendSuccess(() -> Component.literal(
-                        "DEBUG primed Creeper mind " + creeper.getUUID() + "."), true);
+                        "DEBUG primed Creeper mind " + creeper.getUUID()
+                            + " swellDir=" + creeper.getSwellDir()
+                            + " ignited=" + creeper.isIgnited()), true);
                     return 1;
                 }))
             .then(Commands.literal("debug-creeper-progress-loaded")
