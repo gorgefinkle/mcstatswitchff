@@ -643,10 +643,13 @@ def exchange_and_assert_controls_cleared(
 # its own native Villager body before testing it on a Zombie and after reversal.
 # This distinguishes a swap regression from a bad/invalid vanilla Brain fixture.
 command(f"tp {ai_test_zombie_selector} 30 80 8")
-command(f"tp {ai_test_villager_selector} 12 80 8")
+command(f"tp {ai_test_villager_selector} 30 80 8")
 # Prove the physical Zombie navigator can solve the exact same floor route
-# from the same start position without any MindBodyContext binding.
+# from the same start position without any MindBodyContext binding. Keep the
+# Villager outside the lane and wait for both entities to settle: probing a
+# freshly teleported, airborne Zombie can legitimately return a null path.
 command(f"tp {ai_test_zombie_selector} 12 80 8")
+wait_for_grounded_pair("native Zombie path control before exchange")
 direct_zombie_path_response = command(
     f"freakyfriday debug-probe-mob-path {ai_test_zombie_selector}"
 )
@@ -661,16 +664,8 @@ if direct_path_match.group(1) == "null":
         f"{direct_zombie_path_response!r}"
     )
 command(f"tp {ai_test_zombie_selector} 30 80 8")
-if "type=entity.minecraft.zombie" not in direct_zombie_path_response or "path=" not in direct_zombie_path_response:
-    raise SystemExit(f"Could not run direct Zombie path control: {direct_zombie_path_response!r}")
-direct_path_match = re.search(r"path=(null|canReach=true,nodes=[0-9]+)", direct_zombie_path_response)
-if not direct_path_match:
-    raise SystemExit(f"Direct Zombie path control returned malformed path detail: {direct_zombie_path_response!r}")
-if direct_path_match.group(1) == "null":
-    raise SystemExit(
-        "Vanilla Zombie navigator cannot reach the same empty-floor target before the swap: "
-        f"{direct_zombie_path_response!r}"
-    )
+command(f"tp {ai_test_villager_selector} 12 80 8")
+wait_for_grounded_pair("native Villager Brain baseline before path seed")
 native_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
