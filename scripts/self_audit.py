@@ -54,7 +54,8 @@ assert 'npcBodyForPlayer' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPo
 possession_state_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'surrogate.connection = connection' in possession_state_source
 assert 'new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId()))' in possession_state_source
-assert 'surrogate.connection = null' in possession_state_source
+assert 'surrogate.connection = null' not in possession_state_source
+assert 'surrogate.connection = connection' in possession_state_source
 assert 'pairingTracker' not in possession_state_source
 assert 'ClientboundPlayerInfoUpdatePacket' not in possession_state_source
 assert 'serverEntity.addPairing(viewer)' in (root/'src/main/java/dev/freakyfriday/mixin/ChunkMapTrackedEntitySelfPairingMixin.java').read_text()
