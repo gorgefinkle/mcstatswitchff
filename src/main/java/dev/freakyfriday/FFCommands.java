@@ -399,7 +399,7 @@ public final class FFCommands {
                         ctx.getSource().sendFailure(Component.literal("Path probe requires a Mob."));
                         return 0;
                     }
-                    BlockPos target = new BlockPos(12, 80, 15);
+                    BlockPos target = new BlockPos(12, 80, 17);
                     var navigation = mob.getNavigation();
                     var path = navigation.createPath(target, 0);
                     ctx.getSource().sendSuccess(() -> Component.literal(
@@ -424,13 +424,13 @@ public final class FFCommands {
                                 "The selected entity is not a Villager."));
                             return 0;
                         }
-                        // Keep the Brain's Farmer job site on the composter,
-                        // but route to the adjacent open floor cell. The latter is
-                        // walkable by both Villagers and Zombies, so this test
-                        // isolates cross-body navigation from block-specific
-                        // pathfinder reachability.
+                        // Seed the native WORK Brain's WALK_TARGET directly at
+                        // its registered Farmer job-site composter. This is the
+                        // target the Work behavior itself will restore on later
+                        // ticks, so the path probe and movement assertions use the
+                        // same stable target rather than a temporary adjacent point.
                         BlockPos jobSitePosition = new BlockPos(12, 80, 17);
-                        BlockPos target = new BlockPos(12, 80, 15);
+                        BlockPos target = jobSitePosition;
                         GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), jobSitePosition);
                         var brain = villager.getBrain();
                         brain.setMemory(MemoryModuleType.JOB_SITE, jobSite);
