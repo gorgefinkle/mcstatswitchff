@@ -445,6 +445,20 @@ def ai_pair_sample(first_selector=ai_test_villager_selector, second_selector=ai_
         )
     return pair
 
+def wait_for_grounded_pair(label, attempts=60,
+                            first_selector=ai_test_villager_selector,
+                            second_selector=ai_test_zombie_selector):
+    last = ai_pair_sample(first_selector, second_selector)
+    for _ in range(attempts):
+        if last[0]["onGround"] and last[1]["onGround"]:
+            return last
+        time.sleep(0.1)
+        last = ai_pair_sample(first_selector, second_selector)
+    raise SystemExit(
+        f"{label}: paired bodies did not settle onto the test floor before path seeding; "
+        f"before={last!r}"
+    )
+
 def ai_pair_after_ticks(
         before, label, minimum_ticks=24, attempts=180,
         first_selector=ai_test_villager_selector, second_selector=ai_test_zombie_selector):
@@ -692,6 +706,11 @@ exchange_and_assert_controls_cleared(
 # of the Zombie body's direct path to the WORK target so two reciprocal bodies
 # do not occupy the same narrow navigation corridor during path creation.
 command(f"tp {ai_test_villager_selector} 18 80 12")
+# The new physical Zombie can still be settling after the exchange. Native
+# path creation while it is airborne can return null and make MoveToTargetSink
+# erase WALK_TARGET. Wait until both physical bodies are grounded before asking
+# the Farmer Brain to navigate this body.
+wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -718,16 +737,34 @@ brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
                         + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
 expected_brain_target = "BlockPos{x=12,y=80,z=17}"
-if swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target:
+brain_target_after = swapped_after[0]["brainWalkTargetBlock"]
+if brain_target_after not in (expected_brain_target, "empty"):
     raise SystemExit(
-        "Villager WORK Brain did not select/preserve its composter job-site target while exchanged: "
-        f"expected={expected_brain_target}; beforeTarget={swapped_before[0]['brainWalkTargetBlock']}; "
-        f"afterTarget={swapped_after[0]['brainWalkTargetBlock']}; "
+        "Villager WORK Brain selected an unexpected target while exchanged: "
+        f"expected={expected_brain_target} or a completed target; "
+        f"beforeTarget={swapped_before[0]['brainWalkTargetBlock']}; "
+        f"afterTarget={brain_target_after}; "
         f"activities={swapped_after[0]['brainActiveActivities']}"
     )
-if not swapped_after[0]["brainWalkTargetPresent"] or "work" not in swapped_after[0]["brainActiveActivities"]:
+if "work" not in swapped_after[0]["brainActiveActivities"]:
     raise SystemExit(
-        "Villager native WORK Brain did not retain its WALK_TARGET/activity during exchange: "
+        "Villager native WORK activity was lost during exchange: "
+        f"after={swapped_after[0]!r}"
+    )
+# A completed MoveToTargetSink legitimately erases WALK_TARGET once the
+# receiving Zombie body reaches its Farmer job-site completion radius. Do not
+# treat that normal completion as stale-memory loss; require the physical body
+# to be demonstrably at the job site if the transient memory has cleared.
+if (brain_target_after == "empty" and brain_distance_after > 1.5):
+    raise SystemExit(
+        "Villager Brain cleared WALK_TARGET before the receiving Zombie body "
+        f"reached its job-site completion radius: distance={brain_distance_after:.3f}; "
+        f"after={swapped_after[0]!r}; zombieBody={swapped_after[1]!r}"
+    )
+if (brain_target_after == expected_brain_target
+        and not swapped_after[0]["brainWalkTargetPresent"]):
+    raise SystemExit(
+        "Villager Brain target text indicated a job site but memory presence was false: "
         f"after={swapped_after[0]!r}"
     )
 if swapped_after[0]["brainNearestHostileIsAssignedBody"]:
@@ -757,6 +794,7 @@ command(f"tp {ai_test_zombie_selector} 30 80 8")
 # phase. Return the restored Brain body to the isolated lane start so its
 # original WORK job-site path is reachable and the movement test is directional.
 command(f"tp {ai_test_villager_selector} 12 80 8")
+wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
