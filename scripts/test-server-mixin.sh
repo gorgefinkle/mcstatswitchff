@@ -317,14 +317,24 @@ exchange_command = f"freakyfriday debug-exchange {zombie_selector} {creeper_sele
 exchange_response = command(exchange_command)
 if "DEBUG controller/body assignment exchanged." not in exchange_response:
     raise SystemExit(f"Initial Zombie/Creeper exchange failed: {exchange_response!r}")
-during_swap = sample_after_world_ticks(baseline, "Creeper mind on Zombie body")
-assert_one_concrete_mob_tick_per_entity_tick(baseline, during_swap, "Creeper mind on Zombie body")
+# The exchange command is processed on the server thread at a tick boundary.
+# Take a fresh counter snapshot only after its response so the next comparison
+# cannot include a final self-owned Creeper tick from before the mapping commit.
+during_swap_baseline = sample(command(progress_command))
+during_swap = sample_after_world_ticks(
+    during_swap_baseline, "Creeper mind on Zombie body")
+assert_one_concrete_mob_tick_per_entity_tick(
+    during_swap_baseline, during_swap, "Creeper mind on Zombie body")
 
 reverse_response = command(exchange_command)
 if "DEBUG controller/body assignment exchanged." not in reverse_response:
     raise SystemExit(f"Zombie/Creeper reverse exchange failed: {reverse_response!r}")
-after_reverse = sample_after_world_ticks(during_swap, "Creeper mind after reversal")
-assert_one_concrete_mob_tick_per_entity_tick(during_swap, after_reverse, "Creeper mind after reversal")
+# Likewise, exclude swapped-body dispatches that occurred before reversal.
+after_reverse_baseline = sample(command(progress_command))
+after_reverse = sample_after_world_ticks(
+    after_reverse_baseline, "Creeper mind after reversal")
+assert_one_concrete_mob_tick_per_entity_tick(
+    after_reverse_baseline, after_reverse, "Creeper mind after reversal")
 
 print("PASS Creeper native controller tick follows its assigned physical body through exchange and reversal: "
       f"fuse={baseline_before[0]:.3f}->{baseline[0]:.3f}->{during_swap[0]:.3f}->{after_reverse[0]:.3f}; "
