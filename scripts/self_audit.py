@@ -205,6 +205,7 @@ assert 'command_until(' in server_test[server_test.index('Reinstall the previous
 swap_test_start = server_test.index('Initial Villager/Zombie exchange')
 pause_goal_index = server_test.index('pause_zombie_goal = command(', swap_test_start)
 villager_pause_index = server_test.index('villager_brain_pause_response = command(', pause_goal_index)
+assert 'and "Nothing changed" not in villager_brain_pause_response' in server_test
 physics_enable_index = server_test.index('zombie_physics_enable_response = command(', villager_pause_index)
 settle_index = server_test.index('wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")', swap_test_start)
 resume_goal_index = server_test.index('debug-add-forward-goal {ai_test_zombie_selector}', settle_index)
