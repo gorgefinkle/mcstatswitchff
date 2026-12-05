@@ -244,7 +244,7 @@ public class ServerEntity {
   void sendToTrackingPlayersFiltered(Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> filter);
  }
  public ServerEntity(ServerLevel level, Entity entity, int interval, boolean trackDelta, Synchronizer sync) {}
- public void sendPairingData(ServerPlayer viewer) {}
+ public void addPairing(ServerPlayer viewer) {}
  public void removePairing(ServerPlayer viewer) {}
 }
 ''',
