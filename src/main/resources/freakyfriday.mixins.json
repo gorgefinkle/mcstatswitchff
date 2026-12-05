@@ -18,6 +18,7 @@
     "LivingEntityBodyContextMixin",
     "PlayerPossessionTickMixin",
     "ServerPlayerPossessionCameraMixin",
+    "ChunkMapTrackedEntitySelfPairingMixin",
     "ServerPlayerSurrogateInventoryMixin",
     "PlayerListPossessionMixin",
     "ServerPlayerPossessionPacketMixin",
