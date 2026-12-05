@@ -215,6 +215,10 @@ assert 'clientOnly.isCanceled()' in (root/'scripts/test-minecraft-stubs.py').rea
 assert 'EntityTypeTest.forClass(Mob.class)' in commands_source
 assert 'def ai_pair_sample(first_selector=ai_test_villager_selector' in server_test
 assert 'native_brain_seed_response' in server_test
+assert 'debug-probe-mob-path' in commands_source
+assert 'mob.getNavigation().createPath' in commands_source
+assert 'direct_zombie_path_response' in server_test
+assert 'Vanilla Zombie navigator cannot reach the same empty-floor target before the swap' in server_test
 assert "direct path to the WORK target" in server_test
 assert 'tp {ai_test_villager_selector} 18 80 12' in server_test
 assert 'native Villager WORK Brain baseline' in server_test
