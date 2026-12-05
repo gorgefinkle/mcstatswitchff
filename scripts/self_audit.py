@@ -202,6 +202,12 @@ assert 'direct_reversed_villager_path_response' in server_test
 assert 'command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")' in server_test
 assert 'Reinstall the previously verified Zombie Goal' in server_test
 assert 'command_until(' in server_test[server_test.index('Reinstall the previously verified Zombie Goal'):]
+swap_test_start = server_test.index('Initial Villager/Zombie exchange')
+pause_goal_index = server_test.index('pause_zombie_goal = command(', swap_test_start)
+settle_index = server_test.index('wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")', swap_test_start)
+resume_goal_index = server_test.index('debug-add-forward-goal {ai_test_zombie_selector}', settle_index)
+brain_seed_index = server_test.index('brain_seed_response = command(', settle_index)
+assert pause_goal_index < settle_index < resume_goal_index < brain_seed_index
 assert 'wait_for_grounded_pair("native Zombie path control before exchange")' in server_test
 assert 'wait_for_grounded_pair("native Villager Brain baseline before path seed")' in server_test
 assert 'command(f"tp {ai_test_villager_selector} 30 80 8")' in server_test
