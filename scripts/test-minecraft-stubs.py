@@ -230,6 +230,24 @@ public class ItemStack {
 import net.minecraft.world.*;import net.minecraft.world.entity.*;import net.minecraft.world.entity.player.*;
 public class Item {public static class Properties{public Properties stacksTo(int n){return this;}}public Item(Properties p){}
 public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target, InteractionHand hand){return InteractionResult.SUCCESS;}}''',
+'net/minecraft/network/protocol/Packet.java':'''package net.minecraft.network.protocol; public interface Packet<T> {}''',
+'net/minecraft/network/protocol/game/ClientGamePacketListener.java':'''package net.minecraft.network.protocol.game; public interface ClientGamePacketListener {}''',
+'net/minecraft/server/level/ServerEntity.java':'''package net.minecraft.server.level;
+import java.util.function.Predicate;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.world.entity.Entity;
+public class ServerEntity {
+ public interface Synchronizer {
+  void sendToTrackingPlayers(Packet<? super ClientGamePacketListener> packet);
+  void sendToTrackingPlayersAndSelf(Packet<? super ClientGamePacketListener> packet);
+  void sendToTrackingPlayersFiltered(Packet<? super ClientGamePacketListener> packet, Predicate<ServerPlayer> filter);
+ }
+ public ServerEntity(ServerLevel level, Entity entity, int interval, boolean trackDelta, Synchronizer sync) {}
+ public void sendPairingData(ServerPlayer viewer) {}
+ public void removePairing(ServerPlayer viewer) {}
+}
+''',
 'net/minecraft/server/level/ServerLevel.java':'''package net.minecraft.server.level;
 import net.minecraft.world.entity.Entity;import net.minecraft.resources.Identifier;import java.util.*;
 public final class ServerLevel {public record Dimension(Identifier identifier){} private final Dimension dim;private final Map<UUID,Entity> entities=new HashMap<>();
