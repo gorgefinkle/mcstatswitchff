@@ -232,6 +232,18 @@ public class Item {public static class Properties{public Properties stacksTo(int
 public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target, InteractionHand hand){return InteractionResult.SUCCESS;}}''',
 'net/minecraft/network/protocol/Packet.java':'''package net.minecraft.network.protocol; public interface Packet<T> {}''',
 'net/minecraft/network/protocol/game/ClientGamePacketListener.java':'''package net.minecraft.network.protocol.game; public interface ClientGamePacketListener {}''',
+'net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.java':'''package net.minecraft.network.protocol.game;
+import java.util.Collection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.server.level.ServerPlayer;
+public class ClientboundPlayerInfoUpdatePacket implements Packet<ClientGamePacketListener> {
+ public static Packet<?> createPlayerInitializing(Collection<ServerPlayer> players){return new ClientboundPlayerInfoUpdatePacket();}
+}
+''',
+'net/minecraft/network/protocol/game/ClientboundPlayerInfoRemovePacket.java':'''package net.minecraft.network.protocol.game;
+import java.util.List;import java.util.UUID;import net.minecraft.network.protocol.Packet;
+public class ClientboundPlayerInfoRemovePacket implements Packet<ClientGamePacketListener> { public ClientboundPlayerInfoRemovePacket(List<UUID> ids){} }
+''',
 'net/minecraft/server/level/ServerEntity.java':'''package net.minecraft.server.level;
 import java.util.function.Predicate;
 import net.minecraft.network.protocol.Packet;
@@ -702,8 +714,8 @@ public class ServerboundSwingPacket {}
 public class ServerboundMovePlayerPacket {private float yaw,pitch;public boolean hasRotation(){return true;}public float getYRot(float fallback){return yaw;}public float getXRot(float fallback){return pitch;}}
 ''',
 'net/minecraft/server/network/ServerGamePacketListenerImpl.java':'''package net.minecraft.server.network;
-import net.minecraft.server.level.ServerPlayer;import net.minecraft.network.protocol.game.*;
-public class ServerGamePacketListenerImpl {public ServerPlayer player;public void resetPosition(){}
+import net.minecraft.server.level.ServerPlayer;import net.minecraft.network.protocol.Packet;import net.minecraft.network.protocol.game.*;
+public class ServerGamePacketListenerImpl {public ServerPlayer player;public void resetPosition(){} public void send(Packet<?> packet){}
 public void handlePlayerInput(ServerboundPlayerInputPacket packet){} public void handleMovePlayer(ServerboundMovePlayerPacket packet){}
 public void handleAttack(ServerboundAttackPacket packet){} public void handleInteract(ServerboundInteractPacket packet){}
 public void handlePlayerAction(ServerboundPlayerActionPacket packet){} public void handleUseItemOn(ServerboundUseItemOnPacket packet){}
