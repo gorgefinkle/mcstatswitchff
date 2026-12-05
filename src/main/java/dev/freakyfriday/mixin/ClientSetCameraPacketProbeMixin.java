@@ -80,6 +80,37 @@ abstract class ClientSetCameraPacketProbeMixin {
             + " selected=" + inventory.getSelectedSlot());
     }
 
+    @Inject(method = "handleContainerSetSlot", at = @At("TAIL"))
+    private void freakyfriday$traceInventorySlot(
+            net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket packet,
+            CallbackInfo callback) {
+        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        System.out.println("[FreakyFriday ConnectedClientTest] inventorySlot"
+            + " containerId=" + packet.getContainerId()
+            + " slot=" + packet.getSlot()
+            + " item=" + packet.getItem()
+            + " localMainHand=" + minecraft.player.getMainHandItem()
+            + " localOffHand=" + minecraft.player.getOffhandItem()
+            + " selected=" + minecraft.player.getInventory().getSelectedSlot());
+    }
+
+    @Inject(method = "handleSetPlayerInventory", at = @At("TAIL"))
+    private void freakyfriday$tracePlayerInventory(
+            net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket packet,
+            CallbackInfo callback) {
+        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        System.out.println("[FreakyFriday ConnectedClientTest] playerInventorySlot"
+            + " slot=" + packet.slot()
+            + " item=" + packet.contents()
+            + " localMainHand=" + minecraft.player.getMainHandItem()
+            + " localOffHand=" + minecraft.player.getOffhandItem()
+            + " selected=" + minecraft.player.getInventory().getSelectedSlot());
+    }
+
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
