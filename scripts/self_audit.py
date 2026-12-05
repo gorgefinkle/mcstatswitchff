@@ -422,6 +422,9 @@ assert 'attackTargetWaitTicks > 40' in connected_probe
 assert 'nearbyMobSnapshot(minecraft, mob)' in connected_probe
 assert 'if (possessedBody == null)' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
+assert 'readyStableTicks < 60' in connected_probe
+assert 'if (ticks == 20)' in connected_probe
+assert 'hasClientLoaded' in connected_probe
 assert 'minecraft.gameMode.attack' in connected_probe
 assert 'possessionInventorySwitched' in connected_probe
 assert 'attackDamageObserved' in connected_probe
