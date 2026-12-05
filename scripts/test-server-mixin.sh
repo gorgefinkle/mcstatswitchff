@@ -745,7 +745,9 @@ if "DEBUG forward movement goal removed" not in pause_zombie_goal:
 villager_brain_pause_response = command(
     f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:1b}}"
 )
-if "Modified entity data" not in villager_brain_pause_response and "No changes" not in villager_brain_pause_response:
+if ("Modified entity data" not in villager_brain_pause_response
+        and "No changes" not in villager_brain_pause_response
+        and "Nothing changed" not in villager_brain_pause_response):
     raise SystemExit(f"Could not pause swapped Villager Brain during body settling: {villager_brain_pause_response!r}")
 zombie_physics_enable_response = command(
     f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
