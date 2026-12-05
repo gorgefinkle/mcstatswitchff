@@ -750,10 +750,15 @@ if "DEBUG forward movement goal removed" not in pause_zombie_goal:
 # closed through grounding and direct path validation; enabling the Zombie
 # body here would also enable the Villager Brain now assigned to it, allowing
 # that Brain to move the body before the path-seeding phase is complete.
-# The new physical Zombie can still be settling after the exchange. Native
-# path creation while it is airborne can return null and make MoveToTargetSink
-# erase WALK_TARGET. Wait until both physical bodies are grounded before asking
-# the Farmer Brain to navigate this body.
+# The bodies were frozen with NoAI during the exchange, so the Zombie's
+# onGround flag can remain stale even though its feet are over the solid test
+# floor. Reconcile only that fixture flag, with a command-side support-block
+# check, then require several stationary grounded samples before pathfinding.
+for selector in (ai_test_villager_selector, ai_test_zombie_selector):
+    command_until(
+        f"freakyfriday debug-ground-ai-test {selector}",
+        lambda response: "DEBUG grounded stationary AI test body" in response
+    )
 wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")
 direct_swapped_zombie_path_response = command(
     f"freakyfriday debug-probe-mob-path {ai_test_zombie_selector}"
@@ -881,6 +886,11 @@ command(f"tp {ai_test_zombie_selector} 30 80 8")
 # phase. Return the restored Brain body to the isolated lane start so its
 # original WORK job-site path is reachable and the movement test is directional.
 command(f"tp {ai_test_villager_selector} 12 80 8")
+for selector in (ai_test_villager_selector, ai_test_zombie_selector):
+    command_until(
+        f"freakyfriday debug-ground-ai-test {selector}",
+        lambda response: "DEBUG grounded stationary AI test body" in response
+    )
 wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")
 direct_reversed_villager_path_response = command(
     f"freakyfriday debug-probe-mob-path {ai_test_villager_selector}"
