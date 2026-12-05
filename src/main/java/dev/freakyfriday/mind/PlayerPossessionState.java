@@ -115,6 +115,7 @@ public final class PlayerPossessionState {
         boolean ledgerExchanged = false;
         boolean accountRemoved = false;
         boolean surrogateAdded = false;
+        boolean surrogateInfoSent = false;
         boolean surrogatePaired = false;
         boolean inputStarted = false;
 
@@ -165,6 +166,7 @@ public final class PlayerPossessionState {
             // arrive first: ClientPacketListener drops a PLAYER AddEntityPacket
             // when the profile UUID is not already in its playerInfo map.
             connection.send(ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(surrogate)));
+            surrogateInfoSent = true;
             pairingTracker(level, surrogate).addPairing(account);
             surrogatePaired = true;
 
@@ -208,10 +210,10 @@ public final class PlayerPossessionState {
             PLAYER_BY_NPC_BODY.remove(session.npcBodyId());
 
             try {
-                if (surrogatePaired) {
+                if (surrogatePaired)
                     pairingTracker(level, surrogate).removePairing(account);
+                if (surrogateInfoSent)
                     connection.send(new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
-                }
                 if (surrogateAdded && surrogate.isAddedToLevel())
                     level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
 
