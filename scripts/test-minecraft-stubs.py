@@ -876,8 +876,9 @@ public interface LevelReader {
 import net.minecraft.world.level.border.WorldBorder;import net.minecraft.world.phys.AABB;import net.minecraft.world.entity.Entity;import java.util.List;import java.util.function.Predicate;
 public class Level implements LevelReader {public <T extends Entity> List<T> getEntitiesOfClass(Class<T> type,AABB bounds,Predicate<? super T> predicate){return List.of();}
  public <T extends Entity> List<T> getEntities(net.minecraft.world.level.entity.EntityTypeTest<Entity,T> type,AABB bounds,Predicate<? super T> predicate){return List.of();}
- public List<Entity> getEntities(Entity except,AABB bounds,Predicate<? super Entity> predicate){return List.of();}public Object dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
+ public List<Entity> getEntities(Entity except,AABB bounds,Predicate<? super Entity> predicate){return List.of();}public net.minecraft.world.level.block.state.BlockState getBlockState(net.minecraft.core.BlockPos pos){return new net.minecraft.world.level.block.state.BlockState();}public Object dimension(){return null;}public boolean isClientSide(){return false;}public WorldBorder getWorldBorder(){return new WorldBorder();}}
 ''',
+'net/minecraft/world/level/block/state/BlockState.java':'''package net.minecraft.world.level.block.state; public class BlockState { public boolean isAir(){return false;} }''',
 'net/minecraft/world/level/border/WorldBorder.java':'''package net.minecraft.world.level.border;
 import net.minecraft.core.BlockPos;
 public class WorldBorder {public boolean isWithinBounds(BlockPos pos){return true;}}
