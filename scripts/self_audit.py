@@ -53,7 +53,7 @@ assert (root/'src/main/java/dev/freakyfriday/mind/MindBodyContext.java').exists(
 assert 'npcBodyForPlayer' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'pairingTracker(level, surrogate).addPairing(account)' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert 'pairingTracker(session.level(), surrogate).removePairing(account)' in (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
-assert 'ServerEntity.Synchronizer' in (root/'scripts/test-minecraft-stubs.py').read_text()
+assert 'public interface Synchronizer' in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'PlayerBodyActions.dropMainHand' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, player)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, npcBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
