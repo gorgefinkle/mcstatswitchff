@@ -597,9 +597,23 @@ def exchange_and_assert_controls_cleared(
 # This distinguishes a swap regression from a bad/invalid vanilla Brain fixture.
 command(f"tp {ai_test_zombie_selector} 30 80 8")
 command(f"tp {ai_test_villager_selector} 12 80 8")
+# Prove the physical Zombie navigator can solve the exact same floor route
+# from the same start position without any MindBodyContext binding.
+command(f"tp {ai_test_zombie_selector} 12 80 8")
 direct_zombie_path_response = command(
     f"freakyfriday debug-probe-mob-path {ai_test_zombie_selector}"
 )
+if "type=entity.minecraft.zombie" not in direct_zombie_path_response or "path=" not in direct_zombie_path_response:
+    raise SystemExit(f"Could not run direct Zombie path control: {direct_zombie_path_response!r}")
+direct_path_match = re.search(r"path=(null|canReach=true,nodes=[0-9]+)", direct_zombie_path_response)
+if not direct_path_match:
+    raise SystemExit(f"Direct Zombie path control returned malformed path detail: {direct_zombie_path_response!r}")
+if direct_path_match.group(1) == "null":
+    raise SystemExit(
+        "Vanilla Zombie navigator cannot reach the same empty-floor target before the swap: "
+        f"{direct_zombie_path_response!r}"
+    )
+command(f"tp {ai_test_zombie_selector} 30 80 8")
 if "type=entity.minecraft.zombie" not in direct_zombie_path_response or "path=" not in direct_zombie_path_response:
     raise SystemExit(f"Could not run direct Zombie path control: {direct_zombie_path_response!r}")
 direct_path_match = re.search(r"path=(null|canReach=true,nodes=[0-9]+)", direct_zombie_path_response)
