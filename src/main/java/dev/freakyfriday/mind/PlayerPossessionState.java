@@ -122,6 +122,15 @@ public final class PlayerPossessionState {
             level.addNewPlayer(surrogate);
             surrogateAdded = true;
 
+            // The account removal tears down its old client entity-tracking
+            // registration. The surrogate is now the connection's physical
+            // player body, so immediately move its chunk-tracking center to
+            // the possessed Mob before sending SetCamera. Otherwise the client
+            // can receive SetCamera(targetId) while targetId is temporarily
+            // absent from ClientLevel, then re-add the Mob on the next tracker
+            // pass and ignore the already-processed camera packet.
+            refreshCameraChunkTracking(surrogate);
+
             PlayerInputBridge.begin(account, npcBody);
             inputStarted = true;
             BodyInventoryRegistry.initialize(npcBody);
