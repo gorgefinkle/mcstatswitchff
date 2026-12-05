@@ -59,6 +59,9 @@ assert 'surrogate.connection = connection' in possession_state_source
 assert 'pairingTracker' not in possession_state_source
 assert 'ClientboundPlayerInfoUpdatePacket' not in possession_state_source
 assert 'serverEntity.addPairing(viewer)' in (root/'src/main/java/dev/freakyfriday/mixin/ChunkMapTrackedEntitySelfPairingMixin.java').read_text()
+self_pairing_source = (root/'src/main/java/dev/freakyfriday/mixin/ChunkMapTrackedEntitySelfPairingMixin.java').read_text()
+assert 'ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(viewer))' in self_pairing_source
+assert self_pairing_source.index('ClientboundPlayerInfoUpdatePacket.createPlayerInitializing') < self_pairing_source.index('serverEntity.addPairing(viewer)')
 assert 'PlayerBodyActions.dropMainHand' in (root/'src/main/java/dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, player)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'PlayerBodyActions.attack(npcBody, npcBody)' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
