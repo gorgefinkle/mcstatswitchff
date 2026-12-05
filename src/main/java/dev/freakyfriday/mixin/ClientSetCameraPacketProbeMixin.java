@@ -16,6 +16,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPacketListener.class)
 abstract class ClientSetCameraPacketProbeMixin {
 
+    @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
+    private void freakyfriday$logRemovedEntityIds(
+            net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket packet,
+            CallbackInfo callback) {
+        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
+        System.out.println("[FreakyFriday ConnectedClientTest] removeEntities ids="
+            + packet.getEntityIds());
+    }
+
+    @Inject(method = "handleAddEntity", at = @At("TAIL"))
+    private void freakyfriday$logAddedEntity(
+            net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet,
+            CallbackInfo callback) {
+        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        Entity added = minecraft.level == null ? null : minecraft.level.getEntity(packet.getId());
+        System.out.println("[FreakyFriday ConnectedClientTest] addEntity id=" + packet.getId()
+            + " uuid=" + packet.getUUID() + " type=" + packet.getType()
+            + " resolved=" + describe(added));
+    }
+
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
