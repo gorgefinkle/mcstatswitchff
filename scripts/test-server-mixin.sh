@@ -738,6 +738,15 @@ pause_zombie_goal = command(
 )
 if "DEBUG forward movement goal removed" not in pause_zombie_goal:
     raise SystemExit(f"Could not pause Zombie movement probe before Brain path setup: {pause_zombie_goal!r}")
+# The Zombie's synthetic movement Goal is paused and both native selectors
+# were cleared before exchange. Re-enable only the physical Zombie's normal
+# entity/physics tick so its grounded collision state can settle; it has no
+# remaining autonomous Goal capable of moving it during this setup phase.
+zombie_physics_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in zombie_physics_enable_response and "No changes" not in zombie_physics_enable_response:
+    raise SystemExit(f"Could not enable swapped Zombie physical-body physics: {zombie_physics_enable_response!r}")
 # The new physical Zombie can still be settling after the exchange. Native
 # path creation while it is airborne can return null and make MoveToTargetSink
 # erase WALK_TARGET. Wait until both physical bodies are grounded before asking
