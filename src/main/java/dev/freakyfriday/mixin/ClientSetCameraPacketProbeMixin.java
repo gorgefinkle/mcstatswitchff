@@ -5,6 +5,7 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -16,10 +17,21 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPacketListener.class)
 abstract class ClientSetCameraPacketProbeMixin {
 
+    // ClientboundSetCameraPacket resolves an entity immediately. If the server
+    // sends it before the entity's AddEntity packet, vanilla silently leaves
+    // the old camera active. Retain just that unresolved ID and retry when
+    // handleAddEntity has inserted the matching entity into ClientLevel.
+    @Unique
+    private static int freakyfriday$pendingCameraEntityId = -1;
+
     @Inject(method = "handleRemoveEntities", at = @At("TAIL"))
     private void freakyfriday$logRemovedEntityIds(
             net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket packet,
             CallbackInfo callback) {
+        if (freakyfriday$pendingCameraEntityId >= 0
+                && packet.getEntityIds().contains(freakyfriday$pendingCameraEntityId)) {
+            freakyfriday$pendingCameraEntityId = -1;
+        }
         if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
         System.out.println("[FreakyFriday ConnectedClientTest] removeEntities ids="
             + packet.getEntityIds());
@@ -29,29 +41,50 @@ abstract class ClientSetCameraPacketProbeMixin {
     private void freakyfriday$logAddedEntity(
             net.minecraft.network.protocol.game.ClientboundAddEntityPacket packet,
             CallbackInfo callback) {
-        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
         Minecraft minecraft = Minecraft.getInstance();
         Entity added = minecraft.level == null ? null : minecraft.level.getEntity(packet.getId());
-        System.out.println("[FreakyFriday ConnectedClientTest] addEntity id=" + packet.getId()
-            + " uuid=" + packet.getUUID() + " type=" + packet.getType()
-            + " resolved=" + describe(added));
+
+        if (packet.getId() == freakyfriday$pendingCameraEntityId && added != null) {
+            minecraft.setCameraEntity(added);
+            freakyfriday$pendingCameraEntityId = -1;
+            if (Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) {
+                System.out.println("[FreakyFriday ConnectedClientTest] cameraDeferredResolved"
+                    + " entityId=" + packet.getId()
+                    + " camera=" + describe(minecraft.getCameraEntity()));
+            }
+        }
+
+        if (Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) {
+            System.out.println("[FreakyFriday ConnectedClientTest] addEntity id=" + packet.getId()
+                + " uuid=" + packet.getUUID() + " type=" + packet.getType()
+                + " resolved=" + describe(added));
+        }
     }
 
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
-        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) return;
         Minecraft minecraft = Minecraft.getInstance();
         int cameraId = ((ClientboundSetCameraPacketAccessor) (Object) packet).freakyfriday$getCameraId();
         Entity byId = minecraft.level == null ? null : minecraft.level.getEntity(cameraId);
         Entity packetResolved = minecraft.level == null ? null : packet.getEntity(minecraft.level);
-        Entity camera = minecraft.getCameraEntity();
-        System.out.println("[FreakyFriday ConnectedClientTest] cameraPacketHandled"
-            + " packetCameraId=" + cameraId
-            + " levelEntityById=" + describe(byId)
-            + " packetResolved=" + describe(packetResolved)
-            + " cameraAfter=" + describe(camera)
-            + " player=" + describe(minecraft.player));
+
+        if (byId == null) {
+            freakyfriday$pendingCameraEntityId = cameraId;
+        } else {
+            freakyfriday$pendingCameraEntityId = -1;
+        }
+
+        if (Boolean.getBoolean("freakyfriday.ci.connectedClientTest")) {
+            Entity camera = minecraft.getCameraEntity();
+            System.out.println("[FreakyFriday ConnectedClientTest] cameraPacketHandled"
+                + " packetCameraId=" + cameraId
+                + " levelEntityById=" + describe(byId)
+                + " packetResolved=" + describe(packetResolved)
+                + " cameraAfter=" + describe(camera)
+                + " pendingCameraEntityId=" + freakyfriday$pendingCameraEntityId
+                + " player=" + describe(minecraft.player));
+        }
     }
 
     private static String describe(Entity entity) {
