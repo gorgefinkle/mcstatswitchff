@@ -490,8 +490,7 @@ assert 'data merge entity {bat_selector} {{NoAI:0b}}' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
 assert 'data merge entity {creeper_selector} {{Fuse:1200s}}' in control_test
 assert 'not explosion timing' in control_test
-assert 'data merge entity {creeper_selector} {{Fuse:1200s}}' in control_test
-assert 'not explosion timing' in control_test
+assert 'progress=([0-9.eE+-]+)' in control_test
 assert 'lambda response: "DEBUG creeperDispatchProbe=0.14.42 progress=" in response' in control_test
 assert 'debug-exchange-with-control-probe' in control_test
 assert '"health"' in control_test and '"alive"' in control_test and '"removed"' in control_test
