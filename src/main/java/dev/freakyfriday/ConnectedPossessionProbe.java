@@ -61,7 +61,13 @@ public final class ConnectedPossessionProbe {
     private static double startBodyY;
     private static double startBodyZ;
     private static float accountYawBeforeLook;
+    private static float accountHeadYawBeforeLook;
+    private static float accountBodyYawBeforeLook;
     private static float bodyYawBeforeLook;
+    private static float bodyHeadYawBeforeLook;
+    private static float bodyBodyYawBeforeLook;
+    private static boolean lookRoutingVerified;
+    private static boolean npcAiEnableSent;
     private static boolean movementKeyHeld;
 
     private ConnectedPossessionProbe() {}
@@ -211,7 +217,16 @@ public final class ConnectedPossessionProbe {
                         startBodyX = mob.getX();
                         startBodyY = mob.getY();
                         startBodyZ = mob.getZ();
+                        // Capture all three independent rotation channels only
+                        // after the camera has changed. Mouse-look must rotate
+                        // the possessed Mob without rotating the off-camera
+                        // authenticated LocalPlayer or its head/body.
+                        accountYawBeforeLook = account.getYRot();
+                        accountHeadYawBeforeLook = account.getYHeadRot();
+                        accountBodyYawBeforeLook = account.getYBodyRot();
                         bodyYawBeforeLook = mob.getYRot();
+                        bodyHeadYawBeforeLook = mob.getYHeadRot();
+                        bodyBodyYawBeforeLook = mob.getYBodyRot();
 
                         boolean accountStillInClientLevel =
                             minecraft.level.getEntity(account.getId()) == account;
@@ -261,22 +276,19 @@ public final class ConnectedPossessionProbe {
                             + "; surrogateCount=" + surrogateBodies.size()
                             + "; distinctSurrogateUUID=true; distinctSurrogateEntityId=true.");
 
-                        // The Zombie AI was held off only to prevent it attacking
-                        // the account before selection. Now that its mind is on
-                        // the displaced Player surrogate, enable it so it can
-                        // pursue the passive Villager fixture independently of
-                        // the player's input driving the physical Zombie body.
-                        account.connection.sendCommand(
-                            "data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}");
-
                         // Call the exact LocalPlayer.turn path used by mouse
                         // input. ClientEntityTurnCameraMixin must redirect it
-                        // to the camera Mob without changing the account yaw.
+                        // to the camera Mob without changing any rotation channel
+                        // on the off-camera account.
                         account.turn(18.0D, 0.0D);
                         float accountYawAfterLook = account.getYRot();
+                        float accountHeadYawAfterLook = account.getYHeadRot();
+                        float accountBodyYawAfterLook = account.getYBodyRot();
                         float bodyYawAfterLook = mob.getYRot();
-                        if (Math.abs(accountYawAfterLook - accountYawBeforeLook) > 0.01F) {
-                            fail(minecraft, "Mouse-look routing changed the LocalPlayer/account yaw.");
+                        if (Math.abs(accountYawAfterLook - accountYawBeforeLook) > 0.01F
+                                || Math.abs(accountHeadYawAfterLook - accountHeadYawBeforeLook) > 0.01F
+                                || Math.abs(accountBodyYawAfterLook - accountBodyYawBeforeLook) > 0.01F) {
+                            fail(minecraft, "Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.");
                             return;
                         }
                         if (Math.abs(bodyYawAfterLook - bodyYawBeforeLook) < 0.1F) {
@@ -335,7 +347,39 @@ public final class ConnectedPossessionProbe {
                     if (attackTarget.getHealth() < attackTargetHealthBefore - 0.01F)
                         attackDamageObserved = true;
 
-                    if (possessionInventorySwitched && attackDamageObserved) {
+                    // Wait for the server's head/body rotation updates as well
+                    // as the immediate camera yaw change. The displaced NPC AI
+                    // remains disabled until this check completes, so its own
+                    // look behavior cannot mask a failed player-look route.
+                    if (!lookRoutingVerified && actionVerificationTicks >= 5) {
+                        float accountHeadYawNow = account.getYHeadRot();
+                        float accountBodyYawNow = account.getYBodyRot();
+                        float mobHeadYawNow = possessedBody.getYHeadRot();
+                        float mobBodyYawNow = possessedBody.getYBodyRot();
+                        if (Math.abs(accountHeadYawNow - accountHeadYawBeforeLook) > 0.01F
+                                || Math.abs(accountBodyYawNow - accountBodyYawBeforeLook) > 0.01F) {
+                            fail(minecraft, "Server/client look synchronization rotated the off-camera account head/body.");
+                            return;
+                        }
+                        if (Math.abs(mobHeadYawNow - bodyHeadYawBeforeLook) > 0.1F
+                                && Math.abs(mobBodyYawNow - bodyBodyYawBeforeLook) > 0.1F) {
+                            lookRoutingVerified = true;
+                            log("PASS look routing: Mob yaw/head/body rotated; account yaw/head/body remained isolated. "
+                                + "mob=" + possessedBody.getYRot() + "/" + mobHeadYawNow + "/" + mobBodyYawNow
+                                + " account=" + account.getYRot() + "/" + accountHeadYawNow + "/" + accountBodyYawNow);
+                        }
+                    }
+                    if (lookRoutingVerified && !npcAiEnableSent) {
+                        // Enable the displaced NPC mind only after look routing
+                        // is verified, so its own look controller cannot create
+                        // a false positive for the player's camera input.
+                        account.connection.sendCommand(
+                            "data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}");
+                        npcAiEnableSent = true;
+                    }
+
+                    if (possessionInventorySwitched && attackDamageObserved
+                            && lookRoutingVerified && npcAiEnableSent) {
                         minecraft.options.keyUp.setDown(true);
                         movementKeyHeld = true;
                         drivingTicks = 0;
@@ -347,9 +391,15 @@ public final class ConnectedPossessionProbe {
                     } else if (actionVerificationTicks > 40) {
                         fail(minecraft, "Possessed body actions did not complete: inventorySwitched="
                             + possessionInventorySwitched + " attackDamageObserved=" + attackDamageObserved
+                            + " lookRoutingVerified=" + lookRoutingVerified
+                            + " npcAiEnableSent=" + npcAiEnableSent
                             + " targetHealth=" + (attackTarget == null ? "missing" : attackTarget.getHealth())
                             + " targetHealthBefore=" + attackTargetHealthBefore
-                            + " bookStillVisible=" + bookVisibleInAccountInventory);
+                            + " bookStillVisible=" + bookVisibleInAccountInventory
+                            + " mobYawHeadBody=" + possessedBody.getYRot() + "/"
+                                + possessedBody.getYHeadRot() + "/" + possessedBody.getYBodyRot()
+                            + " accountYawHeadBody=" + account.getYRot() + "/"
+                                + account.getYHeadRot() + "/" + account.getYBodyRot());
                     }
                 }
                 case DRIVING_MOB -> {
