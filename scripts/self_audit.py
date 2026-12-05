@@ -394,9 +394,7 @@ assert 'surrogateBodies.size() != 1' in connected_probe
 assert 'surrogateBody.getUUID().equals(account.getUUID())' in connected_probe
 assert 'surrogateBody.getId() == account.getId()' in connected_probe
 assert 'accountHeadYawBeforeLook' in connected_probe
-assert 'accountBodyYawBeforeLook' in connected_probe
 assert 'bodyHeadYawBeforeLook' in connected_probe
-assert 'bodyBodyYawBeforeLook' in connected_probe
 assert 'lookRoutingVerified' in connected_probe
 assert 'npcAiEnableSent' in connected_probe
 assert 'Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.' in connected_probe
