@@ -183,7 +183,7 @@ assert 'expected_brain_target = "BlockPos{x=12,y=80,z=17}"' in server_test
 assert 'def wait_for_grounded_pair(' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
-assert 'brain_target_after in (expected_brain_target, "empty")' in server_test
+assert 'brain_target_after not in (expected_brain_target, "empty")' in server_test
 assert 'brain_target_after == "empty" and brain_distance_after > 1.5' in server_test
 assert 'brain_target_after == expected_brain_target' in server_test
 assert 'BlockPos target = new BlockPos(12, 80, 17)' in commands_source
