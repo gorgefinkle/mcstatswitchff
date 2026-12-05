@@ -91,6 +91,14 @@ assert 'addEntity id=' in client_camera_probe
 possession_state_source = (root/'src/main/java/dev/freakyfriday/mind/PlayerPossessionState.java').read_text()
 assert possession_state_source.index('level.addNewPlayer(surrogate)') < possession_state_source.index('refreshCameraChunkTracking(surrogate);') < possession_state_source.index('account.setCamera(npcBody);')
 assert 'ClientboundSetCameraPacketAccessor' in mixin_config['client']
+client_camera_probe = (root/'src/main/java/dev/freakyfriday/mixin/ClientSetCameraPacketProbeMixin.java').read_text()
+assert '@Inject(method = "handleAddEntity", at = @At("TAIL"))' in client_camera_probe
+assert '@Inject(method = "handleSetCamera", at = @At("TAIL"))' in client_camera_probe
+assert 'freakyfriday$pendingCameraEntityId = cameraId' in client_camera_probe
+assert 'packet.getId() == freakyfriday$pendingCameraEntityId' in client_camera_probe
+assert 'minecraft.setCameraEntity(added)' in client_camera_probe
+assert 'cameraDeferredResolved' in client_camera_probe
+assert 'packet.getEntityIds().contains(freakyfriday$pendingCameraEntityId)' in client_camera_probe
 camera_packet_accessor = (root/'src/main/java/dev/freakyfriday/mixin/ClientboundSetCameraPacketAccessor.java').read_text()
 assert '@Mixin(ClientboundSetCameraPacket.class)' in camera_packet_accessor
 assert '@Accessor("cameraId")' in camera_packet_accessor
