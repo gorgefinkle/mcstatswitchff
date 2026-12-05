@@ -293,8 +293,9 @@ public final class ConnectedPossessionProbe {
                         List<Mob> attackTargets = minecraft.level.getEntitiesOfClass(
                             Mob.class, mob.getBoundingBox().inflate(5.0D),
                             candidate -> candidate != mob
-                                && Math.abs(candidate.getX() - 2.0D) < 0.5D
-                                && Math.abs(candidate.getZ() - 1.4D) < 0.5D);
+                                && candidate.getType() == net.minecraft.world.entity.EntityType.COW
+                                && Math.abs(candidate.getX() - 2.5D) < 0.75D
+                                && Math.abs(candidate.getZ() - 1.5D) < 0.75D);
                         if (attackTargets.isEmpty()) {
                             fail(minecraft, "Connected test could not find its synchronized Cow attack target.");
                             return;
