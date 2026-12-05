@@ -103,8 +103,19 @@ public class MoveControl {
 }
 ''',
 'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation;
-public class PathNavigation {public void tick(){} public void stop(){}public boolean isInProgress(){return false;}}
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.pathfinder.Path;
+public class PathNavigation {
+ public void tick(){} public void stop(){}
+ public boolean isInProgress(){return false;}
+ public Path createPath(BlockPos target,int accuracy){return null;}
+}
 ''',
+'net/minecraft/world/level/pathfinder/Path.java':'''package net.minecraft.world.level.pathfinder;
+public class Path {
+ public boolean canReach(){return true;}
+ public int getNodeCount(){return 1;}
+}''',
 'dev/freakyfriday/mind/DebugPlayerPossession.java':'''package dev.freakyfriday.mind;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.goal.GoalSelector;
@@ -261,6 +272,7 @@ public class Mob extends LivingEntity {
  public Mob(String name,ServerLevel l){super(name,l);}
  public MoveControl getMoveControl(){return moveControl;}
  public PathNavigation getNavigation(){return navigation;}
+ public boolean isNoAi(){return false;}
 private LivingEntity target;
  public LivingEntity getTarget(){return target;}
  public void setTarget(LivingEntity target){this.target=target;}
