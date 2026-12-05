@@ -719,10 +719,6 @@ farmer_data = command(
 )
 if "Modified entity data" not in farmer_data and "No changes" not in farmer_data:
     raise SystemExit(f"Could not configure fresh swap-test Farmer: {farmer_data!r}")
-for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
-    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b}}")
-    if "Modified entity data" not in response and "No changes" not in response:
-        raise SystemExit(f"Could not enable fresh swap-test Mob {tag}: {response!r}")
 command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
@@ -759,6 +755,11 @@ command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
+villager_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in villager_enable_response and "No changes" not in villager_enable_response:
+    raise SystemExit(f"Could not enable exchanged Villager Brain controller: {villager_enable_response!r}")
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -766,6 +767,11 @@ assert_move_target_sink_cooldowns_zero(brain_seed_response, "initial exchange Br
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in brain_seed_response
         or "workActive=true" not in brain_seed_response):
     raise SystemExit(f"Villager native WORK Brain could not be activated after exchange: {brain_seed_response!r}")
+zombie_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in zombie_enable_response and "No changes" not in zombie_enable_response:
+    raise SystemExit(f"Could not enable exchanged Zombie Goal controller: {zombie_enable_response!r}")
 swapped_before = ai_pair_sample()
 swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
 assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body", reciprocal_swap=True)
@@ -838,6 +844,12 @@ if brain_distance_after > brain_distance_before - 0.15:
 
 exchange_and_assert_controls_cleared(
     "Villager/Zombie reversal", require_brain_cleanup=True)
+# Freeze both controllers immediately after reversal. The restored Villager
+# Brain is re-seeded only after the physical bodies are positioned and grounded.
+for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
+    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:1b}}")
+    if "Modified entity data" not in response and "No changes" not in response:
+        raise SystemExit(f"Could not freeze reversed Mob {tag}: {response!r}")
 # After reversal the Zombie is once again a separate hostile near the
 # restored Villager body. Move it beyond the Villager sensor radius so this
 # WORK-activity assertion tests the restored Brain, not legitimate panic.
@@ -855,6 +867,11 @@ if "path=canReach=true" not in direct_reversed_villager_path_response:
         "Restored Villager physical body cannot directly path to its Farmer job site: "
         f"{direct_reversed_villager_path_response!r}"
     )
+reverse_villager_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in reverse_villager_enable_response and "No changes" not in reverse_villager_enable_response:
+    raise SystemExit(f"Could not enable restored Villager Brain controller: {reverse_villager_enable_response!r}")
 reverse_brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -868,6 +885,11 @@ command_until(
     f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
     lambda response: "DEBUG forward movement goal installed" in response
 )
+reverse_zombie_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in reverse_zombie_enable_response and "No changes" not in reverse_zombie_enable_response:
+    raise SystemExit(f"Could not enable reversed Zombie Goal controller: {reverse_zombie_enable_response!r}")
 reverse_before = ai_pair_sample()
 reverse_after = ai_pair_after_ticks(reverse_before, "native minds after reversal")
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
