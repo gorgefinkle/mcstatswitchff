@@ -399,7 +399,7 @@ assert 'lookRoutingVerified' in connected_probe
 assert 'float accountYawNow = account.getYRot();' in connected_probe
 assert 'npcAiEnableSent' in connected_probe
 assert 'Mouse-look routing changed the off-camera LocalPlayer yaw/head/body rotation.' in connected_probe
-assert 'PASS look routing: Mob yaw/head/body rotated' in connected_probe
+assert 'PASS look routing: Mob yaw/head rotated; account yaw/head remained isolated.' in connected_probe
 
 assert 'account.setYRot(body.getYRot())' not in (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').read_text()
 assert '@WrapMethod(method = "sendPosition")' in (root/'src/main/java/dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.java').read_text()
