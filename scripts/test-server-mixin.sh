@@ -203,7 +203,7 @@ progress_command = f"freakyfriday debug-creeper-progress {creeper_selector}"
 import re
 
 def sample(response):
-    progress_match = re.search(r"DEBUG creeperDispatchProbe=0\.14\.42 progress=([0-9.]+)", response)
+    progress_match = re.search(r"DEBUG creeperDispatchProbe=0\.14\.42 progress=([0-9.eE+-]+)", response)
     mind_match = re.search(r"mind=([0-9a-f-]+)", response)
     entity_match = re.search(r"entityTicks=([0-9]+)", response)
     native_match = re.search(r"nativeTicks=([0-9]+)", response)
