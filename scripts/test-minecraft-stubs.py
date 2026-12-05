@@ -803,6 +803,7 @@ public class Mob extends LivingEntity implements LivingEntityTickInvoker {
  public LookControl getLookControl(){return look;}public JumpControl getJumpControl(){return jump;}public Sensing getSensing(){return sensing;}
  public void setZza(float v){zza=v;}public void setXxa(float v){xxa=v;}public void setYya(float v){yya=v;}public void setSpeed(float v){speed=v;setZza(v);}
  public float getZza(){return zza;}public float getXxa(){return xxa;}public float getSpeed(){return speed;}
+  public boolean isNoAi(){return false;}
  private LivingEntity target;
  public LivingEntity getTarget(){return target;}
  public void setTarget(LivingEntity target){this.target=target;}
@@ -821,7 +822,14 @@ public class GoalSelector {
  public void tick(){} public void tickRunningGoals(boolean tickAll){}
 }
 ''',
-'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class PathNavigation { public void tick(){} public void stop(){} public boolean isInProgress(){return false;} }
+'net/minecraft/world/entity/ai/navigation/PathNavigation.java':'''package net.minecraft.world.entity.ai.navigation;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.pathfinder.Path;
+public class PathNavigation {
+ public void tick(){} public void stop(){}
+ public boolean isInProgress(){return false;}
+ public Path createPath(BlockPos target,int accuracy){return null;}
+}
 ''',
 'net/minecraft/world/entity/ai/navigation/FlyingPathNavigation.java':'''package net.minecraft.world.entity.ai.navigation; public class FlyingPathNavigation extends PathNavigation {}
 ''',
