@@ -764,6 +764,10 @@ if villager_body_delta < 0.25:
     raise SystemExit(f"Zombie mind failed to move the receiving Villager body east: {villager_body_delta:.3f}")
 assert_facing_east(swapped_after[0], "Villager body under Zombie mind")
 assert_native_control_facing(swapped_after[1], "Zombie mind controlling Villager body", ai_test_zombie_selector)
+# The Zombie mind's forward test Goal has already proved the reciprocal
+# movement half. Remove it before the native Farmer Brain path test so its
+# ongoing motion does not prevent the physical pair from settling.
+command(f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}")
 # The reciprocal side is not a synthetic Goal. The Villager mind's actual
 # Brain WALK_TARGET memory must drive the physical Zombie body toward the
 # target, while the Zombie mind independently drives the Villager body.
@@ -846,6 +850,12 @@ assert_move_target_sink_cooldowns_zero(reverse_brain_seed_response, "reversed Br
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in reverse_brain_seed_response
         or "workActive=true" not in reverse_brain_seed_response):
     raise SystemExit(f"Villager WORK Brain could not be restored after reversal: {reverse_brain_seed_response!r}")
+# Reinstall the previously verified Zombie Goal only after the restored
+# Villager Brain's path target has been seeded and the body pair is settled.
+command_until(
+    f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
+    lambda response: "DEBUG forward movement goal installed" in response
+)
 reverse_before = ai_pair_sample()
 reverse_after = ai_pair_after_ticks(reverse_before, "native minds after reversal")
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
