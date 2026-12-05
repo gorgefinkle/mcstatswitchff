@@ -144,10 +144,10 @@ def command_until(value, predicate, attempts=40, interval=0.25):
     )
 
 command("forceload add -16 0 32 0")
-command("fill -16 79 -16 32 79 16 minecraft:stone")
+command("fill -16 79 -16 64 79 16 minecraft:stone")
 # Clear five full blocks of headroom so this fixture never inherits random
 # terrain/building collision from the generated spawn chunks.
-command("fill -16 80 -16 32 84 16 minecraft:air")
+command("fill -16 80 -16 64 84 16 minecraft:air")
 command("time set midnight")
 command('summon minecraft:zombie 0 80 0 {Tags:["ff_creeper_probe_zombie"]}')
 command('summon minecraft:creeper 3 80 0 {Tags:["ff_creeper_probe_creeper"]}')
@@ -160,8 +160,8 @@ bat_tag_response = command(
 )
 if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not in bat_tag_response:
     raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
-command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
-command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
+command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b,Invulnerable:1b}')
+command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b,Invulnerable:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
 
 zombie_selector = "@e[type=minecraft:zombie,tag=ff_creeper_probe_zombie,limit=1]"
@@ -186,7 +186,7 @@ for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
 # have been removed. This leaves the Villager Brain available for testing but
 # prevents a startup Zombie target from attacking the Villager during setup.
 for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
-    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b}}")
+    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b,Invulnerable:1b}}")
     if "Modified entity data" not in response and "No changes" not in response:
         raise SystemExit(f"Could not re-enable isolated test Mob {tag}: {response!r}")
 
@@ -632,7 +632,7 @@ print(
 # keeps the exchange test's native behavior state pristine.
 command(f"kill {ai_test_zombie_selector}")
 command(f"kill {ai_test_villager_selector}")
-command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b}')
+command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b,Invulnerable:1b}')
 command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b}')
 time.sleep(0.25)
 for selector in (ai_test_zombie_selector, ai_test_villager_selector):
