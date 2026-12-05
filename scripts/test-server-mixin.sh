@@ -734,6 +734,14 @@ exchange_and_assert_controls_cleared(
 # of the Zombie body's direct path to the WORK target so two reciprocal bodies
 # do not occupy the same narrow navigation corridor during path creation.
 command(f"tp {ai_test_villager_selector} 18 80 12")
+# Pause the verified Zombie Goal while both bodies settle. Its continued
+# eastward movement would make a stationary-ground sample impossible and
+# could push the Villager body into the Farmer Brain's path lane.
+pause_zombie_goal = command(
+    f"freakyfriday debug-remove-forward-goal {ai_test_zombie_selector}"
+)
+if "DEBUG forward movement goal removed" not in pause_zombie_goal:
+    raise SystemExit(f"Could not pause Zombie movement probe before Brain path setup: {pause_zombie_goal!r}")
 # The new physical Zombie can still be settling after the exchange. Native
 # path creation while it is airborne can return null and make MoveToTargetSink
 # erase WALK_TARGET. Wait until both physical bodies are grounded before asking
@@ -747,6 +755,10 @@ if "path=canReach=true" not in direct_swapped_zombie_path_response:
         "Swapped Zombie physical body cannot directly path to the Farmer job site: "
         f"{direct_swapped_zombie_path_response!r}"
     )
+command_until(
+    f"freakyfriday debug-add-forward-goal {ai_test_zombie_selector}",
+    lambda response: "DEBUG forward movement goal installed" in response
+)
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
