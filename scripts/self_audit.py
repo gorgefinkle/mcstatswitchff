@@ -418,6 +418,9 @@ assert 'data merge entity @e[tag=ff_player_test,limit=1] {NoAI:0b}' in connected
 assert 'candidate.getType() == net.minecraft.world.entity.EntityType.COW' in connected_probe
 assert 'Math.abs(candidate.getX() - 2.5D) < 0.75D' in connected_probe
 assert 'Math.abs(candidate.getZ() - 1.5D) < 0.75D' in connected_probe
+assert 'attackTargetWaitTicks > 40' in connected_probe
+assert 'nearbyMobSnapshot(minecraft, mob)' in connected_probe
+assert 'if (possessedBody == null)' in connected_probe
 assert 'minecraft.gameMode.interact' in connected_probe
 assert 'minecraft.gameMode.attack' in connected_probe
 assert 'possessionInventorySwitched' in connected_probe
