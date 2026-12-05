@@ -169,7 +169,7 @@ creeper_selector = "@e[type=minecraft:creeper,tag=ff_creeper_probe_creeper,limit
 bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"
 ai_test_zombie_selector = "@e[type=minecraft:zombie,tag=ff_ai_test_zombie,limit=1]"
 ai_test_villager_selector = "@e[type=minecraft:villager,tag=ff_ai_test_villager,limit=1]"
-brain_target_x, brain_target_z = 12.0, 15.0
+brain_target_x, brain_target_z = 12.0, 17.0
 
 # The reciprocal test pair must not attack or kill one another during the
 # Creeper baseline period. Clear only their native GoalSelectors immediately;
@@ -717,7 +717,7 @@ brain_distance_before = ((swapped_before[1]["x"] - brain_target_x) ** 2
                          + (swapped_before[1]["z"] - brain_target_z) ** 2) ** 0.5
 brain_distance_after = ((swapped_after[1]["x"] - brain_target_x) ** 2
                         + (swapped_after[1]["z"] - brain_target_z) ** 2) ** 0.5
-expected_brain_target = "BlockPos{x=12,y=80,z=15}"
+expected_brain_target = "BlockPos{x=12,y=80,z=17}"
 if swapped_after[0]["brainWalkTargetBlock"] != expected_brain_target:
     raise SystemExit(
         "Villager WORK Brain did not select/preserve its composter job-site target while exchanged: "
