@@ -25,28 +25,26 @@ abstract class ServerPlayerSurrogateInventoryMixin {
     private void freakyfriday$suppressSurrogateInventoryBroadcast(AbstractContainerMenu menu) {
         ServerPlayer player = (ServerPlayer) (Object) this;
         boolean trace = Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace");
-        if (PlayerPossessionState.isSurrogate(player)) {
+        if (PlayerPossessionState.isActive(player)) {
             if (trace) {
-                System.out.println("[FFINV-TICK] suppress surrogate entity=" + player.getId()
+                String endpoint = PlayerPossessionState.isSurrogate(player) ? "surrogate" : "account";
+                System.out.println("[FFINV-TICK] suppress active-possession endpoint=" + endpoint
+                    + " entity=" + player.getId()
                     + " uuid=" + player.getUUID()
+                    + " inventorySlot0=" + player.getInventory().getItem(0)
                     + " mainHand=" + player.getMainHandItem()
                     + " menuSlot36=" + (menu.slots.size() > 36 ? menu.getSlot(36).getItem() : "missing")
+                    + " menuIsInventory=" + (menu == player.inventoryMenu)
                     + " connectionPlayer=" + (player.connection == null ? "null"
                         : player.connection.player.getUUID()));
             }
+            // The account menu is a projection of the controlled Mob inventory,
+            // not either ServerPlayer endpoint's retained native inventory.
+            // Its contents are sent explicitly by BodyInventoryRegistry after
+            // possession setup and every routed inventory action. Suppressing
+            // both automatic ticks prevents the account and surrogate menus
+            // from racing those authoritative projection packets.
             return;
-        }
-        if (trace && PlayerPossessionState.isActive(player)) {
-            Mob body = PlayerPossessionState.npcBodyForPlayer(player);
-            System.out.println("[FFINV-TICK] account broadcast entity=" + player.getId()
-                + " uuid=" + player.getUUID()
-                + " mainHand=" + player.getMainHandItem()
-                + " menuSlot36=" + (menu.slots.size() > 36 ? menu.getSlot(36).getItem() : "missing")
-                + " menuIsInventory=" + (menu == player.inventoryMenu)
-                + " mobMainHand=" + (body == null ? "missing"
-                    : body.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND))
-                + " connectionPlayer=" + (player.connection == null ? "null"
-                    : player.connection.player.getUUID()));
         }
         menu.broadcastChanges();
     }
