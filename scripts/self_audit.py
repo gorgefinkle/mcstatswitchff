@@ -250,6 +250,7 @@ assert 'data merge entity @e[tag=ff_ai_test_zombie,limit=1] {NoAI:0b' not in ser
 assert 'path=canReach=true' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
+assert 'reverse_before, "native minds after reversal", minimum_ticks=8' in server_test
 assert 'brain_target_after not in (expected_brain_target, "empty")' in server_test
 assert 'brain_target_after == "empty" and brain_distance_after > 1.5' in server_test
 assert 'brain_target_after == expected_brain_target' in server_test
