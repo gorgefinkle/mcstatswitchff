@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(ServerPlayer.class)
 abstract class ServerPlayerSurrogateInventoryMixin {
     @Redirect(
-        method = "tick",
+        method = {"tick", "take", "openItemGui"},
         at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/inventory/AbstractContainerMenu;broadcastChanges()V")
     )
