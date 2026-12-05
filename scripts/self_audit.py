@@ -64,6 +64,8 @@ assert "PlayerPossessionHarness" in (root/'scripts/test-minecraft-stubs.py').rea
 assert 'Commands.literal("end")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-prime-creeper")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-creeper-progress")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'Commands.literal("debug-ground-ai-test")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'requires a non-air support block directly below the Mob' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'PlayerPossessionState.end(player)' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'ClientEntityTurnCameraMixin' in mixin_config['client'], 'client mouse-look bridge not registered'
 assert (root/'src/main/java/dev/freakyfriday/mind/ClientPossessionLookRouter.java').exists()
@@ -212,6 +214,8 @@ initial_zombie_enable_index = server_test.index('zombie_enable_response = comman
 brain_seed_index = server_test.index('brain_seed_response = command(', initial_zombie_enable_index)
 assert pause_goal_index < settle_index < direct_path_index < resume_goal_index < initial_villager_enable_index < initial_zombie_enable_index < brain_seed_index
 assert 'zombie_physics_enable_response' not in server_test
+initial_ground_index = server_test.index('debug-ground-ai-test {selector}', pause_goal_index)
+assert pause_goal_index < initial_ground_index < settle_index
 assert 'and "Nothing changed" not in zombie_enable_response' in server_test
 reverse_start = server_test.index('exchange_and_assert_controls_cleared(\n    "Villager/Zombie reversal"')
 reverse_freeze_index = server_test.index('reverse_villager_pause_response = command(', reverse_start)
@@ -223,6 +227,8 @@ reverse_goal_index = server_test.index('debug-add-forward-goal {ai_test_zombie_s
 reverse_zombie_enable_index = server_test.index('reverse_zombie_enable_response = command(', reverse_goal_index)
 assert reverse_freeze_index < reverse_zombie_freeze_index < reverse_settle_index < reverse_villager_enable_index < reverse_seed_index < reverse_goal_index < reverse_zombie_enable_index
 assert 'reverse_zombie_physics_response' not in server_test
+reverse_ground_index = server_test.index('debug-ground-ai-test {selector}', reverse_zombie_freeze_index)
+assert reverse_zombie_freeze_index < reverse_ground_index < reverse_settle_index
 assert 'and "Nothing changed" not in reverse_villager_pause_response' in server_test
 assert 'and "Nothing changed" not in reverse_zombie_pause_response' in server_test
 assert 'wait_for_grounded_pair("native Zombie path control before exchange")' in server_test
@@ -474,6 +480,8 @@ assert 'if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not i
 assert 'bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"' in control_test
 assert 'data merge entity {bat_selector} {{NoAI:0b}}' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
+assert 'data merge entity {creeper_selector} {Fuse:1200s}' in control_test
+assert 'not explosion timing' in control_test
 assert 'data merge entity {creeper_selector} {Fuse:1200s}' in control_test
 assert 'not explosion timing' in control_test
 assert 'lambda response: "DEBUG creeperDispatchProbe=0.14.42 progress=" in response' in control_test
