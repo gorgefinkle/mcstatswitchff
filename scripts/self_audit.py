@@ -674,6 +674,11 @@ assert 'player.zza = (float) (npcMindZza / npcIntentLength)' in ai_bridge
 assert 'original.call(physicalBody)' in ai_bridge
 
 assert 'originalNpcNoGravity' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+debug_player_source = (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
+debug_stop_source = debug_player_source[debug_player_source.index('public static String stop()'):debug_player_source.index('private static double verifyChickenTemptationDrivesZombie')]
+assert 'account.connection.player == account' in debug_stop_source
+assert 'player.connection.player' not in debug_stop_source
+assert 'account.connection.disconnect' in debug_stop_source
 assert 'LAST_CONTROLLER_MOVEMENT_ATTRIBUTE' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 assert 'LAST_PLAYER_MOVEMENT_ATTRIBUTE' in (root/'src/main/java/dev/freakyfriday/mind/DebugPlayerPossession.java').read_text()
 
