@@ -215,7 +215,7 @@ public final class ConnectedPossessionProbe {
                         startBodyX = mob.getX();
                         startBodyY = mob.getY();
                         startBodyZ = mob.getZ();
-                        // Capture all three independent rotation channels only
+                        // Capture both independent rotation channels only
                         // after the camera has changed. Mouse-look must rotate
                         // the possessed Mob without rotating the off-camera
                         // authenticated LocalPlayer or its head/body.
@@ -346,9 +346,11 @@ public final class ConnectedPossessionProbe {
                     // remains disabled until this check completes, so its own
                     // look behavior cannot mask a failed player-look route.
                     if (!lookRoutingVerified && actionVerificationTicks >= 5) {
+                        float accountYawNow = account.getYRot();
                         float accountHeadYawNow = account.getYHeadRot();
                         float mobHeadYawNow = possessedBody.getYHeadRot();
-                        if (Math.abs(accountHeadYawNow - accountHeadYawBeforeLook) > 0.01F) {
+                        if (Math.abs(accountYawNow - accountYawBeforeLook) > 0.01F
+                                || Math.abs(accountHeadYawNow - accountHeadYawBeforeLook) > 0.01F) {
                             fail(minecraft, "Server/client look synchronization rotated the off-camera account head/body.");
                             return;
                         }
@@ -356,7 +358,7 @@ public final class ConnectedPossessionProbe {
                             lookRoutingVerified = true;
                             log("PASS look routing: Mob yaw/head rotated; account yaw/head remained isolated. "
                                 + "mob=" + possessedBody.getYRot() + "/" + mobHeadYawNow
-                                + " account=" + account.getYRot() + "/" + accountHeadYawNow);
+                                + " account=" + accountYawNow + "/" + accountHeadYawNow);
                         }
                     }
                     if (lookRoutingVerified && !npcAiEnableSent) {
