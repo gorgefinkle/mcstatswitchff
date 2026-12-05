@@ -182,13 +182,9 @@ for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
     if "DEBUG cleared both native goal selectors" not in response:
         raise SystemExit(f"Could not isolate reciprocal Mob test pair: {response!r}")
 
-# Re-enable the isolated test Mobs only after their autonomous GoalSelectors
-# have been removed. This leaves the Villager Brain available for testing but
-# prevents a startup Zombie target from attacking the Villager during setup.
-for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
-    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b,Invulnerable:1b}}")
-    if "Modified entity data" not in response and "No changes" not in response:
-        raise SystemExit(f"Could not re-enable isolated test Mob {tag}: {response!r}")
+# Keep this first pair frozen through the Creeper probe and direct path
+# control. PathNavigation.createPath does not require AI ticks; the native
+# Villager Brain is enabled only after its deterministic WORK target is seeded.
 
 # The freshly summoned mobs can take a server tick to become selector-visible.
 # Retry only discovery/registration responses; any other command failure stays
@@ -670,6 +666,10 @@ assert_move_target_sink_cooldowns_zero(native_brain_seed_response, "native Brain
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in native_brain_seed_response
         or "workActive=true" not in native_brain_seed_response):
     raise SystemExit(f"Could not activate native baseline Villager WORK Brain: {native_brain_seed_response!r}")
+for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
+    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:0b,Invulnerable:1b}}")
+    if "Modified entity data" not in response and "No changes" not in response:
+        raise SystemExit(f"Could not enable native Brain baseline Mob {tag}: {response!r}")
 native_brain_before = ai_pair_sample()
 native_brain_after = ai_pair_after_ticks(
     native_brain_before, "native Villager WORK Brain baseline")
