@@ -142,6 +142,16 @@ public final class PlayerPossessionState {
             inputStarted = true;
             BodyInventoryRegistry.initialize(npcBody);
             BodyInventoryRegistry.syncToAccount(npcBody, account);
+            if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")) {
+                LOGGER.info("[FFINV] after syncToAccount bodyMainHand={} bodyOffHand={} accountMainHand={} "
+                        + "accountOffHand={} selectedSlot={} slot0={} viewMatchesBody={}",
+                    npcBody.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND),
+                    npcBody.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND),
+                    account.getMainHandItem(), account.getOffhandItem(),
+                    account.getInventory().getSelectedSlot(),
+                    account.getInventory().getItem(0),
+                    BodyInventoryRegistry.accountViewMatchesBody(npcBody, account));
+            }
             LOGGER.info("Freaky Friday camera assignment begin: account={} connectionPlayer={} priorCamera={} target={} targetEntityId={}",
                 account.getUUID(), connection.player == account,
                 account.getCamera() == null ? "null" : account.getCamera().getType() + "/" + account.getCamera().getId(),
