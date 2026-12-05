@@ -70,6 +70,8 @@ assert "PlayerPossessionHarness" in (root/'scripts/test-minecraft-stubs.py').rea
 assert "PlayerPossessionHarness" in (root/'scripts/test-minecraft-stubs.py').read_text()
 assert 'Commands.literal("end")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-prime-creeper")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'creeper.setSwellDir(1)' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
+assert 'swellDir=' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-creeper-progress")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'Commands.literal("debug-ground-ai-test")' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
 assert 'requires a non-air support block directly below the Mob' in (root/'src/main/java/dev/freakyfriday/FFCommands.java').read_text()
