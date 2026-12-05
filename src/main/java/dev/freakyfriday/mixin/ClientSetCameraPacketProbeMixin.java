@@ -61,6 +61,25 @@ abstract class ClientSetCameraPacketProbeMixin {
         }
     }
 
+    @Inject(method = "handleContainerContent", at = @At("TAIL"))
+    private void freakyfriday$traceInventoryContent(
+            net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket packet,
+            CallbackInfo callback) {
+        if (!Boolean.getBoolean("freakyfriday.ci.connectedClientTest") || packet.containerId() != 0) return;
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        net.minecraft.world.entity.player.Inventory inventory = minecraft.player.getInventory();
+        net.minecraft.world.item.ItemStack packetSlot0 = packet.items().isEmpty()
+            ? net.minecraft.world.item.ItemStack.EMPTY : packet.items().get(0);
+        System.out.println("[FreakyFriday ConnectedClientTest] inventoryContent"
+            + " stateId=" + packet.stateId()
+            + " packetSlot0=" + packetSlot0
+            + " localSlot0=" + inventory.getItem(0)
+            + " localMainHand=" + minecraft.player.getMainHandItem()
+            + " localOffHand=" + minecraft.player.getOffhandItem()
+            + " selected=" + inventory.getSelectedSlot());
+    }
+
     @Inject(method = "handleSetCamera", at = @At("TAIL"))
     private void freakyfriday$logCameraPacketResult(
             ClientboundSetCameraPacket packet, CallbackInfo callback) {
