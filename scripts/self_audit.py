@@ -204,10 +204,11 @@ assert 'Reinstall the previously verified Zombie Goal' in server_test
 assert 'command_until(' in server_test[server_test.index('Reinstall the previously verified Zombie Goal'):]
 swap_test_start = server_test.index('Initial Villager/Zombie exchange')
 pause_goal_index = server_test.index('pause_zombie_goal = command(', swap_test_start)
+physics_enable_index = server_test.index('zombie_physics_enable_response = command(', pause_goal_index)
 settle_index = server_test.index('wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")', swap_test_start)
 resume_goal_index = server_test.index('debug-add-forward-goal {ai_test_zombie_selector}', settle_index)
 brain_seed_index = server_test.index('brain_seed_response = command(', settle_index)
-assert pause_goal_index < settle_index < resume_goal_index < brain_seed_index
+assert pause_goal_index < physics_enable_index < settle_index < resume_goal_index < brain_seed_index
 initial_villager_enable_index = server_test.index('villager_enable_response = command(', swap_test_start)
 initial_zombie_enable_index = server_test.index('zombie_enable_response = command(', brain_seed_index)
 assert resume_goal_index < initial_villager_enable_index < brain_seed_index < initial_zombie_enable_index
