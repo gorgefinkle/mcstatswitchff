@@ -284,7 +284,7 @@ public interface EntityTypeTest<B,T extends B> {
   return value -> type.isInstance(value) ? type.cast(value) : null;
  }
 }''',
-'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) {}''',
+'net/minecraft/core/BlockPos.java':'''package net.minecraft.core; public record BlockPos(int x,int y,int z) { public BlockPos below(){return new BlockPos(x,y-1,z);} }''',
 'net/minecraft/core/GlobalPos.java':'''package net.minecraft.core;
 public record GlobalPos(Object dimension, BlockPos pos) {
  public static GlobalPos of(Object dimension, BlockPos pos){return new GlobalPos(dimension,pos);}
