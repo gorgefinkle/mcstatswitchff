@@ -182,7 +182,6 @@ public final class PlayerPossessionState {
                     level.removePlayerImmediately(surrogate, Entity.RemovalReason.UNLOADED_WITH_PLAYER);
                 if (surrogateAdded) {
                     connection.send(new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
-                    surrogate.connection = null;
                 }
 
                 account.restoreFrom(surrogate, true);
@@ -421,7 +420,6 @@ public final class PlayerPossessionState {
         // that temporary PlayerInfo entry before restoring the account entity.
         session.connection().send(
             new ClientboundPlayerInfoRemovePacket(List.of(session.surrogateId())));
-        surrogate.connection = null;
 
         if (account.isRemoved())
             ((EntityRemovalInvoker) (Object) account).freakyfriday$unsetRemoved();
