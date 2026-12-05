@@ -1,11 +1,13 @@
 package dev.freakyfriday.mixin;
 
 import dev.freakyfriday.mind.PlayerPossessionState;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.server.level.ServerEntity;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerPlayerConnection;
+import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,9 +43,12 @@ abstract class ChunkMapTrackedEntitySelfPairingMixin {
         }
 
         if (seenBy.add(viewer.connection)) {
-            // Vanilla's complete player/entity pairing routine: PlayerInfo,
-            // AddEntity, tracked data, attributes, equipment, passengers and
-            // entity-specific pairing packets.
+            // ClientPacketListener.createEntityFromPacket requires PlayerInfo
+            // to exist before it accepts a PLAYER AddEntity packet. Send the
+            // surrogate profile first, then use the real tracked ServerEntity
+            // for the full spawn/metadata/equipment pairing sequence.
+            viewer.connection.send(
+                ClientboundPlayerInfoUpdatePacket.createPlayerInitializing(List.of(viewer)));
             serverEntity.addPairing(viewer);
 
             ServerLevel level = (ServerLevel) entity.level();
