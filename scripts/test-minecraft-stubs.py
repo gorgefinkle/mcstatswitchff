@@ -814,7 +814,7 @@ public class Zombie extends Mob {public Zombie(String name,ServerLevel level){su
 'net/minecraft/world/entity/monster/Creeper.java':'''package net.minecraft.world.entity.monster;
 import net.minecraft.server.level.ServerLevel;import net.minecraft.world.entity.Mob;
 public class Creeper extends Mob {private float swelling; public Creeper(String name,ServerLevel level){super(name,level);}
-public void ignite(){} public float getSwelling(float partialTick){return swelling;}
+public void ignite(){} public boolean isIgnited(){return false;} public void setSwellDir(int direction){} public int getSwellDir(){return 0;} public float getSwelling(float partialTick){return swelling;}
 }
 ''',
 'net/minecraft/world/entity/Mob.java':'''package net.minecraft.world.entity;
