@@ -924,7 +924,13 @@ reverse_zombie_enable_response = command(
 if "Modified entity data" not in reverse_zombie_enable_response and "No changes" not in reverse_zombie_enable_response:
     raise SystemExit(f"Could not enable reversed Zombie Goal controller: {reverse_zombie_enable_response!r}")
 reverse_before = ai_pair_sample()
-reverse_after = ai_pair_after_ticks(reverse_before, "native minds after reversal")
+# Capture the restored controllers while both bodies are still actively
+# navigating. The WORK target is intentionally close, so a full 24-tick
+# window can complete the path and erase the movement-facing vector before
+# the facing assertions run.
+reverse_after = ai_pair_after_ticks(
+    reverse_before, "native minds after reversal", minimum_ticks=8
+)
 assert_ai_phase_counts(reverse_before, reverse_after, "Zombie mind after reversal", reciprocal_swap=False)
 assert_no_upward_impulse(reverse_before, reverse_after, "Zombie mind after reversal")
 villager_reverse_distance_before = (
