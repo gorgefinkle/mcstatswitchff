@@ -101,6 +101,16 @@ for class in \
   net.minecraft.world.entity.ai.control.JumpControl \
   net.minecraft.world.entity.ai.sensing.Sensing \
   net.minecraft.server.level.ServerPlayer \
+  net.minecraft.server.level.ServerEntity \
+  net.minecraft.server.level.ChunkMap \
+  'net.minecraft.server.level.ChunkMap$TrackedEntity' \
+  net.minecraft.server.level.ServerChunkCache \
+  net.minecraft.world.level.entity.PersistentEntitySectionManager \
+  net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket \
+  net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket \
+  net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket \
+  net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket \
+  net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket \
   net.minecraft.world.entity.player.Player \
   net.minecraft.network.protocol.game.ServerboundInteractPacket \
   net.minecraft.server.network.ServerGamePacketListenerImpl \
@@ -142,6 +152,11 @@ grep -q 'private net.minecraft.world.level.pathfinder.Path path;' "$REPORT_DIR/n
 grep -q 'private net.minecraft.core.BlockPos lastTargetPos;' "$REPORT_DIR/net_minecraft_world_entity_ai_behavior_MoveToTargetSink.javap.txt"
 grep -q 'protected final net.minecraft.world.entity.Mob mob;' "$REPORT_DIR/net_minecraft_world_entity_ai_navigation_PathNavigation.javap.txt"
 grep -q 'handleAddEntity(net.minecraft.network.protocol.game.ClientboundAddEntityPacket)' "$REPORT_DIR/net_minecraft_client_multiplayer_ClientPacketListener.javap.txt"
+grep -q 'createEntityFromPacket(net.minecraft.network.protocol.game.ClientboundAddEntityPacket)' "$REPORT_DIR/net_minecraft_client_multiplayer_ClientPacketListener.javap.txt"
+grep -q 'sendPairingData(net.minecraft.server.level.ServerPlayer' "$REPORT_DIR/net_minecraft_server_level_ServerEntity.javap.txt"
+grep -q 'updatePlayer(net.minecraft.server.level.ServerPlayer' "$REPORT_DIR/net_minecraft_server_level_ChunkMap\$TrackedEntity.javap.txt"
+grep -q 'startTracking(net.minecraft.world.entity.Entity' "$REPORT_DIR/net_minecraft_server_level_ChunkMap.javap.txt"
+grep -q 'addNewPlayer(net.minecraft.server.level.ServerPlayer)' "$REPORT_DIR/net_minecraft_server_level_ServerLevel.javap.txt"
 grep -q 'handleSetCamera(net.minecraft.network.protocol.game.ClientboundSetCameraPacket)' "$REPORT_DIR/net_minecraft_client_multiplayer_ClientPacketListener.javap.txt"
 grep -q 'handleInteract(net.minecraft.network.protocol.game.ServerboundInteractPacket)' "$REPORT_DIR/net_minecraft_server_network_ServerGamePacketListenerImpl.javap.txt"
 grep -q 'interactOn(net.minecraft.world.entity.Entity, net.minecraft.world.InteractionHand, net.minecraft.world.phys.Vec3)' "$REPORT_DIR/net_minecraft_world_entity_player_Player.javap.txt"
