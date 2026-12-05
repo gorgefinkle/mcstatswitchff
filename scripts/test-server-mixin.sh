@@ -738,22 +738,11 @@ pause_zombie_goal = command(
 )
 if "DEBUG forward movement goal removed" not in pause_zombie_goal:
     raise SystemExit(f"Could not pause Zombie movement probe before Brain path setup: {pause_zombie_goal!r}")
-# The Zombie's synthetic movement Goal is paused and both native selectors
-# were cleared before exchange. Re-enable only the physical Zombie's normal
-# entity/physics tick so its grounded collision state can settle; it has no
-# remaining autonomous Goal capable of moving it during this setup phase.
-villager_brain_pause_response = command(
-    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:1b}}"
-)
-if ("Modified entity data" not in villager_brain_pause_response
-        and "No changes" not in villager_brain_pause_response
-        and "Nothing changed" not in villager_brain_pause_response):
-    raise SystemExit(f"Could not pause swapped Villager Brain during body settling: {villager_brain_pause_response!r}")
-zombie_physics_enable_response = command(
-    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
-)
-if "Modified entity data" not in zombie_physics_enable_response and "No changes" not in zombie_physics_enable_response:
-    raise SystemExit(f"Could not enable swapped Zombie physical-body physics: {zombie_physics_enable_response!r}")
+# Both physical entities were summoned with NoAI=true and their native
+# GoalSelectors were cleared before exchange. Keep both body-level AI gates
+# closed through grounding and direct path validation; enabling the Zombie
+# body here would also enable the Villager Brain now assigned to it, allowing
+# that Brain to move the body before the path-seeding phase is complete.
 # The new physical Zombie can still be settling after the exchange. Native
 # path creation while it is airborne can return null and make MoveToTargetSink
 # erase WALK_TARGET. Wait until both physical bodies are grounded before asking
@@ -775,7 +764,14 @@ villager_enable_response = command(
     f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:0b}}"
 )
 if "Modified entity data" not in villager_enable_response and "No changes" not in villager_enable_response:
-    raise SystemExit(f"Could not enable exchanged Villager Brain controller: {villager_enable_response!r}")
+    raise SystemExit(f"Could not enable exchanged Villager physical body: {villager_enable_response!r}")
+zombie_enable_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+)
+if ("Modified entity data" not in zombie_enable_response
+        and "No changes" not in zombie_enable_response
+        and "Nothing changed" not in zombie_enable_response):
+    raise SystemExit(f"Could not enable exchanged Zombie physical body: {zombie_enable_response!r}")
 brain_seed_response = command(
     f"freakyfriday debug-seed-villager-brain-walk-target {ai_test_villager_selector}"
 )
@@ -783,13 +779,6 @@ assert_move_target_sink_cooldowns_zero(brain_seed_response, "initial exchange Br
 if ("DEBUG seeded native Villager WORK Brain WALK_TARGET" not in brain_seed_response
         or "workActive=true" not in brain_seed_response):
     raise SystemExit(f"Villager native WORK Brain could not be activated after exchange: {brain_seed_response!r}")
-zombie_enable_response = command(
-    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
-)
-if ("Modified entity data" not in zombie_enable_response
-        and "No changes" not in zombie_enable_response
-        and "Nothing changed" not in zombie_enable_response):
-    raise SystemExit(f"Could not enable exchanged Zombie Goal controller: {zombie_enable_response!r}")
 swapped_before = ai_pair_sample()
 swapped_after = ai_pair_after_ticks(swapped_before, "Zombie mind controlling Villager body")
 assert_ai_phase_counts(swapped_before, swapped_after, "Zombie mind controlling Villager body", reciprocal_swap=True)
