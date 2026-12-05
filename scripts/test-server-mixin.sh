@@ -742,6 +742,11 @@ if "DEBUG forward movement goal removed" not in pause_zombie_goal:
 # were cleared before exchange. Re-enable only the physical Zombie's normal
 # entity/physics tick so its grounded collision state can settle; it has no
 # remaining autonomous Goal capable of moving it during this setup phase.
+villager_brain_pause_response = command(
+    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:1b}}"
+)
+if "Modified entity data" not in villager_brain_pause_response and "No changes" not in villager_brain_pause_response:
+    raise SystemExit(f"Could not pause swapped Villager Brain during body settling: {villager_brain_pause_response!r}")
 zombie_physics_enable_response = command(
     f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
 )
@@ -855,10 +860,16 @@ exchange_and_assert_controls_cleared(
     "Villager/Zombie reversal", require_brain_cleanup=True)
 # Freeze both controllers immediately after reversal. The restored Villager
 # Brain is re-seeded only after the physical bodies are positioned and grounded.
-for tag in ("ff_ai_test_zombie", "ff_ai_test_villager"):
-    response = command(f"data merge entity @e[tag={tag},limit=1] {{NoAI:1b}}")
-    if "Modified entity data" not in response and "No changes" not in response:
-        raise SystemExit(f"Could not freeze reversed Mob {tag}: {response!r}")
+reverse_villager_pause_response = command(
+    f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:1b}}"
+)
+if "Modified entity data" not in reverse_villager_pause_response and "No changes" not in reverse_villager_pause_response:
+    raise SystemExit(f"Could not pause restored Villager Brain during body settling: {reverse_villager_pause_response!r}")
+reverse_zombie_physics_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+)
+if "Modified entity data" not in reverse_zombie_physics_response and "No changes" not in reverse_zombie_physics_response:
+    raise SystemExit(f"Could not enable reversed Zombie physical-body physics: {reverse_zombie_physics_response!r}")
 # After reversal the Zombie is once again a separate hostile near the
 # restored Villager body. Move it beyond the Villager sensor radius so this
 # WORK-activity assertion tests the restored Brain, not legitimate panic.
