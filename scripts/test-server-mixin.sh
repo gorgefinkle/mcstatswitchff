@@ -855,13 +855,17 @@ exchange_and_assert_controls_cleared(
 reverse_villager_pause_response = command(
     f"data merge entity @e[tag=ff_ai_test_villager,limit=1] {{NoAI:1b}}"
 )
-if "Modified entity data" not in reverse_villager_pause_response and "No changes" not in reverse_villager_pause_response:
+if ("Modified entity data" not in reverse_villager_pause_response
+        and "No changes" not in reverse_villager_pause_response
+        and "Nothing changed" not in reverse_villager_pause_response):
     raise SystemExit(f"Could not pause restored Villager Brain during body settling: {reverse_villager_pause_response!r}")
-reverse_zombie_physics_response = command(
-    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:0b}}"
+reverse_zombie_pause_response = command(
+    f"data merge entity @e[tag=ff_ai_test_zombie,limit=1] {{NoAI:1b}}"
 )
-if "Modified entity data" not in reverse_zombie_physics_response and "No changes" not in reverse_zombie_physics_response:
-    raise SystemExit(f"Could not enable reversed Zombie physical-body physics: {reverse_zombie_physics_response!r}")
+if ("Modified entity data" not in reverse_zombie_pause_response
+        and "No changes" not in reverse_zombie_pause_response
+        and "Nothing changed" not in reverse_zombie_pause_response):
+    raise SystemExit(f"Could not pause restored Zombie mind during body settling: {reverse_zombie_pause_response!r}")
 # After reversal the Zombie is once again a separate hostile near the
 # restored Villager body. Move it beyond the Villager sensor radius so this
 # WORK-activity assertion tests the restored Brain, not legitimate panic.
