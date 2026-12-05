@@ -195,6 +195,11 @@ assert 'Villager WORK Brain could not be restored after reversal' in server_test
 assert 'brain_target_x, brain_target_z = 12.0, 17.0' in server_test
 assert 'expected_brain_target = "BlockPos{x=12,y=80,z=17}"' in server_test
 assert 'def wait_for_grounded_pair(' in server_test
+assert 'stable_samples=4' in server_test
+assert 'grounded_streak >= stable_samples' in server_test
+assert 'direct_swapped_zombie_path_response' in server_test
+assert 'direct_reversed_villager_path_response' in server_test
+assert 'path=canReach=true' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
 assert 'brain_target_after not in (expected_brain_target, "empty")' in server_test
