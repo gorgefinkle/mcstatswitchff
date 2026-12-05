@@ -391,7 +391,7 @@ creeper_probe_block=creeper_probe_source.split('Commands.literal("debug-creeper-
 for marker in ('creeperDispatchProbe=0.14.42','controllerDispatches','assignedBodyTicks','lastDispatchResult'):
     assert marker in creeper_probe_block, f'Creeper dispatch diagnostic missing from its live command handler: {marker}'
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
-assert 'fill -16 80 -16 32 84 16 minecraft:air' in control_test
+assert 'fill -16 80 -16 64 84 16 minecraft:air' in control_test
 assert 'summon minecraft:bat 24 80 0 {NoAI:1b}' in control_test
 assert 'time.sleep(0.25)' in control_test
 assert 'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test' in control_test
