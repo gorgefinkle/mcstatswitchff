@@ -216,6 +216,10 @@ native_baseline_index = server_test.index('native_brain_after = ai_pair_after_ti
 direct_path_index = server_test.index('direct_zombie_path_response = command(')
 assert native_baseline_index < first_forward_goal_index
 assert direct_path_index < first_forward_goal_index
+assert 'Keep this first pair frozen through the Creeper probe and direct path' in server_test
+native_seed_index = server_test.index('native_brain_seed_response = command(')
+native_enable_index = server_test.index('NoAI:0b,Invulnerable:1b', native_seed_index)
+assert direct_path_index < native_seed_index < native_enable_index
 assert 'path=canReach=true' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
