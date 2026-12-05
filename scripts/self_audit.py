@@ -558,6 +558,7 @@ assert 'level.addNewPlayer(account)' in possession_source
 assert 'preparePlayerListRemoval' in possession_source
 assert 'surrogate.doTick()' in packet_source
 assert 'PlayerPossessionState.isActive(player)' in inventory_guard
+assert 'method = {"tick", "take", "openItemGui"}' in inventory_guard
 assert 'BodyInventoryRegistry after' in inventory_guard
 assert 'every routed inventory action' in inventory_guard
 assert 'spectator accounts do not route mouse input' in (root/'scripts/test-minecraft-stubs.py').read_text()
