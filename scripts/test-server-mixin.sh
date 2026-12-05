@@ -287,8 +287,10 @@ def assert_one_concrete_mob_tick_per_entity_tick(before, after, label):
 
     if after[0] <= before[0]:
         raise SystemExit(
-            f"{label}: Creeper fuse did not continue progressing; nativeMobTicks={native_ticks}, "
-            f"dispatchTicks={dispatch_ticks}, assignedBody={after[7]} result={after[9]}"
+            f"{label}: Creeper fuse did not continue progressing; "
+            f"progress={before[0]}->{after[0]}, entityTicks={entity_ticks}, worldTicks={world_ticks}, "
+            f"nativeMobTicks={native_ticks}, dispatchTicks={dispatch_ticks}, "
+            f"assignedBody={after[7]} result={after[9]}; before={before!r}; after={after!r}"
         )
 
 def sample_after_world_ticks(before, label, minimum_ticks=5, attempts=80):
