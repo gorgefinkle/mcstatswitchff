@@ -54,6 +54,7 @@ public final class ConnectedPossessionProbe {
     private static double accountStartZ;
     private static float attackTargetHealthBefore;
     private static int actionVerificationTicks;
+    private static int attackTargetWaitTicks;
     private static boolean possessionInventorySwitched;
     private static boolean attackDamageObserved;
     private static boolean originalBookWasPresentBeforeSwap;
@@ -76,6 +77,16 @@ public final class ConnectedPossessionProbe {
 
     private static void log(String text) {
         System.out.println("[FreakyFriday ConnectedClientTest] " + text);
+    }
+
+    private static String nearbyMobSnapshot(Minecraft minecraft, Mob center) {
+        List<Mob> nearby = minecraft.level.getEntitiesOfClass(
+            Mob.class, center.getBoundingBox().inflate(8.0D), candidate -> candidate != center);
+        return nearby.stream().limit(20).map(candidate ->
+            candidate.getType() + "#" + candidate.getId() + "@"
+                + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
+                    candidate.getX(), candidate.getY(), candidate.getZ()))
+            .toList().toString();
     }
 
     private static String waitingSnapshot(Minecraft minecraft, LocalPlayer player, boolean holdingBook) {
@@ -211,7 +222,8 @@ public final class ConnectedPossessionProbe {
                             + " accountLevelEntity=" + (minecraft.level.getEntity(account.getId()) == account));
                     }
                     if (camera instanceof Mob mob && camera != account) {
-                        possessedBody = mob;
+                        if (possessedBody == null) {
+                            possessedBody = mob;
                         startBodyX = mob.getX();
                         startBodyY = mob.getY();
                         startBodyZ = mob.getZ();
@@ -289,7 +301,12 @@ public final class ConnectedPossessionProbe {
                             fail(minecraft, "Mouse-look routing did not rotate the possessed Mob camera.");
                             return;
                         }
+                        }
 
+                        if (mob != possessedBody) {
+                            fail(minecraft, "Camera changed away from the verified possessed Mob before action testing.");
+                            return;
+                        }
                         List<Mob> attackTargets = minecraft.level.getEntitiesOfClass(
                             Mob.class, mob.getBoundingBox().inflate(5.0D),
                             candidate -> candidate != mob
@@ -297,7 +314,16 @@ public final class ConnectedPossessionProbe {
                                 && Math.abs(candidate.getX() - 2.5D) < 0.75D
                                 && Math.abs(candidate.getZ() - 1.5D) < 0.75D);
                         if (attackTargets.isEmpty()) {
-                            fail(minecraft, "Connected test could not find its synchronized Cow attack target.");
+                            attackTargetWaitTicks++;
+                            if (attackTargetWaitTicks == 1 || attackTargetWaitTicks % 10 == 0) {
+                                log("Waiting for synchronized Cow attack target: ticks=" + attackTargetWaitTicks
+                                    + " camera=" + mob.getX() + "," + mob.getY() + "," + mob.getZ()
+                                    + " nearbyMobs=" + nearbyMobSnapshot(minecraft, mob));
+                            }
+                            if (attackTargetWaitTicks > 40) {
+                                fail(minecraft, "Connected test could not find its synchronized Cow attack target "
+                                    + "after 40 client ticks; nearbyMobs=" + nearbyMobSnapshot(minecraft, mob));
+                            }
                             return;
                         }
                         attackTarget = attackTargets.get(0);
