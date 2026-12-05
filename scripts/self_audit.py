@@ -199,6 +199,9 @@ assert 'stable_samples=4' in server_test
 assert 'grounded_streak >= stable_samples' in server_test
 assert 'direct_swapped_zombie_path_response' in server_test
 assert 'direct_reversed_villager_path_response' in server_test
+assert 'wait_for_grounded_pair("native Zombie path control before exchange")' in server_test
+assert 'wait_for_grounded_pair("native Villager Brain baseline before path seed")' in server_test
+assert 'command(f"tp {ai_test_villager_selector} 30 80 8")' in server_test
 assert 'path=canReach=true' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie exchange before Brain path seed")' in server_test
 assert 'wait_for_grounded_pair("Villager/Zombie reversal before Brain path seed")' in server_test
