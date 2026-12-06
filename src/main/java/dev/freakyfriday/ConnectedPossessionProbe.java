@@ -46,6 +46,8 @@ public final class ConnectedPossessionProbe {
     private static java.util.UUID selectedTargetUuid;
     private static Mob attackTarget;
     private static Player displacedPlayerBody;
+    private static Mob npcPursuitTarget;
+    private static double npcPursuitStartDistance;
     private static double displacedStartX;
     private static double displacedStartY;
     private static double displacedStartZ;
@@ -285,6 +287,18 @@ public final class ConnectedPossessionProbe {
                         displacedStartX = surrogateBody.getX();
                         displacedStartY = surrogateBody.getY();
                         displacedStartZ = surrogateBody.getZ();
+                        List<Mob> villagerTargets = minecraft.level.getEntitiesOfClass(
+                            Mob.class, surrogateBody.getBoundingBox().inflate(16.0D),
+                            candidate -> candidate instanceof net.minecraft.world.entity.npc.villager.Villager
+                                && candidate.isAlive());
+                        npcPursuitTarget = villagerTargets.stream()
+                            .min(Comparator.comparingDouble(surrogateBody::distanceToSqr))
+                            .orElse(null);
+                        if (npcPursuitTarget == null) {
+                            fail(minecraft, "Connected-client fixture could not resolve its nearby Villager pursuit target.");
+                            return;
+                        }
+                        npcPursuitStartDistance = surrogateBody.distanceTo(npcPursuitTarget);
                         accountStartX = account.getX();
                         accountStartY = account.getY();
                         accountStartZ = account.getZ();
@@ -479,6 +493,21 @@ public final class ConnectedPossessionProbe {
                                 + displacedPlayerBody.getZ());
                             return;
                         }
+                        if (npcPursuitTarget == null || !npcPursuitTarget.isAlive()) {
+                            fail(minecraft, "The native NPC pursuit target disappeared during the connected-client run.");
+                            return;
+                        }
+                        double npcPursuitEndDistance = displacedPlayerBody.distanceTo(npcPursuitTarget);
+                        double npcPursuitProgress = npcPursuitStartDistance - npcPursuitEndDistance;
+                        if (npcPursuitProgress < 0.25D) {
+                            fail(minecraft, "NPC mind moved the surrogate without closing distance to its Villager target; "
+                                + "startDistance=" + npcPursuitStartDistance
+                                + " endDistance=" + npcPursuitEndDistance
+                                + " progress=" + npcPursuitProgress
+                                + " target=" + npcPursuitTarget.getUUID()
+                                + " surrogate=" + displacedPlayerBody.position());
+                            return;
+                        }
                         double accountDx = account.getX() - accountStartX;
                         double accountDy = account.getY() - accountStartY;
                         double accountDz = account.getZ() - accountStartZ;
@@ -491,6 +520,7 @@ public final class ConnectedPossessionProbe {
                         }
                         log("Independent body-motion check: player-driven Mob displacement=" + distance
                             + "; NPC-driven displaced-Player surrogate displacement=" + displacedDistance
+                            + "; NPC pursuit target progress=" + npcPursuitProgress
                             + "; authenticated LocalPlayer displacement=" + accountDistance + ".");
                         if (minecraft.getCameraEntity() != possessedBody) {
                             fail(minecraft, "Camera stopped following the possessed Mob during movement.");
