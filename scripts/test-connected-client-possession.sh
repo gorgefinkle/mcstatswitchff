@@ -315,8 +315,14 @@ if [[ "$CLIENT_STATUS" -ne 0 ]]; then
   rm -f "$COMBINED_LOG"
   exit 1
 fi
-if ! grep -F "Mixing PossessedLocalPlayerRenderMixin" "$COMBINED_LOG" >/dev/null 2>&1; then
-  echo "The connected client did not apply the off-camera account-body render suppression Mixin."
+# Verify the actual render interception result, not a Mixin startup log
+# string whose wording/verbosity varies across client logging backends. The
+# connected probe calls EntityRenderDispatcher.shouldRender(account, null, ...)
+# directly; it can report renderHookIntercepted=true only after the registered
+# suppression injection returns false before the null frustum is dereferenced.
+if ! grep -F "actualAccountRender=false; renderHookIntercepted=true; surrogateCount=1; distinctSurrogateUUID=true; distinctSurrogateEntityId=true." "$COMBINED_LOG" >/dev/null 2>&1; then
+  echo "The connected client did not prove the off-camera account render hook intercepted the actual renderer path."
+  grep -F "[FreakyFriday ConnectedClientTest] Physical-player representation check:" "$COMBINED_LOG" || true
   tail -n 180 "$CLIENT_CONSOLE" || true
   rm -f "$COMBINED_LOG"
   exit 1
