@@ -112,14 +112,21 @@ command('summon minecraft:zombie 2 80 0 {Tags:["ff_player_test"],NoAI:1b}')
 command('summon minecraft:cow 2 80 1.4 {Tags:["ff_attack_test_target"],NoAI:1b}')
 command('summon minecraft:villager -3 80 0 {Tags:["ff_npc_test_target"],NoAI:1b}')
 
-# Keep the NPC target passive and damage-proof; the possessed Zombie mind
-# must pursue it from the displaced Player body after its AI is re-enabled.
-target_state = command('data merge entity @e[tag=ff_npc_test_target,limit=1] {NoAI:1b,Invulnerable:1b,PersistenceRequired:1b}')
+# Keep the NPC target passive and durable without making it untargetable.
+# LivingEntity.canAttack() rejects targets whose canBeSeenAsEnemy() is false,
+# and vanilla returns false for Invulnerable entities. The Zombie's native
+# NearestAttackableTargetGoal<Villager> must be allowed to acquire this target.
+target_state = command('data merge entity @e[tag=ff_npc_test_target,limit=1] {NoAI:1b,PersistenceRequired:1b}')
 if "Modified entity data" not in target_state and "No changes" not in target_state:
     raise SystemExit(f"Could not make the displaced-body NPC target passive: {target_state!r}")
 target_no_ai = command('data get entity @e[tag=ff_npc_test_target,limit=1] NoAI')
 if "1b" not in target_no_ai:
     raise SystemExit(f"Displaced-body NPC target is not NoAI: {target_no_ai!r}")
+target_resistance = command(
+    'effect give @e[tag=ff_npc_test_target,limit=1] minecraft:resistance infinite 4 true'
+)
+if "Applied effect" not in target_resistance:
+    raise SystemExit(f"Could not protect the attackable Villager test target with Resistance V: {target_resistance!r}")
 
 # Explicitly enforce and read back the test Zombie's passive state. A spawn
 # command response only confirms creation; it does not prove entity NBT was
