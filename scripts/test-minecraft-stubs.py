@@ -231,6 +231,17 @@ import net.minecraft.world.*;import net.minecraft.world.entity.*;import net.mine
 public class Item {public static class Properties{public Properties stacksTo(int n){return this;}}public Item(Properties p){}
 public InteractionResult interactLivingEntity(ItemStack stack,Player player,LivingEntity target, InteractionHand hand){return InteractionResult.SUCCESS;}}''',
 'net/minecraft/network/protocol/Packet.java':'''package net.minecraft.network.protocol; public interface Packet<T> {}''',
+'net/minecraft/network/Connection.java':'''package net.minecraft.network; public class Connection {}''',
+'net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java':'''package net.minecraft.network.protocol.game;
+import net.minecraft.network.protocol.Packet;import net.minecraft.world.item.ItemStack;
+public class ClientboundContainerSetSlotPacket implements Packet<ClientGamePacketListener> {
+ public int getContainerId(){return 0;}public int getSlot(){return 0;}public ItemStack getItem(){return ItemStack.EMPTY;}
+}''',
+'net/minecraft/network/protocol/game/ClientboundContainerSetContentPacket.java':'''package net.minecraft.network.protocol.game;
+import java.util.List;import net.minecraft.network.protocol.Packet;import net.minecraft.world.item.ItemStack;
+public class ClientboundContainerSetContentPacket implements Packet<ClientGamePacketListener> {
+ public int containerId(){return 0;}public int stateId(){return 0;}public List<ItemStack> items(){return List.of();}
+}''',
 'net/minecraft/network/protocol/game/ClientGamePacketListener.java':'''package net.minecraft.network.protocol.game; public interface ClientGamePacketListener {}''',
 'net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.java':'''package net.minecraft.network.protocol.game;
 import java.util.Collection;
