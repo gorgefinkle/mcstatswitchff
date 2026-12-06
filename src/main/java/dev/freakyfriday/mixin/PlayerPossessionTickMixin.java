@@ -59,9 +59,10 @@ abstract class PlayerPossessionTickMixin {
         // Sample after the surrogate's real Player tick so this captures the
         // Mob's target/navigation output and the physical Player's resolved
         // motion at the same server tick boundary.
-        if (Boolean.getBoolean("freakyfriday.ci.connectedClientTest")
+        if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")
                 && serverPlayer.tickCount % 10 == 0) {
             net.minecraft.world.entity.LivingEntity target = controller.getTargetUnchecked();
+            ServerPlayer account = PlayerPossessionState.playerForNpcBody(controller);
             net.minecraft.world.entity.ai.navigation.PathNavigation navigation = controller.getNavigation();
             net.minecraft.world.entity.ai.control.MoveControl moveControl = controller.getMoveControl();
             net.minecraft.world.phys.Vec3 bodyDelta = serverPlayer.getDeltaMovement();
@@ -79,7 +80,10 @@ abstract class PlayerPossessionTickMixin {
                 + " controllerAxes=" + controller.xxa + "," + controller.yya + "," + controller.zza
                 + " bodyAxes=" + serverPlayer.xxa + "," + serverPlayer.yya + "," + serverPlayer.zza
                 + " bodyPos=" + serverPlayer.position()
-                + " bodyDelta=" + bodyDelta);
+                + " bodyDelta=" + bodyDelta
+                + " account=" + (account == null ? "missing" : account.getUUID())
+                + " accountPos=" + (account == null ? "missing" : account.position())
+                + " accountDelta=" + (account == null ? "missing" : account.getDeltaMovement()));
         }
     }
 }
