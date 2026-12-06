@@ -20,6 +20,7 @@
     "ServerPlayerPossessionCameraMixin",
     "ChunkMapTrackedEntitySelfPairingMixin",
     "ServerPlayerSurrogateInventoryMixin",
+    "ConnectionInventoryPacketTraceMixin",
     "PlayerListPossessionMixin",
     "ServerPlayerPossessionPacketMixin",
     "MobAiStepBodyOwnershipMixin",
