@@ -151,15 +151,26 @@ command("fill -16 80 -16 64 84 32 minecraft:air")
 command("time set midnight")
 command('summon minecraft:zombie 0 80 0 {Tags:["ff_creeper_probe_zombie"]}')
 command('summon minecraft:creeper 3 80 0 {Tags:["ff_creeper_probe_creeper"]}')
-command('summon minecraft:bat 24 80 0 {NoAI:1b}')
-# Let the summon become selector-visible while NoAI keeps the test Bat
-# stationary. The type-only selector avoids fragile position-filter semantics.
-time.sleep(0.25)
-bat_tag_response = command(
-    'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test'
+bat_spawn_response = command(
+    'summon minecraft:bat 24 80 0 '
+    + '{Tags:["ff_bat_possession_test"],NoAI:1b,PersistenceRequired:1b}'
 )
-if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not in bat_tag_response:
-    raise SystemExit(f"Could not pin the isolated Bat possession fixture: {bat_tag_response!r}")
+if "Summoned new Bat" not in bat_spawn_response:
+    raise SystemExit(f"Could not spawn the isolated Bat possession fixture: {bat_spawn_response!r}")
+# Keep this no-player server fixture alive across all intervening Mob tests.
+# NoAI keeps it stationary until the dedicated Bat flight test enables its AI.
+time.sleep(0.25)
+bat_no_ai = command(
+    'data get entity @e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1] NoAI'
+)
+bat_persistent = command(
+    'data get entity @e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1] PersistenceRequired'
+)
+if "1b" not in bat_no_ai or "1b" not in bat_persistent:
+    raise SystemExit(
+        f"Isolated Bat fixture was not pinned before reciprocal tests: "
+        f"NoAI={bat_no_ai!r}, PersistenceRequired={bat_persistent!r}"
+    )
 command('summon minecraft:zombie 12 80 8 {Tags:["ff_ai_test_zombie"],NoAI:1b,Invulnerable:1b}')
 command('summon minecraft:villager 12 80 12 {Tags:["ff_ai_test_villager"],NoAI:1b,Invulnerable:1b}')
 time.sleep(0.5)  # allow the chunk/entity manager to begin its first tick
