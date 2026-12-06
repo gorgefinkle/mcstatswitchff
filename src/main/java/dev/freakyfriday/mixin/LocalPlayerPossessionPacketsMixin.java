@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import dev.freakyfriday.mind.ClientPossessionLookRouter;
 import net.minecraft.client.player.LocalPlayer;
+import dev.freakyfriday.mixin.LivingEntityJumpingAccessor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
@@ -17,6 +18,30 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(LocalPlayer.class)
 abstract class LocalPlayerPossessionPacketsMixin {
+    /**
+     * While the Mob is the camera, LocalPlayer.applyInput() intentionally
+     * returns early. Vanilla therefore leaves the previous tick's xxa/zza
+     * axes (and jumping flag) untouched; LivingEntity.aiStep then consumes
+     * those stale values and simulates movement on the hidden account.
+     *
+     * Keep the keyPresses object intact: LocalPlayer.tick sends it separately
+     * in ServerboundPlayerInputPacket for the server-side surrogate. Only
+     * clear the off-camera account's local physical state after vanilla's
+     * camera-gated input routine has run.
+     */
+    @WrapMethod(method = "applyInput")
+    private void freakyfriday$clearOffCameraAccountPhysics(Operation<Void> original) {
+        LocalPlayer account = (LocalPlayer) (Object) this;
+        original.call();
+        if (!ClientPossessionLookRouter.shouldForwardPossessionPackets(account)) return;
+
+        account.xxa = 0.0F;
+        account.yya = 0.0F;
+        account.zza = 0.0F;
+        ((LivingEntityJumpingAccessor) account).freakyfriday$setJumping(false);
+        account.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+    }
+
     @WrapMethod(method = "sendPosition")
     private void freakyfriday$sendCameraLookWithoutRotatingAccount(Operation<Void> original) {
         LocalPlayer account = (LocalPlayer) (Object) this;
