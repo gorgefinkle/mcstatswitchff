@@ -33,6 +33,7 @@
     "PathNavigationOwnerAccessMixin",
     "MoveToTargetSinkPathProbeMixin",
     "EntityRotationAccessor",
+    "LivingEntityJumpingAccessor",
     "EntityRemovalInvoker"
   ],
   "injectors": {
