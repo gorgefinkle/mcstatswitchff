@@ -58,6 +58,42 @@ jobs:
         run: bash scripts/test-connected-client-possession.sh
       - name: Verify JAR integrity and create SHA256 manifest
         run: python3 scripts/verify-build-artifact.py --minecraft 26.2 --runtime-smoke-test
+      - name: Assemble verified release artifact
+        if: success()
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from shutil import copy2
+
+          jars = sorted(
+              p for p in Path("build/libs").glob("*.jar")
+              if not p.name.endswith(("-sources.jar", "-javadoc.jar"))
+          )
+          if len(jars) != 1:
+              raise SystemExit(f"Expected exactly one verified mod JAR, found: {jars}")
+          report = Path("build/reports/freakyfriday")
+          release = report / "release"
+          release.mkdir(parents=True, exist_ok=True)
+          copy2(jars[0], release / jars[0].name)
+          for name in ("SHA256-mc26.2.txt", "BUILD-mc26.2.txt"):
+              source = report / name
+              if not source.is_file():
+                  raise SystemExit(f"Integrity output is missing: {source}")
+              copy2(source, release / name)
+          print("Prepared one tested mod JAR with its SHA256 and build manifests.")
+          PY
+      - name: Upload verified Minecraft 26.2 JAR and manifests
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: freakyfriday-mc26.2-tested
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            build/reports/freakyfriday/release/*.jar
+            build/reports/freakyfriday/release/SHA256-mc26.2.txt
+            build/reports/freakyfriday/release/BUILD-mc26.2.txt
       - name: Retain failure diagnostics (never publish a test JAR)
         if: failure()
         uses: actions/upload-artifact@v4
