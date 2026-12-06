@@ -495,10 +495,12 @@ for marker in ('creeperDispatchProbe=0.14.42','controllerDispatches','assignedBo
     assert marker in creeper_probe_block, f'Creeper dispatch diagnostic missing from its live command handler: {marker}'
 control_test=(root/'scripts/test-server-mixin.sh').read_text()
 assert 'fill -16 80 -16 64 84 32 minecraft:air' in control_test
-assert 'summon minecraft:bat 24 80 0 {NoAI:1b}' in control_test
+assert 'summon minecraft:bat 24 80 0 ' in control_test
+assert '+ \'{Tags:["ff_bat_possession_test"],NoAI:1b,PersistenceRequired:1b}\'' in control_test
 assert 'time.sleep(0.25)' in control_test
-assert 'tag @e[type=minecraft:bat,limit=1] add ff_bat_possession_test' in control_test
-assert 'if "Added tag" not in bat_tag_response or "ff_bat_possession_test" not in bat_tag_response:' in control_test
+assert 'data get entity @e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1] NoAI' in control_test
+assert 'data get entity @e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1] PersistenceRequired' in control_test
+assert 'if "1b" not in bat_no_ai or "1b" not in bat_persistent:' in control_test
 assert 'bat_selector = "@e[type=minecraft:bat,tag=ff_bat_possession_test,limit=1]"' in control_test
 assert 'data merge entity {bat_selector} {{NoAI:0b}}' in control_test
 assert 'creeperDispatchProbe=0.14.42' in control_test
