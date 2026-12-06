@@ -34,9 +34,24 @@ public final class BodyInventoryRegistry {
         return state;
     }
 
+    /**
+     * Inventory projection is about the Mob's native physical equipment, not
+     * whichever body its mind currently controls. Calling these methods while
+     * the Mob is the active MindBodyContext controller would redirect
+     * getItemBySlot/setItemSlot to the surrogate and leak that body's inventory
+     * into the account projection.
+     */
+    private static void requireNativeMobContext(Mob body) {
+        if (MindBodyContext.bodyFor(body) != body) {
+            throw new IllegalStateException(
+                "Mob body inventory synchronization must run outside its active MindBodyContext");
+        }
+    }
+
     /** Seed a Mob's virtual slots from its existing held item and equipment once. */
     public static void initialize(Mob body) {
         if (body == null) return;
+        requireNativeMobContext(body);
         BodyInventory state = inventory(body);
         if (state.initialized) return;
         state.storage.set(0, body.getItemBySlot(EquipmentSlot.MAINHAND));
@@ -47,6 +62,7 @@ public final class BodyInventoryRegistry {
     /** Make the account's vanilla inventory menu a view of the Mob body. */
     public static void syncToAccount(Mob body, ServerPlayer account) {
         if (body == null || account == null) return;
+        requireNativeMobContext(body);
         BodyInventory state = inventory(body);
         Inventory view = account.getInventory();
 
@@ -70,6 +86,7 @@ public final class BodyInventoryRegistry {
     /** Commit inventory menu changes to the Mob's body-owned slots/equipment. */
     public static void syncFromAccount(Mob body, ServerPlayer account) {
         if (body == null || account == null) return;
+        requireNativeMobContext(body);
         BodyInventory state = inventory(body);
         Inventory view = account.getInventory();
 
