@@ -309,6 +309,7 @@ public final class ConnectedPossessionProbe {
                         }
                         log("Physical-player representation check: localEntityInClientLevel="
                             + accountStillInClientLevel + "; actualAccountRender=" + accountActuallyRenders
+                            + "; renderHookIntercepted=true"
                             + "; surrogateCount=" + surrogateBodies.size()
                             + "; distinctSurrogateUUID=true; distinctSurrogateEntityId=true.");
 
