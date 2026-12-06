@@ -39,6 +39,10 @@ def main():
         "dev/freakyfriday/mixin/ServerPlayerPossessionCameraMixin.class",
         "dev/freakyfriday/mixin/ServerPlayerSurrogateInventoryMixin.class",
         "dev/freakyfriday/mixin/ServerPlayerPossessionPacketMixin.class",
+        "dev/freakyfriday/mixin/LivingEntityJumpingAccessor.class",
+        "dev/freakyfriday/mixin/PossessedLocalPlayerRenderMixin.class",
+        "dev/freakyfriday/mixin/LocalPlayerPossessionPacketsMixin.class",
+        "dev/freakyfriday/mixin/ConnectionInventoryPacketTraceMixin.class",
         "dev/freakyfriday/mind/BodyInventoryRegistry.class",
         "dev/freakyfriday/mixin/PlayerListPossessionMixin.class",
         "dev/freakyfriday/mixin/EntityRemovalInvoker.class",
@@ -82,7 +86,13 @@ def main():
         if "public net.minecraft.world.entity.LivingEntity brain" not in access:
             raise SystemExit("Whole-Brain access transformer missing or incorrect")
         mixins = __import__("json").loads(archive.read("freakyfriday.mixins.json"))
-        for client_mixin in ("ClientEntityTurnCameraMixin", "HudPossessionHealthMixin"):
+        for client_mixin in (
+            "ClientEntityTurnCameraMixin",
+            "HudPossessionHealthMixin",
+            "PossessedLocalPlayerRenderMixin",
+            "LocalPlayerPossessionPacketsMixin",
+            "ClientSetCameraPacketProbeMixin",
+        ):
             if client_mixin not in mixins.get("client", []):
                 raise SystemExit(f"Missing client-only Mixin registration: {client_mixin}")
         metadata = archive.read("META-INF/neoforge.mods.toml").decode("utf-8")
