@@ -23,7 +23,24 @@ public final class MindBodyContext {
     public static Scope bind(Object controller, Object physicalBody) {
         Objects.requireNonNull(controller, "controller");
         Objects.requireNonNull(physicalBody, "physicalBody");
-        Frame frame = new Frame(controller, physicalBody, CURRENT.get(), Thread.currentThread());
+        Frame frame = new Frame(controller, physicalBody, CURRENT.get(), Thread.currentThread(), false);
+        CURRENT.set(frame);
+        return new Scope(frame);
+    }
+
+    /**
+     * Temporarily suspend all mind/body routing while vanilla code snapshots
+     * an entity's own persistent state. In particular, LivingEntity's
+     * detectEquipmentUpdates must compare and publish the Mob host's real
+     * equipment, not the surrogate Player inventory currently exposed to its
+     * AI through bodyFor().
+     *
+     * This is a normal LIFO scope. Nested bind() calls inside it may still
+     * establish their own mapping; closing those calls restores this native
+     * identity boundary before the outer controller context is resumed.
+     */
+    public static Scope nativeEntityAccess() {
+        Frame frame = new Frame(null, null, CURRENT.get(), Thread.currentThread(), true);
         CURRENT.set(frame);
         return new Scope(frame);
     }
@@ -39,6 +56,7 @@ public final class MindBodyContext {
     public static Object bodyFor(Object controller) {
         Objects.requireNonNull(controller, "controller");
         for (Frame frame = CURRENT.get(); frame != null; frame = frame.parent) {
+            if (frame.nativeEntityAccess) return controller;
             if (frame.physicalBody == controller) return controller;
             if (frame.controller == controller) return frame.physicalBody;
         }
@@ -53,6 +71,7 @@ public final class MindBodyContext {
     public static Object controllerFor(Object physicalBody) {
         Objects.requireNonNull(physicalBody, "physicalBody");
         for (Frame frame = CURRENT.get(); frame != null; frame = frame.parent) {
+            if (frame.nativeEntityAccess) return physicalBody;
             if (frame.physicalBody == physicalBody) return frame.controller;
             if (frame.controller == physicalBody) return physicalBody;
         }
@@ -62,23 +81,24 @@ public final class MindBodyContext {
     /** True only while this object is the active native controller invocation. */
     public static boolean isExecutingController(Object controller) {
         Frame current = CURRENT.get();
-        return current != null && current.controller == controller;
+        return current != null && !current.nativeEntityAccess && current.controller == controller;
     }
 
     /** The physical body owned by the topmost controller invocation, or null when unbound. */
     public static Object currentPhysicalBody() {
         Frame current = CURRENT.get();
-        return current == null ? null : current.physicalBody;
+        return current == null || current.nativeEntityAccess ? null : current.physicalBody;
     }
 
     /** The controller host for the topmost body mapping, or null when unbound. */
     public static Object currentController() {
         Frame current = CURRENT.get();
-        return current == null ? null : current.controller;
+        return current == null || current.nativeEntityAccess ? null : current.controller;
     }
 
     public static boolean isBound() {
-        return CURRENT.get() != null;
+        Frame current = CURRENT.get();
+        return current != null && !current.nativeEntityAccess;
     }
 
     /**
@@ -102,7 +122,8 @@ public final class MindBodyContext {
         return frame != null && frame.physicalBody == physicalBody;
     }
 
-    private record Frame(Object controller, Object physicalBody, Frame parent, Thread ownerThread) {}
+    private record Frame(Object controller, Object physicalBody, Frame parent,
+                         Thread ownerThread, boolean nativeEntityAccess) {}
     private record BodyAiStepFrame(Object physicalBody, BodyAiStepFrame parent, Thread ownerThread) {}
 
     public static final class BodyAiStepScope implements AutoCloseable {
