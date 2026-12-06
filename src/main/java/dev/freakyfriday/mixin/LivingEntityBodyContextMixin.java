@@ -21,6 +21,23 @@ abstract class LivingEntityBodyContextMixin {
         return (LivingEntity) MindBodyContext.bodyFor((LivingEntity) (Object) this);
     }
 
+    /**
+     * Vanilla equipment tracking describes this entity's persistent physical
+     * body, not the body temporarily exposed to its controller's AI. Without
+     * this boundary, the Mob's detectEquipmentUpdates() sees the surrogate
+     * Player's held book through getItemBySlot() and publishes it as Mob gear.
+     */
+    @WrapMethod(method = "detectEquipmentUpdates()V")
+    private void freakyfriday$detectNativeEquipment(Operation<Void> original) {
+        if (!MindBodyContext.isBound()) {
+            original.call();
+            return;
+        }
+        try (MindBodyContext.Scope ignored = MindBodyContext.nativeEntityAccess()) {
+            original.call();
+        }
+    }
+
     @WrapMethod(method = "swing(Lnet/minecraft/world/InteractionHand;)V")
     private void freakyfriday$swingPhysicalBody(InteractionHand hand, Operation<Void> original) {
         LivingEntity body = freakyfriday$body();
