@@ -32,6 +32,23 @@ public final class MindBodyContextSelfTest {
             check(!MindBodyContext.isExecutingController(b), "physical body B is not mistaken for controller");
             check(MindBodyContext.bodyFor(c) == c, "unrelated object is unaffected");
 
+            try (MindBodyContext.Scope nativeAccess = MindBodyContext.nativeEntityAccess()) {
+                check(!MindBodyContext.isBound(), "native equipment snapshot suspends body routing");
+                check(MindBodyContext.currentController() == null, "native snapshot exposes no routed controller");
+                check(MindBodyContext.currentPhysicalBody() == null, "native snapshot exposes no routed physical body");
+                check(MindBodyContext.bodyFor(a) == a, "native snapshot keeps controller entity identity");
+                check(MindBodyContext.bodyFor(b) == b, "native snapshot keeps recipient entity identity");
+                check(MindBodyContext.controllerFor(b) == b, "native snapshot keeps native reverse identity");
+                check(!MindBodyContext.isExecutingController(a), "native snapshot is not a controller invocation");
+                try (MindBodyContext.Scope nestedNative = MindBodyContext.nativeEntityAccess()) {
+                    check(!MindBodyContext.isBound(), "nested native snapshot remains suspended");
+                    check(MindBodyContext.bodyFor(a) == a, "nested native snapshot preserves native identity");
+                }
+                check(!MindBodyContext.isBound(), "closing nested native snapshot restores outer native boundary");
+            }
+            check(MindBodyContext.isBound(), "closing native snapshot restores routed controller context");
+            check(MindBodyContext.bodyFor(a) == b, "closing native snapshot restores controller-to-body mapping");
+
             try (MindBodyContext.BodyAiStepScope physical = MindBodyContext.physicalBodyAiStep(b)) {
                 check(MindBodyContext.isExecutingPhysicalBodyAiStep(b), "recipient-specific AI phase is visible");
                 check(!MindBodyContext.isExecutingPhysicalBodyAiStep(a), "controller is not the physical AI recipient");
