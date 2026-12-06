@@ -40,14 +40,19 @@ abstract class PlayerPossessionTickMixin {
             // The surrogate now owns the real physical Player tick, inventory
             // menu, health and connection packet baseline.
             original.call();
+        }
 
-            if (serverPlayer.connection != null) {
-                // The connection remains bound to the off-world account shell;
-                // resetting its movement baseline from the surrogate would
-                // reintroduce the account/surrogate position coupling.
-                PlayerPossessionState.refreshCameraChunkTracking(serverPlayer);
-                PlayerPossessionState.syncInventoryToAccount(serverPlayer);
-            }
+        // These operations must run after the controller -> surrogate context
+        // closes. BodyInventoryRegistry reads the Mob's native equipment;
+        // inside the context, LivingEntity#getItemBySlot intentionally resolves
+        // the controller's equipment to the surrogate (which retains the
+        // displaced Player's original inventory).
+        if (serverPlayer.connection != null) {
+            // The connection remains bound to the off-world account shell;
+            // resetting its movement baseline from the surrogate would
+            // reintroduce the account/surrogate position coupling.
+            PlayerPossessionState.refreshCameraChunkTracking(serverPlayer);
+            PlayerPossessionState.syncInventoryToAccount(serverPlayer);
         }
     }
 }
