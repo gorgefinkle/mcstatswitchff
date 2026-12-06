@@ -54,5 +54,32 @@ abstract class PlayerPossessionTickMixin {
             PlayerPossessionState.refreshCameraChunkTracking(serverPlayer);
             PlayerPossessionState.syncInventoryToAccount(serverPlayer);
         }
+
+        // CI-only native-AI trace for the connected Player-recipient path.
+        // Sample after the surrogate's real Player tick so this captures the
+        // Mob's target/navigation output and the physical Player's resolved
+        // motion at the same server tick boundary.
+        if (Boolean.getBoolean("freakyfriday.ci.connectedClientTest")
+                && serverPlayer.tickCount % 10 == 0) {
+            net.minecraft.world.entity.LivingEntity target = controller.getTargetUnchecked();
+            net.minecraft.world.entity.ai.navigation.PathNavigation navigation = controller.getNavigation();
+            net.minecraft.world.entity.ai.control.MoveControl moveControl = controller.getMoveControl();
+            net.minecraft.world.phys.Vec3 bodyDelta = serverPlayer.getDeltaMovement();
+            System.out.println("[FFPOS-AI] tick=" + serverPlayer.tickCount
+                + " controller=" + controller.getType() + "/" + controller.getUUID()
+                + " noAi=" + controller.isNoAi()
+                + " target=" + (target == null ? "none"
+                    : target.getType() + "/" + target.getUUID() + "@" + target.position())
+                + " targetAlive=" + (target != null && target.isAlive())
+                + " targetCanAttack=" + (target != null && controller.canAttack(target))
+                + " navDone=" + navigation.isDone()
+                + " moveWanted=" + moveControl.hasWanted()
+                + " waypoint=" + moveControl.getWantedX() + "," + moveControl.getWantedY()
+                    + "," + moveControl.getWantedZ()
+                + " controllerAxes=" + controller.xxa + "," + controller.yya + "," + controller.zza
+                + " bodyAxes=" + serverPlayer.xxa + "," + serverPlayer.yya + "," + serverPlayer.zza
+                + " bodyPos=" + serverPlayer.position()
+                + " bodyDelta=" + bodyDelta);
+        }
     }
 }
