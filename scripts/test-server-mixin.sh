@@ -186,8 +186,10 @@ brain_target_x, brain_target_z = 12.0, 15.0
 # Creeper baseline period. Clear only their native GoalSelectors immediately;
 # the Zombie gets the controlled test Goal below, and the Villager Brain still
 # runs from customServerAiStep during the real reciprocal-body phase. Its
-# WALK_TARGET is the clear floor cell at z=15; the Farmer's composter job site
-# remains one block beyond at z=17 so both Mob pathfinders can reach the target.
+# The physical composter fixture is at z=17, but this deterministic Brain test
+# places JOB_SITE and WALK_TARGET at the clear approach cell z=15. The native
+# Work behavior otherwise rewrites WALK_TARGET to the occupied composter block,
+# which the exchanged Zombie's GroundPathNavigation cannot occupy or path to.
 for test_selector in (ai_test_zombie_selector, ai_test_villager_selector):
     response = command(f"freakyfriday debug-clear-ai-goals {test_selector}")
     if "DEBUG cleared both native goal selectors" not in response:

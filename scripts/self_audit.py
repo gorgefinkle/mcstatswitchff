@@ -265,7 +265,7 @@ assert 'reverse_before, "native minds after reversal", minimum_ticks=8' in serve
 assert 'brain_target_after not in (expected_brain_target, "empty")' in server_test
 assert 'brain_target_after == "empty" and brain_distance_after > 1.5' in server_test
 assert 'brain_target_after == expected_brain_target' in server_test
-assert 'BlockPos jobSitePosition = new BlockPos(12, 80, 17)' in commands_source
+assert 'BlockPos jobSitePosition = new BlockPos(12, 80, 15)' in commands_source
 assert 'BlockPos target = new BlockPos(12, 80, 15)' in commands_source
 assert 'villager_reverse_distance_after > villager_reverse_distance_before - 0.15' in server_test
 assert 'assert_native_control_facing(reverse_after[0]' in server_test

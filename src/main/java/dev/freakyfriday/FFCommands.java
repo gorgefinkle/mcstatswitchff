@@ -483,7 +483,7 @@ public final class FFCommands {
                         // Zombie's native GroundPathNavigation cannot path into the
                         // occupied workstation block; MoveToTargetSink then erases
                         // WALK_TARGET when that path request returns null.
-                        BlockPos jobSitePosition = new BlockPos(12, 80, 17);
+                        BlockPos jobSitePosition = new BlockPos(12, 80, 15);
                         BlockPos target = new BlockPos(12, 80, 15);
                         GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), jobSitePosition);
                         var brain = villager.getBrain();
