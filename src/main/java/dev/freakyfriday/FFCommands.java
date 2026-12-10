@@ -92,9 +92,12 @@ public final class FFCommands {
         // distance from the physical body currently assigned to that mind.
         LivingEntity nativeTarget = mob.getTarget();
         String nativeTargetUuid = nativeTarget == null ? "none" : nativeTarget.getUUID().toString();
-        String nativeTargetType = nativeTarget == null ? "none" : nativeTarget.getType().toString();
+        String nativeTargetType = nativeTarget == null ? "none" : nativeTarget.getClass().getSimpleName();
+        double dx = assignedBody == null || nativeTarget == null ? 0.0D : assignedBody.getX() - nativeTarget.getX();
+        double dy = assignedBody == null || nativeTarget == null ? 0.0D : assignedBody.getY() - nativeTarget.getY();
+        double dz = assignedBody == null || nativeTarget == null ? 0.0D : assignedBody.getZ() - nativeTarget.getZ();
         double assignedTargetDistance = assignedBody == null || nativeTarget == null
-            ? -1.0D : assignedBody.distanceTo(nativeTarget);
+            ? -1.0D : Math.sqrt(dx * dx + dy * dy + dz * dz);
         double nativeTargetX = nativeTarget == null ? -1.0D : nativeTarget.getX();
         double nativeTargetY = nativeTarget == null ? -1.0D : nativeTarget.getY();
         double nativeTargetZ = nativeTarget == null ? -1.0D : nativeTarget.getZ();

@@ -1123,7 +1123,7 @@ assert_ai_phase_counts(
 )
 assert_no_upward_impulse(native_before, native_after, "native Zombie pursuit on Villager body")
 zombie_mind_after = native_after[1]
-if zombie_mind_after["nativeTargetType"] != "entity.minecraft.villager":
+if zombie_mind_after["nativeTargetType"] != "Villager":
     raise SystemExit(
         "Zombie mind did not acquire a native Villager target while inhabiting the receiving Villager body: "
         f"targetType={zombie_mind_after['nativeTargetType']}; state={zombie_mind_after!r}"
@@ -1202,7 +1202,7 @@ assert_no_upward_impulse(
     reverse_native_before, reverse_native_after, "native Zombie pursuit after reversal"
 )
 restored_zombie_mind = reverse_native_after[1]
-if restored_zombie_mind["nativeTargetType"] != "entity.minecraft.villager":
+if restored_zombie_mind["nativeTargetType"] != "Villager":
     raise SystemExit(
         "Reversed Zombie mind did not reacquire its native Villager target: "
         f"{restored_zombie_mind!r}"
