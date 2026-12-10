@@ -415,7 +415,8 @@ def parse_ai_sample(response, include_traces=True):
         fields[name] = match.group(1)
 
     for name in ("nativeTargetX", "nativeTargetY", "nativeTargetZ",
-                 "nativeTargetHealth", "assignedTargetDistance"):
+                 "nativeTargetHealth", "assignedTargetDistance",
+                 "assignedBodyX", "assignedBodyY", "assignedBodyZ", "assignedBodyYaw"):
         match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
@@ -1148,16 +1149,24 @@ if final_native_distance > initial_native_distance - 0.75:
         f"distance={initial_native_distance:.3f}->{final_native_distance:.3f}; "
         f"before={native_before!r}; after={native_after!r}"
     )
-def assert_facing_target(body_sample, x, z, label):
-    dx, dz = x - body_sample["x"], z - body_sample["z"]
-    if abs(dx) + abs(dz) < 0.75:
+def assert_facing_target(controller_sample, x, z, label):
+    # The entity selector resolves the persistent controller host. Facing and
+    # position belong to its assigned physical body, reported separately by the
+    # atomic debug snapshot; never compare the hidden host's yaw with a target
+    # selected from the receiving body's surroundings.
+    dx = x - controller_sample["assignedBodyX"]
+    dz = z - controller_sample["assignedBodyZ"]
+    if (dx * dx + dz * dz) ** 0.5 < 0.75:
         return  # At contact range, attack animation can outlast movement-facing.
     desired_yaw = __import__("math").degrees(__import__("math").atan2(-dx, dz))
-    difference = abs(((body_sample["yaw"] - desired_yaw + 180.0) % 360.0) - 180.0)
+    body_yaw = controller_sample["assignedBodyYaw"]
+    difference = abs(((body_yaw - desired_yaw + 180.0) % 360.0) - 180.0)
     if difference > 45.0:
         raise SystemExit(
             f"{label}: receiving physical body did not face its native target; "
-            f"yaw={body_sample['yaw']:.1f}, desired={desired_yaw:.1f}, error={difference:.1f}"
+            f"bodyPos=({controller_sample['assignedBodyX']:.2f},"
+            f"{controller_sample['assignedBodyZ']:.2f}) "
+            f"yaw={body_yaw:.1f}, desired={desired_yaw:.1f}, error={difference:.1f}"
         )
 assert_facing_target(native_after[0], target_x, target_z, "Villager body under native Zombie mind")
 print(

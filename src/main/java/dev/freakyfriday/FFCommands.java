@@ -88,6 +88,10 @@ public final class FFCommands {
                 + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
                     assignedBody.getX(), assignedBody.getY(), assignedBody.getZ())
                 + ",yaw=" + assignedBody.getYRot();
+        double assignedBodyX = assignedBody == null ? -1.0D : assignedBody.getX();
+        double assignedBodyY = assignedBody == null ? -1.0D : assignedBody.getY();
+        double assignedBodyZ = assignedBody == null ? -1.0D : assignedBody.getZ();
+        float assignedBodyYaw = assignedBody == null ? -1.0F : assignedBody.getYRot();
         // Read the target from the original native controller, but measure
         // distance from the physical body currently assigned to that mind.
         LivingEntity nativeTarget = mob.getTarget();
@@ -132,6 +136,10 @@ public final class FFCommands {
             + " brainNearestHostileIsAssignedBody=" + brainNearestHostileIsAssignedBody
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
+            + " assignedBodyX=" + String.format(java.util.Locale.ROOT, "%.2f", assignedBodyX)
+            + " assignedBodyY=" + String.format(java.util.Locale.ROOT, "%.2f", assignedBodyY)
+            + " assignedBodyZ=" + String.format(java.util.Locale.ROOT, "%.2f", assignedBodyZ)
+            + " assignedBodyYaw=" + String.format(java.util.Locale.ROOT, "%.2f", assignedBodyYaw)
             + " nativeTargetUuid=" + nativeTargetUuid
             + " nativeTargetType=" + nativeTargetType
             + " nativeTargetX=" + String.format(java.util.Locale.ROOT, "%.2f", nativeTargetX)
