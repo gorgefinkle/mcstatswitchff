@@ -543,11 +543,11 @@ public final class ConnectedPossessionProbe {
                             fail(minecraft, "Camera stopped following the possessed Mob during movement.");
                             return;
                         }
-                        account.connection.sendCommand("freakyfriday end");
+                        account.connection.sendCommand("freakyfriday cancel");
                         phase = Phase.ENDING_POSSESSION;
                         ticks = 0;
                         log("PASS controlled Mob displaced by " + distance
-                            + "; now requesting ordinary possession reversal.");
+                            + "; requesting the ordinary book-session cancel path to restore the account.");
                     }
                 }
                 case ENDING_POSSESSION -> {
