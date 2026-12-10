@@ -408,7 +408,7 @@ def parse_ai_sample(response, include_traces=True):
         fields[name] = (match.group(1) == "true")
 
     for name in ("brainWalkTargetBlock", "brainActiveActivities",
-                 "nativeTargetUuid", "nativeTargetType"):
+                 "nativeTargetUuid", "nativeTargetType", "assignedBody"):
         match = re.search(rf"\b{name}=([^ ]+)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
