@@ -11,6 +11,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -57,7 +58,7 @@ public final class BodyInventoryRegistry {
         if (!entityData.contains(PERSISTED_KEY)) return state;
 
         CompoundTag saved = entityData.getCompound(PERSISTED_KEY).orElseGet(CompoundTag::new);
-        TagValueInput input = TagValueInput.create(
+        ValueInput input = TagValueInput.create(
             ProblemReporter.DISCARDING, body.level().registryAccess(), saved);
         ContainerHelper.loadAllItems(input, state.storage);
         state.selectedSlot = Math.max(0, Math.min(8, saved.getIntOr("SelectedSlot", 0)));
