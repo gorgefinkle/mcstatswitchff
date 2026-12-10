@@ -1,14 +1,21 @@
 package dev.freakyfriday.mind;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.ContainerHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import com.mojang.logging.LogUtils;
+import org.slf4j.Logger;
 
 /**
  * Universal body-owned inventory for possessed Mobs.
@@ -25,13 +32,82 @@ public final class BodyInventoryRegistry {
         private boolean initialized;
     }
 
+    private static final String PERSISTED_KEY = "FreakyFridayBodyInventory";
+    private static final Logger LOGGER = LogUtils.getLogger();
     private static final Map<UUID, BodyInventory> INVENTORIES = new HashMap<>();
+    private static final Set<UUID> DEBUG_PERSISTENCE_VERIFIED = new HashSet<>();
 
     private BodyInventoryRegistry() {}
 
     private static BodyInventory inventory(Mob body) {
-        BodyInventory state = INVENTORIES.computeIfAbsent(body.getUUID(), ignored -> new BodyInventory());
+        return INVENTORIES.computeIfAbsent(body.getUUID(), ignored -> load(body));
+    }
+
+    /**
+     * Read the virtual slots from the Mob's own NeoForge persistent entity data.
+     * Equipment itself remains in the Mob's vanilla entity NBT; only the extra
+     * 36-slot storage and selected hotbar index are stored here.
+     */
+    private static BodyInventory load(Mob body) {
+        BodyInventory state = new BodyInventory();
+        CompoundTag entityData = body.getPersistentData();
+        if (!entityData.contains(PERSISTED_KEY)) return state;
+
+        CompoundTag saved = entityData.getCompound(PERSISTED_KEY);
+        ContainerHelper.loadAllItems(saved, state.storage, body.level().registryAccess());
+        state.selectedSlot = Math.max(0, Math.min(8, saved.getInt("SelectedSlot")));
+        state.initialized = saved.getBoolean("Initialized");
         return state;
+    }
+
+    /** Commit the virtual inventory into the Mob's entity-persistent NBT. */
+    private static void writePersistent(Mob body, BodyInventory state) {
+        CompoundTag saved = new CompoundTag();
+        ContainerHelper.saveAllItems(saved, state.storage, body.level().registryAccess());
+        saved.putInt("SelectedSlot", Math.max(0, Math.min(8, state.selectedSlot)));
+        saved.putBoolean("Initialized", state.initialized);
+        body.getPersistentData().put(PERSISTED_KEY, saved);
+    }
+
+    private static void persist(Mob body, BodyInventory state) {
+        writePersistent(body, state);
+
+        // The live dedicated-server acceptance verifies an actual non-empty
+        // ItemStack and selected-slot round trip through entity persistent data.
+        // The temporary probe item is removed immediately and is never exposed
+        // in the player's inventory projection or retained on the Mob.
+        if (Boolean.getBoolean("freakyfriday.ci.bookInteractionTrace")
+                && DEBUG_PERSISTENCE_VERIFIED.add(body.getUUID())) {
+            ItemStack[] original = new ItemStack[state.storage.size()];
+            for (int slot = 0; slot < original.length; slot++)
+                original[slot] = state.storage.get(slot).copy();
+            int originalSelected = state.selectedSlot;
+            boolean originalInitialized = state.initialized;
+            boolean roundTripPassed;
+            try {
+                state.storage.set(35, new ItemStack(Items.DIAMOND, 3));
+                state.selectedSlot = 5;
+                state.initialized = true;
+                writePersistent(body, state);
+                BodyInventory restored = load(body);
+                roundTripPassed = restored.initialized
+                    && restored.selectedSlot == 5
+                    && restored.storage.get(35).getCount() == 3
+                    && ItemStack.matches(restored.storage.get(35), new ItemStack(Items.DIAMOND, 3));
+            } finally {
+                for (int slot = 0; slot < original.length; slot++)
+                    state.storage.set(slot, original[slot]);
+                state.selectedSlot = originalSelected;
+                state.initialized = originalInitialized;
+                writePersistent(body, state);
+            }
+            if (!roundTripPassed) {
+                throw new IllegalStateException(
+                    "Mob body inventory failed its persistent ItemStack/selected-slot round trip.");
+            }
+            LOGGER.info("[FFINV-PERSIST] round-trip ok body={} nonEmptyItemStack=true selectedSlot=true",
+                body.getUUID());
+        }
     }
 
     /**
@@ -57,6 +133,7 @@ public final class BodyInventoryRegistry {
         state.storage.set(0, body.getItemBySlot(EquipmentSlot.MAINHAND));
         state.selectedSlot = 0;
         state.initialized = true;
+        persist(body, state);
     }
 
     /** Make the account's vanilla inventory menu a view of the Mob body. */
@@ -80,6 +157,7 @@ public final class BodyInventoryRegistry {
         setIfPresent(view, 39, body.getItemBySlot(EquipmentSlot.HEAD));
         setIfPresent(view, 40, body.getItemBySlot(EquipmentSlot.OFFHAND));
 
+        persist(body, state);
         account.inventoryMenu.broadcastChanges();
     }
 
@@ -102,6 +180,7 @@ public final class BodyInventoryRegistry {
         body.setItemSlot(EquipmentSlot.CHEST, getOrEmpty(view, 38));
         body.setItemSlot(EquipmentSlot.HEAD, getOrEmpty(view, 39));
         body.setItemSlot(EquipmentSlot.OFFHAND, getOrEmpty(view, 40));
+        persist(body, state);
     }
 
     private static void setIfPresent(Inventory inventory, int slot, ItemStack stack) {

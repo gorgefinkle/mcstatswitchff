@@ -342,6 +342,12 @@ if ! grep -F "actualAccountRender=false; renderHookIntercepted=true; surrogateCo
   rm -f "$COMBINED_LOG"
   exit 1
 fi
+if ! grep -Fq "[FFINV-PERSIST] round-trip ok" "$SERVER_CONSOLE" "$SERVER_LOG" 2>/dev/null; then
+  echo "The connected server did not verify Mob inventory ItemStack/selected-slot persistence through entity data."
+  tail -n 120 "$SERVER_CONSOLE" || true
+  rm -f "$COMBINED_LOG"
+  exit 1
+fi
 if grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" >/dev/null 2>&1; then
   echo "The connected client log contains a Mixin or class-loading failure."
   grep -E "MixinTransformerError|Critical injection failure|InvalidInjectionException|Mixin apply failed|NoClassDefFoundError" "$COMBINED_LOG" || true
