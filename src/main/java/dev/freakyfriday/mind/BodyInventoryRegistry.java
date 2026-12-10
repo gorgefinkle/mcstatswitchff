@@ -7,7 +7,10 @@ import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
@@ -53,20 +56,23 @@ public final class BodyInventoryRegistry {
         CompoundTag entityData = body.getPersistentData();
         if (!entityData.contains(PERSISTED_KEY)) return state;
 
-        CompoundTag saved = entityData.getCompound(PERSISTED_KEY);
-        ContainerHelper.loadAllItems(saved, state.storage, body.level().registryAccess());
-        state.selectedSlot = Math.max(0, Math.min(8, saved.getInt("SelectedSlot")));
-        state.initialized = saved.getBoolean("Initialized");
+        CompoundTag saved = entityData.getCompound(PERSISTED_KEY).orElseGet(CompoundTag::new);
+        TagValueInput input = TagValueInput.create(
+            ProblemReporter.DISCARDING, body.level().registryAccess(), saved);
+        ContainerHelper.loadAllItems(input, state.storage);
+        state.selectedSlot = Math.max(0, Math.min(8, saved.getIntOr("SelectedSlot", 0)));
+        state.initialized = saved.getBooleanOr("Initialized", false);
         return state;
     }
 
     /** Commit the virtual inventory into the Mob's entity-persistent NBT. */
     private static void writePersistent(Mob body, BodyInventory state) {
-        CompoundTag saved = new CompoundTag();
-        ContainerHelper.saveAllItems(saved, state.storage, body.level().registryAccess());
-        saved.putInt("SelectedSlot", Math.max(0, Math.min(8, state.selectedSlot)));
-        saved.putBoolean("Initialized", state.initialized);
-        body.getPersistentData().put(PERSISTED_KEY, saved);
+        TagValueOutput output = TagValueOutput.createWithContext(
+            ProblemReporter.DISCARDING, body.level().registryAccess());
+        ContainerHelper.saveAllItems(output, state.storage);
+        output.putInt("SelectedSlot", Math.max(0, Math.min(8, state.selectedSlot)));
+        output.putBoolean("Initialized", state.initialized);
+        body.getPersistentData().put(PERSISTED_KEY, output.buildResult());
     }
 
     private static void persist(Mob body, BodyInventory state) {
