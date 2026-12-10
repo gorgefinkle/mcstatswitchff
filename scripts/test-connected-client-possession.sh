@@ -105,17 +105,20 @@ def command(cmd):
 lane_load = command("forceload add -16 -16 16 304")
 if "Marked" not in lane_load and "No chunks were marked" not in lane_load:
     raise SystemExit(f"Could not request long-distance client test lane: {lane_load!r}")
-lane_ready = False
-for _ in range(120):
-    probe = command("execute if loaded 8 80 296 run say FF_LONG_LANE_READY")
-    if "FF_LONG_LANE_READY" in probe:
-        lane_ready = True
-        break
-    time.sleep(0.25)
-if not lane_ready:
-    raise SystemExit("Long-distance possession test lane did not become loaded/force-loaded.")
-command("fill -8 79 -8 8 79 296 minecraft:stone")
-command("fill -8 80 -8 8 84 296 minecraft:air")
+def fill_when_loaded(cmd, expected):
+    deadline = time.time() + 30.0
+    last = ""
+    while time.time() < deadline:
+        last = command(cmd)
+        if "Successfully filled" in last or "No blocks were filled" in last:
+            return last
+        if "not loaded" not in last.lower():
+            raise SystemExit(f"Long-distance lane fill failed for {cmd!r}: {last!r}")
+        time.sleep(1.0)
+    raise SystemExit(f"Long-distance lane region stayed unloaded for {cmd!r}: {last!r}")
+
+fill_when_loaded("fill -8 79 -8 8 79 296 minecraft:stone", "floor")
+fill_when_loaded("fill -8 80 -8 8 84 296 minecraft:air", "clearance")
 command("time set midnight")
 command("setworldspawn 0 80 0")
 # Move old nearby test-world Zombies out of the player fixture lane. The
