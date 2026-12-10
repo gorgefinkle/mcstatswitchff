@@ -99,12 +99,23 @@ def command(cmd):
     print(f"RCON {cmd}: {response}")
     return response
 
-command("forceload add -8 -8 8 8")
-# The connected-client test now drives the camera Mob well beyond the normal
-# eight-chunk view distance. Keep a long, flat lane loaded under its path so
-# the test measures remote entity tracking rather than walking off a tiny pad.
-command("forceload add -3 -1 5 15")
-command("fill -48 79 -8 80 79 240 minecraft:stone")
+# Load a straight northbound lane at the actual block-coordinate extent. The
+# previous small-coordinate forceload command only loaded a 1x2-block patch,
+# so the far end of the fill was rejected as an unloaded position.
+lane_load = command("forceload add -16 -16 16 304")
+if "Marked" not in lane_load and "No chunks were marked" not in lane_load:
+    raise SystemExit(f"Could not request long-distance client test lane: {lane_load!r}")
+lane_ready = False
+for _ in range(120):
+    probe = command("execute if loaded 8 80 296 run say FF_LONG_LANE_READY")
+    if "FF_LONG_LANE_READY" in probe:
+        lane_ready = True
+        break
+    time.sleep(0.25)
+if not lane_ready:
+    raise SystemExit("Long-distance possession test lane did not become loaded/force-loaded.")
+command("fill -8 79 -8 8 79 296 minecraft:stone")
+command("fill -8 80 -8 8 84 296 minecraft:air")
 command("time set midnight")
 command("setworldspawn 0 80 0")
 # Move old nearby test-world Zombies out of the player fixture lane. The

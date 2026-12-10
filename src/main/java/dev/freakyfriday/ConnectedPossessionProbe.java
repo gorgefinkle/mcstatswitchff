@@ -461,12 +461,12 @@ public final class ConnectedPossessionProbe {
                 }
                 case DRIVING_MOB -> {
                     drivingTicks++;
-                    if (drivingTicks == 300) {
+                    if (drivingTicks == 620) {
                         minecraft.options.keyUp.setDown(false);
                         movementKeyHeld = false;
-                        log("Released forward input after 300 connected-client ticks; verifying separated-body tracking.");
+                        log("Released forward input after 620 connected-client ticks; verifying separated-body tracking.");
                     }
-                    if (drivingTicks >= 420) {
+                    if (drivingTicks >= 740) {
                         double dx = possessedBody.getX() - startBodyX;
                         double dy = possessedBody.getY() - startBodyY;
                         double dz = possessedBody.getZ() - startBodyZ;
