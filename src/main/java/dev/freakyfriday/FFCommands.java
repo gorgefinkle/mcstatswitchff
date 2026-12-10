@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.level.entity.EntityTypeTest;
@@ -87,6 +88,17 @@ public final class FFCommands {
                 + ",pos=" + String.format(java.util.Locale.ROOT, "%.2f,%.2f,%.2f",
                     assignedBody.getX(), assignedBody.getY(), assignedBody.getZ())
                 + ",yaw=" + assignedBody.getYRot();
+        // Read the target from the original native controller, but measure
+        // distance from the physical body currently assigned to that mind.
+        LivingEntity nativeTarget = mob.getTarget();
+        String nativeTargetUuid = nativeTarget == null ? "none" : nativeTarget.getUUID().toString();
+        String nativeTargetType = nativeTarget == null ? "none" : nativeTarget.getType().toString();
+        double assignedTargetDistance = assignedBody == null || nativeTarget == null
+            ? -1.0D : assignedBody.distanceTo(nativeTarget);
+        double nativeTargetX = nativeTarget == null ? -1.0D : nativeTarget.getX();
+        double nativeTargetY = nativeTarget == null ? -1.0D : nativeTarget.getY();
+        double nativeTargetZ = nativeTarget == null ? -1.0D : nativeTarget.getZ();
+        float nativeTargetHealth = nativeTarget == null ? -1.0F : nativeTarget.getHealth();
         return "DEBUG aiTest uuid=" + mob.getUUID()
             + " type=" + mob.getType()
             + " entityTicks=" + mob.tickCount
@@ -117,6 +129,13 @@ public final class FFCommands {
             + " brainNearestHostileIsAssignedBody=" + brainNearestHostileIsAssignedBody
             + " assignedBody=" + assignedBodyId
             + " assignedNavigation=" + assignedNavigation
+            + " nativeTargetUuid=" + nativeTargetUuid
+            + " nativeTargetType=" + nativeTargetType
+            + " nativeTargetX=" + String.format(java.util.Locale.ROOT, "%.2f", nativeTargetX)
+            + " nativeTargetY=" + String.format(java.util.Locale.ROOT, "%.2f", nativeTargetY)
+            + " nativeTargetZ=" + String.format(java.util.Locale.ROOT, "%.2f", nativeTargetZ)
+            + " nativeTargetHealth=" + String.format(java.util.Locale.ROOT, "%.2f", nativeTargetHealth)
+            + " assignedTargetDistance=" + String.format(java.util.Locale.ROOT, "%.3f", assignedTargetDistance)
             + " moveControlFacingValid=" + DebugPlayerPossession.nativeMoveControlFacingValid(mob)
             + " bodyFacingValid=" + DebugPlayerPossession.nativeBodyFacingValid(mob)
             + " moveFacingFirstInvalid=" + DebugPlayerPossession.nativeMoveControlFacingFirstInvalidState(mob);

@@ -407,11 +407,19 @@ def parse_ai_sample(response, include_traces=True):
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = (match.group(1) == "true")
 
-    for name in ("brainWalkTargetBlock", "brainActiveActivities"):
+    for name in ("brainWalkTargetBlock", "brainActiveActivities",
+                 "nativeTargetUuid", "nativeTargetType"):
         match = re.search(rf"\b{name}=([^ ]+)", response)
         if not match:
             raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
         fields[name] = match.group(1)
+
+    for name in ("nativeTargetX", "nativeTargetY", "nativeTargetZ",
+                 "nativeTargetHealth", "assignedTargetDistance"):
+        match = re.search(rf"\b{name}=(-?[0-9]+(?:\.[0-9]+)?)", response)
+        if not match:
+            raise SystemExit(f"Missing {name} in AI/body diagnostic: {response!r}")
+        fields[name] = float(match.group(1))
 
     match = re.search(r"\bassignedNavigation=([^ ]+)", response)
     if match:
@@ -530,7 +538,7 @@ def ai_pair_after_ticks(
         f"before={before!r}, after={last!r}"
     )
 
-def assert_ai_phase_counts(before, after, label, reciprocal_swap):
+def assert_ai_phase_counts(before, after, label, reciprocal_swap, require_forward_goal=True):
     entity_delta = [
         after[index]["entityTicks"] - before[index]["entityTicks"]
         for index in (0, 1)
@@ -586,7 +594,7 @@ def assert_ai_phase_counts(before, after, label, reciprocal_swap):
                 f"did not match its native controller tick count {controller_delta[controller_index]}"
             )
 
-    if after[1]["forwardGoalTicks"] <= before[1]["forwardGoalTicks"]:
+    if require_forward_goal and after[1]["forwardGoalTicks"] <= before[1]["forwardGoalTicks"]:
         owner = "Villager body" if reciprocal_swap else "restored Zombie body"
         raise SystemExit(f"Zombie mind's native GoalSelector did not tick its Goal on the {owner}")
 def assert_no_upward_impulse(before, after, label):
@@ -1058,6 +1066,165 @@ def run_generic_reciprocal_pair(first_type, first_tag, second_type, second_tag, 
 run_generic_reciprocal_pair("chicken", "ff_chicken_pair", "zombie", "ff_chicken_zombie", "Chicken/Zombie")
 run_generic_reciprocal_pair("skeleton", "ff_skeleton_pair", "zombie", "ff_skeleton_zombie", "Skeleton/Zombie")
 run_generic_reciprocal_pair("creeper", "ff_creeper_pair", "zombie", "ff_creeper_zombie", "Creeper/Zombie")
+
+
+# Verify real vanilla Zombie AI, not a test-injected Goal. The Zombie keeps its
+# registered NearestAttackableTargetGoal<Villager> and MeleeAttackGoal instances;
+# a separate stationary Villager is the only valid target in the recipient
+# body's surroundings. During exchange the Zombie mind must acquire and pursue
+# that target from the Villager body. Reversal repeats the same check from the
+# restored Zombie body.
+native_zombie_selector = "@e[type=minecraft:zombie,tag=ff_native_zombie_mind,limit=1]"
+native_villager_selector = "@e[type=minecraft:villager,tag=ff_native_villager_body,limit=1]"
+native_target_selector = "@e[type=minecraft:villager,tag=ff_native_villager_target,limit=1]"
+for summon in (
+    'summon minecraft:zombie 30 80 20 {Tags:["ff_native_zombie_mind"],NoAI:1b,PersistenceRequired:1b}',
+    'summon minecraft:villager 40 80 4 {Tags:["ff_native_villager_body"],NoAI:1b,PersistenceRequired:1b}',
+    'summon minecraft:villager 48 80 4 {Tags:["ff_native_villager_target"],NoAI:1b,PersistenceRequired:1b}'
+):
+    response = command(summon)
+    if "Summoned new " not in response:
+        raise SystemExit(f"Could not create native Zombie pursuit fixture: {summon!r}: {response!r}")
+target_protection = command(
+    f"effect give {native_target_selector} minecraft:resistance infinite 3 true"
+)
+if "Applied effect" not in target_protection:
+    raise SystemExit(f"Could not protect the native Zombie pursuit target: {target_protection!r}")
+for selector in (native_villager_selector, native_zombie_selector):
+    command_until(
+        f"freakyfriday debug-watch-ai-test {selector}",
+        lambda response: "DEBUG AI/body phase counters armed" in response
+    )
+    command_until(
+        f"freakyfriday debug-ground-ai-test {selector}",
+        lambda response: "DEBUG grounded stationary AI test body" in response
+    )
+
+exchange_and_assert_controls_cleared(
+    "Native Zombie goal exchange",
+    first_selector=native_villager_selector,
+    second_selector=native_zombie_selector
+)
+for selector in (native_villager_selector, native_zombie_selector):
+    enabled = command(f"data merge entity {selector} {{NoAI:0b}}")
+    if "Modified entity data" not in enabled and "No changes" not in enabled:
+        raise SystemExit(f"Could not enable the native AI body after exchange: {selector}: {enabled!r}")
+native_before = ai_pair_sample(
+    first_selector=native_villager_selector, second_selector=native_zombie_selector
+)
+native_after = ai_pair_after_ticks(
+    native_before, "native Zombie target acquisition and pursuit on Villager body",
+    minimum_ticks=48,
+    first_selector=native_villager_selector, second_selector=native_zombie_selector
+)
+assert_ai_phase_counts(
+    native_before, native_after, "native Zombie pursuit on Villager body",
+    reciprocal_swap=True, require_forward_goal=False
+)
+assert_no_upward_impulse(native_before, native_after, "native Zombie pursuit on Villager body")
+zombie_mind_after = native_after[1]
+if zombie_mind_after["nativeTargetType"] != "entity.minecraft.villager":
+    raise SystemExit(
+        "Zombie mind did not acquire a native Villager target while inhabiting the receiving Villager body: "
+        f"targetType={zombie_mind_after['nativeTargetType']}; state={zombie_mind_after!r}"
+    )
+if zombie_mind_after["nativeTargetUuid"] == zombie_mind_after["assignedBody"]:
+    raise SystemExit(
+        "Zombie mind selected its own receiving physical body as the native target: "
+        f"{zombie_mind_after!r}"
+    )
+target_x, target_z = zombie_mind_after["nativeTargetX"], zombie_mind_after["nativeTargetZ"]
+if abs(target_x - 48.0) > 1.0 or abs(target_z - 4.0) > 1.0:
+    raise SystemExit(
+        "Zombie mind acquired an unexpected Villager instead of the isolated test target: "
+        f"target=({target_x:.2f},{target_z:.2f}); state={zombie_mind_after!r}"
+    )
+initial_native_distance = ((native_before[0]["x"] - target_x) ** 2
+                           + (native_before[0]["z"] - target_z) ** 2) ** 0.5
+final_native_distance = zombie_mind_after["assignedTargetDistance"]
+if final_native_distance > initial_native_distance - 0.75:
+    raise SystemExit(
+        "Zombie mind acquired a target but its receiving Villager body did not pursue it: "
+        f"distance={initial_native_distance:.3f}->{final_native_distance:.3f}; "
+        f"before={native_before!r}; after={native_after!r}"
+    )
+def assert_facing_target(body_sample, x, z, label):
+    dx, dz = x - body_sample["x"], z - body_sample["z"]
+    if abs(dx) + abs(dz) < 0.75:
+        return  # At contact range, attack animation can outlast movement-facing.
+    desired_yaw = __import__("math").degrees(__import__("math").atan2(-dx, dz))
+    difference = abs(((body_sample["yaw"] - desired_yaw + 180.0) % 360.0) - 180.0)
+    if difference > 45.0:
+        raise SystemExit(
+            f"{label}: receiving physical body did not face its native target; "
+            f"yaw={body_sample['yaw']:.1f}, desired={desired_yaw:.1f}, error={difference:.1f}"
+        )
+assert_facing_target(native_after[0], target_x, target_z, "Villager body under native Zombie mind")
+print(
+    "PASS native Zombie GoalSelector across body exchange: original target and melee goals acquired "
+    f"Villager {zombie_mind_after['nativeTargetUuid']}; receiving Villager body closed distance "
+    f"{initial_native_distance:.3f}->{final_native_distance:.3f}; exact controller/physical tick counts held."
+)
+
+exchange_and_assert_controls_cleared(
+    "Native Zombie goal reversal",
+    first_selector=native_villager_selector,
+    second_selector=native_zombie_selector
+)
+for selector in (native_villager_selector, native_zombie_selector):
+    frozen = command(f"data merge entity {selector} {{NoAI:1b}}")
+    if "Modified entity data" not in frozen and "No changes" not in frozen:
+        raise SystemExit(f"Could not freeze native AI bodies before reversal setup: {selector}: {frozen!r}")
+command(f"tp {native_zombie_selector} 40 80 4")
+command(f"tp {native_villager_selector} 30 80 20")
+for selector in (native_villager_selector, native_zombie_selector):
+    command_until(
+        f"freakyfriday debug-ground-ai-test {selector}",
+        lambda response: "DEBUG grounded stationary AI test body" in response
+    )
+for selector in (native_villager_selector, native_zombie_selector):
+    enabled = command(f"data merge entity {selector} {{NoAI:0b}}")
+    if "Modified entity data" not in enabled and "No changes" not in enabled:
+        raise SystemExit(f"Could not re-enable native AI after reversal: {selector}: {enabled!r}")
+reverse_native_before = ai_pair_sample(
+    first_selector=native_villager_selector, second_selector=native_zombie_selector
+)
+reverse_native_after = ai_pair_after_ticks(
+    reverse_native_before, "restored native Zombie target acquisition and pursuit",
+    minimum_ticks=48,
+    first_selector=native_villager_selector, second_selector=native_zombie_selector
+)
+assert_ai_phase_counts(
+    reverse_native_before, reverse_native_after, "native Zombie pursuit after reversal",
+    reciprocal_swap=False, require_forward_goal=False
+)
+assert_no_upward_impulse(
+    reverse_native_before, reverse_native_after, "native Zombie pursuit after reversal"
+)
+restored_zombie_mind = reverse_native_after[1]
+if restored_zombie_mind["nativeTargetType"] != "entity.minecraft.villager":
+    raise SystemExit(
+        "Reversed Zombie mind did not reacquire its native Villager target: "
+        f"{restored_zombie_mind!r}"
+    )
+reverse_initial_distance = ((reverse_native_before[1]["x"] - target_x) ** 2
+                            + (reverse_native_before[1]["z"] - target_z) ** 2) ** 0.5
+reverse_final_distance = restored_zombie_mind["assignedTargetDistance"]
+if reverse_final_distance > reverse_initial_distance - 0.75:
+    raise SystemExit(
+        "Restored Zombie body did not pursue its native target after reversal: "
+        f"distance={reverse_initial_distance:.3f}->{reverse_final_distance:.3f}; "
+        f"before={reverse_native_before!r}; after={reverse_native_after!r}"
+    )
+assert_facing_target(
+    reverse_native_after[1], target_x, target_z, "Zombie body after native mind reversal"
+)
+print(
+    "PASS native Zombie GoalSelector after reversal: restored Zombie body reacquired and pursued "
+    f"the same Villager target; distance {reverse_initial_distance:.3f}->{reverse_final_distance:.3f}."
+)
+for selector in (native_zombie_selector, native_villager_selector, native_target_selector):
+    command(f"kill {selector}")
 
 # The initial Zombie may have been removed by the Creeper fuse test. Spawn a
 # fresh, tagged target only after all reciprocal Mob tests so possession does
