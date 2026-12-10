@@ -32,6 +32,7 @@
     "MoveToTargetSinkStateAccessMixin",
     "PathNavigationOwnerAccessMixin",
     "MoveToTargetSinkPathProbeMixin",
+    "BrainTickContextProbeMixin",
     "EntityRotationAccessor",
     "LivingEntityJumpingAccessor",
     "EntityRemovalInvoker"

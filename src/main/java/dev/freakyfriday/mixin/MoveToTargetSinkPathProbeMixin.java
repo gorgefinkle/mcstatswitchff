@@ -6,7 +6,11 @@ import dev.freakyfriday.mind.MindBodyContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.behavior.MoveToTargetSink;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
+import net.minecraft.server.level.ServerLevel;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import net.minecraft.world.level.pathfinder.Path;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -18,6 +22,55 @@ import org.spongepowered.asm.mixin.injection.At;
  */
 @Mixin(MoveToTargetSink.class)
 abstract class MoveToTargetSinkPathProbeMixin {
+    @Inject(
+        method = "checkExtraStartConditions(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Mob;)Z",
+        at = @At("HEAD")
+    )
+    private void freakyfriday$traceBehaviorStart(
+            ServerLevel level, Mob mob, CallbackInfoReturnable<Boolean> callback) {
+        freakyfriday$traceBehavior("check-head", mob, "pending");
+    }
+
+    @Inject(
+        method = "checkExtraStartConditions(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Mob;)Z",
+        at = @At("RETURN")
+    )
+    private void freakyfriday$traceBehaviorEnd(
+            ServerLevel level, Mob mob, CallbackInfoReturnable<Boolean> callback) {
+        freakyfriday$traceBehavior("check-return", mob, Boolean.toString(callback.getReturnValue()));
+    }
+
+    private static void freakyfriday$traceBehavior(String stage, Mob mob, String result) {
+        if (!Boolean.getBoolean("freakyfriday.ci.brainNavigationTrace")
+                || !(mob instanceof Villager villager)) return;
+        var brain = villager.getBrain();
+        String walkTarget = brain.getMemory(MemoryModuleType.WALK_TARGET)
+            .map(target -> target.getTarget().currentBlockPosition().toString())
+            .orElse("empty");
+        Object controller = MindBodyContext.currentController();
+        Object physicalBody = MindBodyContext.currentPhysicalBody();
+        PathNavigation navigation = mob.getNavigation();
+        Mob navigationOwner =
+            ((PathNavigationOwnerAccessMixin) (Object) navigation).freakyfriday$getMob();
+        System.out.println("[FFBRAINSTART] stage=" + stage
+            + " result=" + result
+            + " owner=" + mob.getClass().getSimpleName() + "/" + mob.getUUID()
+            + " ownerPos=" + mob.blockPosition()
+            + " controller=" + (controller == null ? "null" : controller.getClass().getSimpleName())
+            + " physicalBody=" + (physicalBody == null ? "null" : physicalBody.getClass().getSimpleName())
+            + " walkTarget=" + walkTarget
+            + " activities=" + brain.getActiveActivities()
+            + " navigationOwner=" + navigationOwner.getClass().getSimpleName()
+            + "/" + navigationOwner.getUUID()
+            + " navigationOwnerPos=" + navigationOwner.blockPosition()
+            + " navigationDone=" + navigation.isDone()
+            + " worldTick=" + levelTime(mob));
+    }
+
+    private static long levelTime(Mob mob) {
+        return mob.level().getGameTime();
+    }
+
     @WrapOperation(
         method = "tryComputePath",
         at = @At(value = "INVOKE",
