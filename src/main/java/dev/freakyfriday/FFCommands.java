@@ -453,7 +453,7 @@ public final class FFCommands {
                         ctx.getSource().sendFailure(Component.literal("Path probe requires a Mob."));
                         return 0;
                     }
-                    BlockPos target = new BlockPos(12, 80, 17);
+                    BlockPos target = new BlockPos(12, 80, 15);
                     var navigation = mob.getNavigation();
                     var path = navigation.createPath(target, 0);
                     ctx.getSource().sendSuccess(() -> Component.literal(
@@ -478,13 +478,13 @@ public final class FFCommands {
                                 "The selected entity is not a Villager."));
                             return 0;
                         }
-                        // Seed the native WORK Brain's WALK_TARGET directly at
-                        // its registered Farmer job-site composter. This is the
-                        // target the Work behavior itself will restore on later
-                        // ticks, so the path probe and movement assertions use the
-                        // same stable target rather than a temporary adjacent point.
+                        // Keep the registered Farmer job-site composter at z=17, but
+                        // navigate to the clear approach cell at z=15. The receiving
+                        // Zombie's native GroundPathNavigation cannot path into the
+                        // occupied workstation block; MoveToTargetSink then erases
+                        // WALK_TARGET when that path request returns null.
                         BlockPos jobSitePosition = new BlockPos(12, 80, 17);
-                        BlockPos target = jobSitePosition;
+                        BlockPos target = new BlockPos(12, 80, 15);
                         GlobalPos jobSite = GlobalPos.of(villager.level().dimension(), jobSitePosition);
                         var brain = villager.getBrain();
                         brain.setMemory(MemoryModuleType.JOB_SITE, jobSite);
