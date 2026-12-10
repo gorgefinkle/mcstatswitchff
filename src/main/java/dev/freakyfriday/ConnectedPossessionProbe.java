@@ -471,6 +471,10 @@ public final class ConnectedPossessionProbe {
                         double dy = possessedBody.getY() - startBodyY;
                         double dz = possessedBody.getZ() - startBodyZ;
                         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        if (displacedPlayerBody == null) {
+                            fail(minecraft, "The displaced Player surrogate reference was lost during possession.");
+                            return;
+                        }
                         double bodySeparation = possessedBody.distanceTo(displacedPlayerBody);
                         if (bodySeparation <= 128.0D) {
                             fail(minecraft, "The two physical bodies never separated beyond the 128-block view-distance gate; "
@@ -491,10 +495,6 @@ public final class ConnectedPossessionProbe {
                             fail(minecraft, "Real client input did not move the possessed Mob body; displacement="
                                 + distance + " from " + startBodyX + "," + startBodyY + "," + startBodyZ
                                 + " to " + possessedBody.getX() + "," + possessedBody.getY() + "," + possessedBody.getZ());
-                            return;
-                        }
-                        if (displacedPlayerBody == null) {
-                            fail(minecraft, "The displaced Player surrogate reference was lost during possession.");
                             return;
                         }
                         double displacedDx = displacedPlayerBody.getX() - displacedStartX;
