@@ -461,16 +461,32 @@ public final class ConnectedPossessionProbe {
                 }
                 case DRIVING_MOB -> {
                     drivingTicks++;
-                    if (drivingTicks == 60) {
+                    if (drivingTicks == 300) {
                         minecraft.options.keyUp.setDown(false);
                         movementKeyHeld = false;
-                        log("Released forward input after 60 connected-client ticks.");
+                        log("Released forward input after 300 connected-client ticks; verifying separated-body tracking.");
                     }
-                    if (drivingTicks >= 90) {
+                    if (drivingTicks >= 420) {
                         double dx = possessedBody.getX() - startBodyX;
                         double dy = possessedBody.getY() - startBodyY;
                         double dz = possessedBody.getZ() - startBodyZ;
                         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+                        double bodySeparation = possessedBody.distanceTo(displacedPlayerBody);
+                        if (bodySeparation <= 128.0D) {
+                            fail(minecraft, "The two physical bodies never separated beyond the 128-block view-distance gate; "
+                                + "separation=" + bodySeparation + "; Mob displacement=" + distance);
+                            return;
+                        }
+                        if (minecraft.level.getEntity(displacedPlayerBody.getId()) != displacedPlayerBody
+                                || displacedPlayerBody.isRemoved() || !displacedPlayerBody.isAlive()) {
+                            fail(minecraft, "The remote Player surrogate stopped being tracked after the camera Mob moved beyond view distance; "
+                                + "separation=" + bodySeparation + "; surrogateId=" + displacedPlayerBody.getId()
+                                + "; clientLevelEntity=" + minecraft.level.getEntity(displacedPlayerBody.getId()));
+                            return;
+                        }
+                        log("PASS separated-body client tracking: surrogate remained present and alive at "
+                            + displacedPlayerBody.position() + " while camera Mob was " + bodySeparation
+                            + " blocks away (beyond 128-block view-distance gate).");
                         if (distance < 0.25D) {
                             fail(minecraft, "Real client input did not move the possessed Mob body; displacement="
                                 + distance + " from " + startBodyX + "," + startBodyY + "," + startBodyZ

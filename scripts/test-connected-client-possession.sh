@@ -100,7 +100,11 @@ def command(cmd):
     return response
 
 command("forceload add -8 -8 8 8")
-command("fill -8 79 -8 8 79 8 minecraft:stone")
+# The connected-client test now drives the camera Mob well beyond the normal
+# eight-chunk view distance. Keep a long, flat lane loaded under its path so
+# the test measures remote entity tracking rather than walking off a tiny pad.
+command("forceload add -3 -1 5 15")
+command("fill -48 79 -8 80 79 240 minecraft:stone")
 command("time set midnight")
 command("setworldspawn 0 80 0")
 # Move old nearby test-world Zombies out of the player fixture lane. The
